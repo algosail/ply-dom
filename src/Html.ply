@@ -22,290 +22,290 @@
 
 .svgTag ( v Str -- ( Html v ) ) [ "http://www.w3.org/2000/svg" swap tag ] ::
 
-'' Creates an HTML <div> element.
+'' Creates an HTML `<div>` element.
 .div ( -- ( Html Unit ) ) [ unit "div" html ] ::
 
-'' Creates an HTML <span> element.
+'' Creates an HTML `<span>` element.
 .span ( -- ( Html Unit ) ) [ unit "span" html ] ::
 
-'' Creates an HTML <ul> element.
+'' Creates an HTML `<ul>` element.
 .ul ( -- ( Html Unit ) ) [ unit "ul" html ] ::
 
-'' Creates an HTML <li> element.
+'' Creates an HTML `<li>` element.
 .li ( -- ( Html Unit ) ) [ unit "li" html ] ::
 
-'' Creates an HTML <ol> element.
+'' Creates an HTML `<ol>` element.
 .ol ( -- ( Html Unit ) ) [ unit "ol" html ] ::
 
-'' Creates an HTML <dl> element.
+'' Creates an HTML `<dl>` element.
 .dl ( -- ( Html Unit ) ) [ unit "dl" html ] ::
 
-'' Creates an HTML <dt> element.
+'' Creates an HTML `<dt>` element.
 .dt ( -- ( Html Unit ) ) [ unit "dt" html ] ::
 
-'' Creates an HTML <dd> element.
+'' Creates an HTML `<dd>` element.
 .dd ( -- ( Html Unit ) ) [ unit "dd" html ] ::
 
-'' Creates an HTML <main> element.
+'' Creates an HTML `<main>` element.
 .main_ ( -- ( Html Unit ) ) [ unit "main" html ] ::
 
-'' Creates an HTML <header> element.
+'' Creates an HTML `<header>` element.
 .header ( -- ( Html Unit ) ) [ unit "header" html ] ::
 
-'' Creates an HTML <footer> element.
+'' Creates an HTML `<footer>` element.
 .footer ( -- ( Html Unit ) ) [ unit "footer" html ] ::
 
-'' Creates an HTML <section> element.
+'' Creates an HTML `<section>` element.
 .section ( -- ( Html Unit ) ) [ unit "section" html ] ::
 
-'' Creates an HTML <article> element.
+'' Creates an HTML `<article>` element.
 .article ( -- ( Html Unit ) ) [ unit "article" html ] ::
 
-'' Creates an HTML <aside> element.
+'' Creates an HTML `<aside>` element.
 .aside ( -- ( Html Unit ) ) [ unit "aside" html ] ::
 
-'' Creates an HTML <nav> element.
+'' Creates an HTML `<nav>` element.
 .nav ( -- ( Html Unit ) ) [ unit "nav" html ] ::
 
-'' Creates an HTML <details> element.
+'' Creates an HTML `<details>` element.
 .details ( -- ( Html Unit ) ) [ unit "details" html ] ::
 
-'' Creates an HTML <summary> element.
+'' Creates an HTML `<summary>` element.
 .summary ( -- ( Html Unit ) ) [ unit "summary" html ] ::
 
-'' Creates an HTML <a> element.
+'' Creates an HTML `<a>` element.
 .a ( -- ( Html Unit ) ) [ unit "a" html ] ::
 
-'' Creates an HTML <button> element.
+'' Creates an HTML `<button>` element.
 .button ( -- ( Html Unit ) ) [ unit "button" html ] ::
 
-'' Creates an HTML <input> element.
+'' Creates an HTML `<input>` element.
 .input ( -- ( Html Unit ) ) [ unit "input" html ] ::
 
-'' Creates an HTML <output> element.
+'' Creates an HTML `<output>` element.
 .output_ ( -- ( Html Unit ) ) [ unit "output" html ] ::
 
-'' Creates an HTML <textarea> element.
+'' Creates an HTML `<textarea>` element.
 .textarea ( -- ( Html Unit ) ) [ unit "textarea" html ] ::
 
-'' Creates an HTML <select> element.
+'' Creates an HTML `<select>` element.
 .select ( -- ( Html Unit ) ) [ unit "select" html ] ::
 
-'' Creates an HTML <option> element.
+'' Creates an HTML `<option>` element.
 .option ( -- ( Html Unit ) ) [ unit "option" html ] ::
 
-'' Creates an HTML <optgroup> element.
+'' Creates an HTML `<optgroup>` element.
 .optgroup ( -- ( Html Unit ) ) [ unit "optgroup" html ] ::
 
-'' Creates an HTML <label> element.
+'' Creates an HTML `<label>` element.
 .label ( -- ( Html Unit ) ) [ unit "label" html ] ::
 
-'' Creates an HTML <form> element.
+'' Creates an HTML `<form>` element.
 .form ( -- ( Html Unit ) ) [ unit "form" html ] ::
 
-'' Creates an HTML <progress> element.
+'' Creates an HTML `<progress>` element.
 .progress ( -- ( Html Unit ) ) [ unit "progress" html ] ::
 
-'' Creates an HTML <meter> element.
+'' Creates an HTML `<meter>` element.
 .meter ( -- ( Html Unit ) ) [ unit "meter" html ] ::
 
-'' Creates an HTML <fieldset> element.
+'' Creates an HTML `<fieldset>` element.
 .fieldset ( -- ( Html Unit ) ) [ unit "fieldset" html ] ::
 
-'' Creates an HTML <legend> element.
+'' Creates an HTML `<legend>` element.
 .legend ( -- ( Html Unit ) ) [ unit "legend" html ] ::
 
-'' Creates an HTML <datalist> element.
+'' Creates an HTML `<datalist>` element.
 .datalist ( -- ( Html Unit ) ) [ unit "datalist" html ] ::
 
-'' Creates an HTML <figure> element.
+'' Creates an HTML `<figure>` element.
 .figure ( -- ( Html Unit ) ) [ unit "figure" html ] ::
 
-'' Creates an HTML <figcaption> element.
+'' Creates an HTML `<figcaption>` element.
 .figcaption ( -- ( Html Unit ) ) [ unit "figcaption" html ] ::
 
-'' Creates an HTML <img> element.
+'' Creates an HTML `<img>` element.
 .img ( -- ( Html Unit ) ) [ unit "img" html ] ::
 
-'' Creates an HTML <picture> element.
+'' Creates an HTML `<picture>` element.
 .picture ( -- ( Html Unit ) ) [ unit "picture" html ] ::
 
-'' Creates an HTML <source> element.
+'' Creates an HTML `<source>` element.
 .source ( -- ( Html Unit ) ) [ unit "source" html ] ::
 
-'' Creates an HTML <video> element.
+'' Creates an HTML `<video>` element.
 .video ( -- ( Html Unit ) ) [ unit "video" html ] ::
 
-'' Creates an HTML <audio> element.
+'' Creates an HTML `<audio>` element.
 .audio ( -- ( Html Unit ) ) [ unit "audio" html ] ::
 
-'' Creates an HTML <iframe> element.
+'' Creates an HTML `<iframe>` element.
 .iframe ( -- ( Html Unit ) ) [ unit "iframe" html ] ::
 
-'' Creates an HTML <embed> element.
+'' Creates an HTML `<embed>` element.
 .embed ( -- ( Html Unit ) ) [ unit "embed" html ] ::
 
-'' Creates an HTML <time> element.
+'' Creates an HTML `<time>` element.
 .time ( -- ( Html Unit ) ) [ unit "time" html ] ::
 
-'' Creates an HTML <mark> element.
+'' Creates an HTML `<mark>` element.
 .mark ( -- ( Html Unit ) ) [ unit "mark" html ] ::
 
-'' Creates an HTML <p> element.
+'' Creates an HTML `<p>` element.
 .p ( -- ( Html Unit ) ) [ unit "p" html ] ::
 
-'' Creates an HTML <h1> element.
+'' Creates an HTML `<h1>` element.
 .h1 ( -- ( Html Unit ) ) [ unit "h1" html ] ::
 
-'' Creates an HTML <h2> element.
+'' Creates an HTML `<h2>` element.
 .h2 ( -- ( Html Unit ) ) [ unit "h2" html ] ::
 
-'' Creates an HTML <h3> element.
+'' Creates an HTML `<h3>` element.
 .h3 ( -- ( Html Unit ) ) [ unit "h3" html ] ::
 
-'' Creates an HTML <h4> element.
+'' Creates an HTML `<h4>` element.
 .h4 ( -- ( Html Unit ) ) [ unit "h4" html ] ::
 
-'' Creates an HTML <h5> element.
+'' Creates an HTML `<h5>` element.
 .h5 ( -- ( Html Unit ) ) [ unit "h5" html ] ::
 
-'' Creates an HTML <h6> element.
+'' Creates an HTML `<h6>` element.
 .h6 ( -- ( Html Unit ) ) [ unit "h6" html ] ::
 
-'' Creates an HTML <code> element.
+'' Creates an HTML `<code>` element.
 .code ( -- ( Html Unit ) ) [ unit "code" html ] ::
 
-'' Creates an HTML <pre> element.
+'' Creates an HTML `<pre>` element.
 .pre ( -- ( Html Unit ) ) [ unit "pre" html ] ::
 
-'' Creates an HTML <blockquote> element.
+'' Creates an HTML `<blockquote>` element.
 .blockquote ( -- ( Html Unit ) ) [ unit "blockquote" html ] ::
 
-'' Creates an HTML <var> element.
+'' Creates an HTML `<var>` element.
 .var_ ( -- ( Html Unit ) ) [ unit "var" html ] ::
 
-'' Creates an HTML <kbd> element.
+'' Creates an HTML `<kbd>` element.
 .kbd ( -- ( Html Unit ) ) [ unit "kbd" html ] ::
 
-'' Creates an HTML <samp> element.
+'' Creates an HTML `<samp>` element.
 .samp ( -- ( Html Unit ) ) [ unit "samp" html ] ::
 
-'' Creates an HTML <cite> element.
+'' Creates an HTML `<cite>` element.
 .cite ( -- ( Html Unit ) ) [ unit "cite" html ] ::
 
-'' Creates an HTML <dfn> element.
+'' Creates an HTML `<dfn>` element.
 .dfn ( -- ( Html Unit ) ) [ unit "dfn" html ] ::
 
-'' Creates an HTML <abbr> element.
+'' Creates an HTML `<abbr>` element.
 .abbr ( -- ( Html Unit ) ) [ unit "abbr" html ] ::
 
-'' Creates an HTML <small> element.
+'' Creates an HTML `<small>` element.
 .small ( -- ( Html Unit ) ) [ unit "small" html ] ::
 
-'' Creates an HTML <strong> element.
+'' Creates an HTML `<strong>` element.
 .strong ( -- ( Html Unit ) ) [ unit "strong" html ] ::
 
-'' Creates an HTML <em> element.
+'' Creates an HTML `<em>` element.
 .em ( -- ( Html Unit ) ) [ unit "em" html ] ::
 
-'' Creates an HTML <br> element.
+'' Creates an HTML `<br>` element.
 .br ( -- ( Html Unit ) ) [ unit "br" html ] ::
 
-'' Creates an HTML <hr> element.
+'' Creates an HTML `<hr>` element.
 .hr ( -- ( Html Unit ) ) [ unit "hr" html ] ::
 
-'' Creates an HTML <table> element.
+'' Creates an HTML `<table>` element.
 .table ( -- ( Html Unit ) ) [ unit "table" html ] ::
 
-'' Creates an HTML <caption> element.
+'' Creates an HTML `<caption>` element.
 .caption ( -- ( Html Unit ) ) [ unit "caption" html ] ::
 
-'' Creates an HTML <colgroup> element.
+'' Creates an HTML `<colgroup>` element.
 .colgroup ( -- ( Html Unit ) ) [ unit "colgroup" html ] ::
 
-'' Creates an HTML <col> element.
+'' Creates an HTML `<col>` element.
 .col ( -- ( Html Unit ) ) [ unit "col" html ] ::
 
-'' Creates an HTML <tbody> element.
+'' Creates an HTML `<tbody>` element.
 .tbody ( -- ( Html Unit ) ) [ unit "tbody" html ] ::
 
-'' Creates an HTML <thead> element.
+'' Creates an HTML `<thead>` element.
 .thead ( -- ( Html Unit ) ) [ unit "thead" html ] ::
 
-'' Creates an HTML <tfoot> element.
+'' Creates an HTML `<tfoot>` element.
 .tfoot ( -- ( Html Unit ) ) [ unit "tfoot" html ] ::
 
-'' Creates an HTML <tr> element.
+'' Creates an HTML `<tr>` element.
 .tr ( -- ( Html Unit ) ) [ unit "tr" html ] ::
 
-'' Creates an HTML <td> element.
+'' Creates an HTML `<td>` element.
 .td ( -- ( Html Unit ) ) [ unit "td" html ] ::
 
-'' Creates an HTML <th> element.
+'' Creates an HTML `<th>` element.
 .th ( -- ( Html Unit ) ) [ unit "th" html ] ::
 
-'' Creates an HTML <style> element.
+'' Creates an HTML `<style>` element.
 .style ( -- ( Html Unit ) ) [ unit "style" html ] ::
 
-'' Creates an HTML <script> element.
+'' Creates an HTML `<script>` element.
 .script ( -- ( Html Unit ) ) [ unit "script" html ] ::
 
-'' Creates an HTML <noscript> element.
+'' Creates an HTML `<noscript>` element.
 .noscript ( -- ( Html Unit ) ) [ unit "noscript" html ] ::
 
-'' Creates an HTML <template> element.
+'' Creates an HTML `<template>` element.
 .template ( -- ( Html Unit ) ) [ unit "template" html ] ::
 
-'' Creates an HTML <slot> element.
+'' Creates an HTML `<slot>` element.
 .slot ( -- ( Html Unit ) ) [ unit "slot" html ] ::
 
-'' Creates an SVG <svg> element.
+'' Creates an SVG `<svg>` element.
 .svg ( -- ( Html Unit ) ) [ unit "svg" svgTag ] ::
 
-'' Creates an SVG <g> element.
+'' Creates an SVG `<g>` element.
 .g ( -- ( Html Unit ) ) [ unit "g" svgTag ] ::
 
-'' Creates an SVG <path> element.
+'' Creates an SVG `<path>` element.
 .path ( -- ( Html Unit ) ) [ unit "path" svgTag ] ::
 
-'' Creates an SVG <circle> element.
+'' Creates an SVG `<circle>` element.
 .circle ( -- ( Html Unit ) ) [ unit "circle" svgTag ] ::
 
-'' Creates an SVG <rect> element.
+'' Creates an SVG `<rect>` element.
 .rect ( -- ( Html Unit ) ) [ unit "rect" svgTag ] ::
 
-'' Creates an SVG <line> element.
+'' Creates an SVG `<line>` element.
 .line ( -- ( Html Unit ) ) [ unit "line" svgTag ] ::
 
-'' Creates an SVG <polyline> element.
+'' Creates an SVG `<polyline>` element.
 .polyline ( -- ( Html Unit ) ) [ unit "polyline" svgTag ] ::
 
-'' Creates an SVG <polygon> element.
+'' Creates an SVG `<polygon>` element.
 .polygon ( -- ( Html Unit ) ) [ unit "polygon" svgTag ] ::
 
-'' Creates an SVG <ellipse> element.
+'' Creates an SVG `<ellipse>` element.
 .ellipse ( -- ( Html Unit ) ) [ unit "ellipse" svgTag ] ::
 
-'' Creates an SVG <defs> element.
+'' Creates an SVG `<defs>` element.
 .defs ( -- ( Html Unit ) ) [ unit "defs" svgTag ] ::
 
-'' Creates an SVG <clipPath> element.
+'' Creates an SVG `<clipPath>` element.
 .clipPath ( -- ( Html Unit ) ) [ unit "clipPath" svgTag ] ::
 
-'' Creates an SVG <mask> element.
+'' Creates an SVG `<mask>` element.
 .mask ( -- ( Html Unit ) ) [ unit "mask" svgTag ] ::
 
-'' Creates an SVG <pattern> element.
+'' Creates an SVG `<pattern>` element.
 .pattern ( -- ( Html Unit ) ) [ unit "pattern" svgTag ] ::
 
-'' Creates an SVG <linearGradient> element.
+'' Creates an SVG `<linearGradient>` element.
 .linearGradient ( -- ( Html Unit ) ) [ unit "linearGradient" svgTag ] ::
 
-'' Creates an SVG <radialGradient> element.
+'' Creates an SVG `<radialGradient>` element.
 .radialGradient ( -- ( Html Unit ) ) [ unit "radialGradient" svgTag ] ::
 
-'' Creates an SVG <stop> element.
+'' Creates an SVG `<stop>` element.
 .stop ( -- ( Html Unit ) ) [ unit "stop" svgTag ] ::
 
-'' Creates an SVG <use> element.
+'' Creates an SVG `<use>` element.
 .use_ ( -- ( Html Unit ) ) [ unit "use" svgTag ] ::

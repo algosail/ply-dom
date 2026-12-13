@@ -51,7 +51,7 @@
   tree>> unit swap Component
 ] ::
 
-'' Empty <div> test fixture.
+'' Empty `<div>` test fixture.
 .box ( -- ( Html Unit ) ) [
   div
 ] ::

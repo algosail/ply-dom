@@ -1,6 +1,6 @@
 {
   "name": "@plylang/dom",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "description": "Components rendered to HTML and hydrated in the document.",
   "type": "module",
@@ -29,7 +29,7 @@
     "@plylang/map": "1.0.0",
     "@plylang/maybe": "1.0.0",
     "@plylang/prelude": "2.0.0",
-    "@plylang/reactive": "1.0.0",
+    "@plylang/reactive": "1.0.1",
     "@plylang/refs": "1.0.0",
     "@plylang/strings": "1.0.0"
   },

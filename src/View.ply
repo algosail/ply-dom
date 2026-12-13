@@ -142,55 +142,55 @@
   emptyStream "" rot tag View
 ] ::
 
-'' Creates a reactive <div> View element.
+'' Creates a reactive `<div>` View element.
 .div ( -- ( View a ) ) [ "div" el ] ::
-'' Creates a reactive <span> View element.
+'' Creates a reactive `<span>` View element.
 .span ( -- ( View a ) ) [ "span" el ] ::
-'' Creates a reactive <ul> View element.
+'' Creates a reactive `<ul>` View element.
 .ul ( -- ( View a ) ) [ "ul" el ] ::
-'' Creates a reactive <li> View element.
+'' Creates a reactive `<li>` View element.
 .li ( -- ( View a ) ) [ "li" el ] ::
-'' Creates a reactive <p> View element.
+'' Creates a reactive `<p>` View element.
 .p ( -- ( View a ) ) [ "p" el ] ::
-'' Creates a reactive <input> View element.
+'' Creates a reactive `<input>` View element.
 .input ( -- ( View a ) ) [ "input" el ] ::
-'' Creates a reactive <button> View element.
+'' Creates a reactive `<button>` View element.
 .button ( -- ( View a ) ) [ "button" el ] ::
-'' Creates a reactive <section> View element.
+'' Creates a reactive `<section>` View element.
 .section ( -- ( View a ) ) [ "section" el ] ::
-'' Creates a reactive <header> View element.
+'' Creates a reactive `<header>` View element.
 .header ( -- ( View a ) ) [ "header" el ] ::
-'' Creates a reactive <footer> View element.
+'' Creates a reactive `<footer>` View element.
 .footer ( -- ( View a ) ) [ "footer" el ] ::
-'' Creates a reactive <main> View element.
+'' Creates a reactive `<main>` View element.
 .main_ ( -- ( View a ) ) [ "main" el ] ::
-'' Creates a reactive <nav> View element.
+'' Creates a reactive `<nav>` View element.
 .nav ( -- ( View a ) ) [ "nav" el ] ::
-'' Creates a reactive <a> View element.
+'' Creates a reactive `<a>` View element.
 .a ( -- ( View a ) ) [ "a" el ] ::
-'' Creates a reactive <label> View element.
+'' Creates a reactive `<label>` View element.
 .label ( -- ( View a ) ) [ "label" el ] ::
-'' Creates a reactive <form> View element.
+'' Creates a reactive `<form>` View element.
 .form ( -- ( View a ) ) [ "form" el ] ::
-'' Creates a reactive <article> View element.
+'' Creates a reactive `<article>` View element.
 .article ( -- ( View a ) ) [ "article" el ] ::
-'' Creates a reactive <h1> View element.
+'' Creates a reactive `<h1>` View element.
 .h1 ( -- ( View a ) ) [ "h1" el ] ::
-'' Creates a reactive <h2> View element.
+'' Creates a reactive `<h2>` View element.
 .h2 ( -- ( View a ) ) [ "h2" el ] ::
-'' Creates a reactive <h3> View element.
+'' Creates a reactive `<h3>` View element.
 .h3 ( -- ( View a ) ) [ "h3" el ] ::
-'' Creates a reactive <h4> View element.
+'' Creates a reactive `<h4>` View element.
 .h4 ( -- ( View a ) ) [ "h4" el ] ::
-'' Creates a reactive <strong> View element.
+'' Creates a reactive `<strong>` View element.
 .strong ( -- ( View a ) ) [ "strong" el ] ::
-'' Creates a reactive <em> View element.
+'' Creates a reactive `<em>` View element.
 .em ( -- ( View a ) ) [ "em" el ] ::
-'' Creates a reactive <code> View element.
+'' Creates a reactive `<code>` View element.
 .code ( -- ( View a ) ) [ "code" el ] ::
-'' Creates a reactive <pre> View element.
+'' Creates a reactive `<pre>` View element.
 .pre ( -- ( View a ) ) [ "pre" el ] ::
-'' Creates a reactive <textarea> View element.
+'' Creates a reactive `<textarea>` View element.
 .textarea ( -- ( View a ) ) [ "textarea" el ] ::
 
 ' --------------------------------------------------------------------------------------------------

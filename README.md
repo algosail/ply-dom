@@ -529,387 +529,387 @@ text, attr, and child keep the parent element underneath the value they add.
 
 #### `.div ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <div> element.
+Creates an HTML `<div>` element.
 
 #### `.span ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <span> element.
+Creates an HTML `<span>` element.
 
 #### `.ul ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <ul> element.
+Creates an HTML `<ul>` element.
 
 #### `.li ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <li> element.
+Creates an HTML `<li>` element.
 
 #### `.ol ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <ol> element.
+Creates an HTML `<ol>` element.
 
 #### `.dl ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <dl> element.
+Creates an HTML `<dl>` element.
 
 #### `.dt ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <dt> element.
+Creates an HTML `<dt>` element.
 
 #### `.dd ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <dd> element.
+Creates an HTML `<dd>` element.
 
 #### `.main_ ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <main> element.
+Creates an HTML `<main>` element.
 
 #### `.header ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <header> element.
+Creates an HTML `<header>` element.
 
 #### `.footer ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <footer> element.
+Creates an HTML `<footer>` element.
 
 #### `.section ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <section> element.
+Creates an HTML `<section>` element.
 
 #### `.article ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <article> element.
+Creates an HTML `<article>` element.
 
 #### `.aside ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <aside> element.
+Creates an HTML `<aside>` element.
 
 #### `.nav ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <nav> element.
+Creates an HTML `<nav>` element.
 
 #### `.details ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <details> element.
+Creates an HTML `<details>` element.
 
 #### `.summary ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <summary> element.
+Creates an HTML `<summary>` element.
 
 #### `.a ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <a> element.
+Creates an HTML `<a>` element.
 
 #### `.button ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <button> element.
+Creates an HTML `<button>` element.
 
 #### `.input ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <input> element.
+Creates an HTML `<input>` element.
 
 #### `.output_ ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <output> element.
+Creates an HTML `<output>` element.
 
 #### `.textarea ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <textarea> element.
+Creates an HTML `<textarea>` element.
 
 #### `.select ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <select> element.
+Creates an HTML `<select>` element.
 
 #### `.option ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <option> element.
+Creates an HTML `<option>` element.
 
 #### `.optgroup ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <optgroup> element.
+Creates an HTML `<optgroup>` element.
 
 #### `.label ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <label> element.
+Creates an HTML `<label>` element.
 
 #### `.form ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <form> element.
+Creates an HTML `<form>` element.
 
 #### `.progress ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <progress> element.
+Creates an HTML `<progress>` element.
 
 #### `.meter ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <meter> element.
+Creates an HTML `<meter>` element.
 
 #### `.fieldset ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <fieldset> element.
+Creates an HTML `<fieldset>` element.
 
 #### `.legend ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <legend> element.
+Creates an HTML `<legend>` element.
 
 #### `.datalist ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <datalist> element.
+Creates an HTML `<datalist>` element.
 
 #### `.figure ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <figure> element.
+Creates an HTML `<figure>` element.
 
 #### `.figcaption ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <figcaption> element.
+Creates an HTML `<figcaption>` element.
 
 #### `.img ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <img> element.
+Creates an HTML `<img>` element.
 
 #### `.picture ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <picture> element.
+Creates an HTML `<picture>` element.
 
 #### `.source ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <source> element.
+Creates an HTML `<source>` element.
 
 #### `.video ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <video> element.
+Creates an HTML `<video>` element.
 
 #### `.audio ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <audio> element.
+Creates an HTML `<audio>` element.
 
 #### `.iframe ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <iframe> element.
+Creates an HTML `<iframe>` element.
 
 #### `.embed ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <embed> element.
+Creates an HTML `<embed>` element.
 
 #### `.time ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <time> element.
+Creates an HTML `<time>` element.
 
 #### `.mark ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <mark> element.
+Creates an HTML `<mark>` element.
 
 #### `.p ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <p> element.
+Creates an HTML `<p>` element.
 
 #### `.h1 ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <h1> element.
+Creates an HTML `<h1>` element.
 
 #### `.h2 ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <h2> element.
+Creates an HTML `<h2>` element.
 
 #### `.h3 ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <h3> element.
+Creates an HTML `<h3>` element.
 
 #### `.h4 ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <h4> element.
+Creates an HTML `<h4>` element.
 
 #### `.h5 ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <h5> element.
+Creates an HTML `<h5>` element.
 
 #### `.h6 ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <h6> element.
+Creates an HTML `<h6>` element.
 
 #### `.code ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <code> element.
+Creates an HTML `<code>` element.
 
 #### `.pre ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <pre> element.
+Creates an HTML `<pre>` element.
 
 #### `.blockquote ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <blockquote> element.
+Creates an HTML `<blockquote>` element.
 
 #### `.var_ ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <var> element.
+Creates an HTML `<var>` element.
 
 #### `.kbd ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <kbd> element.
+Creates an HTML `<kbd>` element.
 
 #### `.samp ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <samp> element.
+Creates an HTML `<samp>` element.
 
 #### `.cite ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <cite> element.
+Creates an HTML `<cite>` element.
 
 #### `.dfn ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <dfn> element.
+Creates an HTML `<dfn>` element.
 
 #### `.abbr ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <abbr> element.
+Creates an HTML `<abbr>` element.
 
 #### `.small ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <small> element.
+Creates an HTML `<small>` element.
 
 #### `.strong ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <strong> element.
+Creates an HTML `<strong>` element.
 
 #### `.em ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <em> element.
+Creates an HTML `<em>` element.
 
 #### `.br ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <br> element.
+Creates an HTML `<br>` element.
 
 #### `.hr ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <hr> element.
+Creates an HTML `<hr>` element.
 
 #### `.table ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <table> element.
+Creates an HTML `<table>` element.
 
 #### `.caption ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <caption> element.
+Creates an HTML `<caption>` element.
 
 #### `.colgroup ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <colgroup> element.
+Creates an HTML `<colgroup>` element.
 
 #### `.col ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <col> element.
+Creates an HTML `<col>` element.
 
 #### `.tbody ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <tbody> element.
+Creates an HTML `<tbody>` element.
 
 #### `.thead ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <thead> element.
+Creates an HTML `<thead>` element.
 
 #### `.tfoot ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <tfoot> element.
+Creates an HTML `<tfoot>` element.
 
 #### `.tr ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <tr> element.
+Creates an HTML `<tr>` element.
 
 #### `.td ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <td> element.
+Creates an HTML `<td>` element.
 
 #### `.th ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <th> element.
+Creates an HTML `<th>` element.
 
 #### `.style ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <style> element.
+Creates an HTML `<style>` element.
 
 #### `.script ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <script> element.
+Creates an HTML `<script>` element.
 
 #### `.noscript ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <noscript> element.
+Creates an HTML `<noscript>` element.
 
 #### `.template ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <template> element.
+Creates an HTML `<template>` element.
 
 #### `.slot ( -- ( Html Unit ) ) ::`
 
-Creates an HTML <slot> element.
+Creates an HTML `<slot>` element.
 
 #### `.svg ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <svg> element.
+Creates an SVG `<svg>` element.
 
 #### `.g ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <g> element.
+Creates an SVG `<g>` element.
 
 #### `.path ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <path> element.
+Creates an SVG `<path>` element.
 
 #### `.circle ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <circle> element.
+Creates an SVG `<circle>` element.
 
 #### `.rect ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <rect> element.
+Creates an SVG `<rect>` element.
 
 #### `.line ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <line> element.
+Creates an SVG `<line>` element.
 
 #### `.polyline ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <polyline> element.
+Creates an SVG `<polyline>` element.
 
 #### `.polygon ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <polygon> element.
+Creates an SVG `<polygon>` element.
 
 #### `.ellipse ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <ellipse> element.
+Creates an SVG `<ellipse>` element.
 
 #### `.defs ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <defs> element.
+Creates an SVG `<defs>` element.
 
 #### `.clipPath ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <clipPath> element.
+Creates an SVG `<clipPath>` element.
 
 #### `.mask ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <mask> element.
+Creates an SVG `<mask>` element.
 
 #### `.pattern ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <pattern> element.
+Creates an SVG `<pattern>` element.
 
 #### `.linearGradient ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <linearGradient> element.
+Creates an SVG `<linearGradient>` element.
 
 #### `.radialGradient ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <radialGradient> element.
+Creates an SVG `<radialGradient>` element.
 
 #### `.stop ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <stop> element.
+Creates an SVG `<stop>` element.
 
 #### `.use_ ( -- ( Html Unit ) ) ::`
 
-Creates an SVG <use> element.
+Creates an SVG `<use>` element.
 
 #### `.text ( ( Html v ) Str -- ( Html v ) ) ::`
 
@@ -984,103 +984,103 @@ Creates an HTML element with an empty message stream.
 
 #### `.div ( -- ( View a ) ) ::`
 
-Creates a reactive <div> View element.
+Creates a reactive `<div>` View element.
 
 #### `.span ( -- ( View a ) ) ::`
 
-Creates a reactive <span> View element.
+Creates a reactive `<span>` View element.
 
 #### `.ul ( -- ( View a ) ) ::`
 
-Creates a reactive <ul> View element.
+Creates a reactive `<ul>` View element.
 
 #### `.li ( -- ( View a ) ) ::`
 
-Creates a reactive <li> View element.
+Creates a reactive `<li>` View element.
 
 #### `.p ( -- ( View a ) ) ::`
 
-Creates a reactive <p> View element.
+Creates a reactive `<p>` View element.
 
 #### `.input ( -- ( View a ) ) ::`
 
-Creates a reactive <input> View element.
+Creates a reactive `<input>` View element.
 
 #### `.button ( -- ( View a ) ) ::`
 
-Creates a reactive <button> View element.
+Creates a reactive `<button>` View element.
 
 #### `.section ( -- ( View a ) ) ::`
 
-Creates a reactive <section> View element.
+Creates a reactive `<section>` View element.
 
 #### `.header ( -- ( View a ) ) ::`
 
-Creates a reactive <header> View element.
+Creates a reactive `<header>` View element.
 
 #### `.footer ( -- ( View a ) ) ::`
 
-Creates a reactive <footer> View element.
+Creates a reactive `<footer>` View element.
 
 #### `.main_ ( -- ( View a ) ) ::`
 
-Creates a reactive <main> View element.
+Creates a reactive `<main>` View element.
 
 #### `.nav ( -- ( View a ) ) ::`
 
-Creates a reactive <nav> View element.
+Creates a reactive `<nav>` View element.
 
 #### `.a ( -- ( View a ) ) ::`
 
-Creates a reactive <a> View element.
+Creates a reactive `<a>` View element.
 
 #### `.label ( -- ( View a ) ) ::`
 
-Creates a reactive <label> View element.
+Creates a reactive `<label>` View element.
 
 #### `.form ( -- ( View a ) ) ::`
 
-Creates a reactive <form> View element.
+Creates a reactive `<form>` View element.
 
 #### `.article ( -- ( View a ) ) ::`
 
-Creates a reactive <article> View element.
+Creates a reactive `<article>` View element.
 
 #### `.h1 ( -- ( View a ) ) ::`
 
-Creates a reactive <h1> View element.
+Creates a reactive `<h1>` View element.
 
 #### `.h2 ( -- ( View a ) ) ::`
 
-Creates a reactive <h2> View element.
+Creates a reactive `<h2>` View element.
 
 #### `.h3 ( -- ( View a ) ) ::`
 
-Creates a reactive <h3> View element.
+Creates a reactive `<h3>` View element.
 
 #### `.h4 ( -- ( View a ) ) ::`
 
-Creates a reactive <h4> View element.
+Creates a reactive `<h4>` View element.
 
 #### `.strong ( -- ( View a ) ) ::`
 
-Creates a reactive <strong> View element.
+Creates a reactive `<strong>` View element.
 
 #### `.em ( -- ( View a ) ) ::`
 
-Creates a reactive <em> View element.
+Creates a reactive `<em>` View element.
 
 #### `.code ( -- ( View a ) ) ::`
 
-Creates a reactive <code> View element.
+Creates a reactive `<code>` View element.
 
 #### `.pre ( -- ( View a ) ) ::`
 
-Creates a reactive <pre> View element.
+Creates a reactive `<pre>` View element.
 
 #### `.textarea ( -- ( View a ) ) ::`
 
-Creates a reactive <textarea> View element.
+Creates a reactive `<textarea>` View element.
 
 #### `.text ( ( View a ) Str -- ( View a ) ) ::`
 
