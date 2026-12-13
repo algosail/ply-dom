@@ -5,9 +5,9 @@
   VNode, El, StaticText, DynamicText, KeyedList, SwitchNode, Live, RefNode, Blank, Cleanup, MountHook,
   pushChild, pushBinding, renderToString, collectClasses, findByAttr ) @
 
-"@plylang/prelude" ( and, equal, concat, map, fold, any, elem, append ) ~
+"@plylang/prelude" ( and, or, not, equal, concat, map, filter, fold, any, elem, append, isEmpty ) ~
 "@plylang/maybe" ( Maybe, Just, Nothing ) ~
-"@plylang/strings" ( replaceAll, joinWith ) ~
+"@plylang/strings" ( replaceAll, joinWith, split, trim ) ~
 "@plylang/arrays/Array/ST" ( STArray, new .newST, pushAll, unsafeFreeze ) ~
 "@plylang/refs" ( Ref, read ) ~
 "@plylang/effect" ( Effect ) ~
@@ -110,9 +110,40 @@
   _ _ -> drop2 "element" throw
 ] ::
 
-'' Appends an AttrBinding to an element VNode, descending through Cleanup and MountHook wrappers.
+.mergeClassVal ( Str Str -- Str ) [
+  over trim "" equal
+  [ nip ]
+  [ dup trim "" equal [ drop ] [ " " swap concat concat ] if ]
+  if
+] ::
+
+.isStaticClass ( AttrBinding -- Bool ) [
+  StaticAttr -> StaticAttr>> drop "class" equal,
+  _ -> drop false
+] ::
+
+.mergeStaticClass ( AttrBinding Str -- AttrBinding ) [
+  StaticAttr _ -> [ StaticAttr>> ] dip pick "class" equal [ mergeClassVal ] [ drop ] if StaticAttr,
+  _ _ -> drop
+] ::
+
+.pushAttr ( ( Array AttrBinding ) AttrBinding -- ( Array AttrBinding ) ) [
+  _ StaticAttr ->
+    StaticAttr>>
+    over "class" equal
+    [ nip
+      over [ isStaticClass ] any
+      [ [ mergeStaticClass ] cons map ]
+      [ "class" swap StaticAttr append ]
+      if ]
+    [ StaticAttr append ]
+    if,
+  _ _ -> append
+] ::
+
+'' Appends an AttrBinding to an element VNode, merging repeated static class attributes functionally.
 .pushBinding ( VNode AttrBinding -- VNode ) [
-  El _ -> [ El>> dup attrs>> ] dip append >>attrs El,
+  El _ -> [ El>> dup attrs>> ] dip pushAttr >>attrs El,
   MountHook _ -> [ MountHook>> dup child>> ] dip pushBinding >>child MountHook,
   Cleanup _ -> [ Cleanup>> ] dip pushBinding Cleanup,
   _ _ -> drop2 "element" throw
@@ -160,8 +191,86 @@
   FocusStream _ -> drop2 ""
 ] ::
 
+.classPart ( AttrBinding Num -- ( Array Str ) ) [
+  StaticAttr _ -> drop StaticAttr>> swap "class" equal [ trim dup "" equal [ drop <> ] [ <> swap append ] if ] [ drop <> ] if,
+  DynamicAttr _ -> [ DynamicAttr>> ] dip sampleAt swap "class" equal [ trim dup "" equal [ drop <> ] [ <> swap append ] if ] [ drop <> ] if,
+  ClassToggle _ -> [ ClassToggle>> ] dip sampleAt [ trim dup "" equal [ drop <> ] [ <> swap append ] if ] [ drop <> ] if,
+  _ _ -> drop2 <>
+] ::
+
+.stylePart ( AttrBinding Num -- ( Array Str ) ) [
+  StyleBinding _ -> [ StyleBinding>> ] dip sampleAt [ ":" concat ] dip concat <> swap append,
+  _ _ -> drop2 <>
+] ::
+
+.isClassBinding ( AttrBinding -- Bool ) [
+  StaticAttr -> StaticAttr>> drop "class" equal,
+  DynamicAttr -> DynamicAttr>> drop "class" equal,
+  ClassToggle -> drop true,
+  _ -> drop false
+] ::
+
+.isStyleBinding ( AttrBinding -- Bool ) [
+  StyleBinding -> drop true,
+  _ -> drop false
+] ::
+
+.EmitState (
+  EmitState
+    .time Num
+    .mergedClass Str
+    .mergedStyle Str
+    .classDone Bool
+    .styleDone Bool
+    .out ( Array Str )
+) ;
+
+.emitNonEmpty ( EmitState Str -- EmitState ) [
+  dup "" equal
+  [ drop ]
+  [ over out>> swap append >>out ]
+  if
+] ::
+
+.emitClassOnce ( EmitState -- EmitState ) [
+  dup classDone>>
+  [ ]
+  [ true >>classDone
+    dup mergedClass>> dup "" equal
+    [ drop ]
+    [ "class" swap attrText emitNonEmpty ]
+    if ]
+  if
+] ::
+
+.emitStyleOnce ( EmitState -- EmitState ) [
+  dup styleDone>>
+  [ ]
+  [ true >>styleDone
+    dup mergedStyle>> dup "" equal
+    [ drop ]
+    [ "style" swap attrText emitNonEmpty ]
+    if ]
+  if
+] ::
+
+.stepBindingText ( EmitState AttrBinding -- EmitState ) [
+  dup isClassBinding
+  [ drop emitClassOnce ]
+  [ dup isStyleBinding
+    [ drop emitStyleOnce ]
+    [ over time>> bindingText emitNonEmpty ]
+    if ]
+  if
+] ::
+
 .bindingsText ( ( Array AttrBinding ) Num -- Str ) [
-  [ bindingText ] cons map "" joinWith
+  dup2 [ classPart ] cons map joinedArray " " joinWith
+  [ dup2 [ stylePart ] cons map joinedArray ";" joinWith ] dip
+  swap
+  false false <> EmitState
+  [ stepBindingText ] fold
+  out>> "" joinWith
 ] ::
 
 .voidKind ( Str -- Bool ) [
@@ -221,13 +330,13 @@
   El _ -> [ El>> ] dip renderElToString
 ] ::
 
-.classWrap ( Str -- ( Array Str ) ) [
-  <> swap append
+.splitClasses ( Str -- ( Array Str ) ) [
+  " " split [ trim ] map [ "" equal not ] filter
 ] ::
 
 .classBinding ( AttrBinding -- ( Array Str ) ) [
-  StaticAttr -> StaticAttr>> swap "class" equal [ classWrap ] [ drop <> ] if,
-  ClassToggle -> ClassToggle>> drop classWrap,
+  StaticAttr -> StaticAttr>> swap "class" equal [ splitClasses ] [ drop <> ] if,
+  ClassToggle -> ClassToggle>> drop splitClasses,
   _ -> drop <>
 ] ::
 

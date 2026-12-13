@@ -296,6 +296,22 @@
 
 "named" < < "on" > > [ off collectClasses ] ?
 
+"mergedStaticClasses" < "<div class=\"a b\" id=\"x\"></div>" > [
+  "div" unitTag "class" "a" attr "id" "x" attr "class" "b" attr render
+] ?
+
+"mergedStaticAndToggleClass" < "<div class=\"a on\"></div>" > [
+  "div" unitTag "class" "a" attr "on" true restBool liveClass render
+] ?
+
+"mergedStyles" < "<div style=\"left:10px;top:20px\"></div>" > [
+  "div" unitTag "left" "10px" restStr liveStyle "top" "20px" restStr liveStyle render
+] ?
+
+"collectSplitsMergedClasses" < < "a" "b" > > [
+  "div" unitTag "class" "a" attr "class" "b" attr collectClasses
+] ?
+
 "sameEvent" < true > [
   plainDiv events dup "dblclick" event swap "dblclick" event refEqual
 ] ?
