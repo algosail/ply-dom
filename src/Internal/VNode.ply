@@ -1,0 +1,305 @@
+'' Internal virtual DOM tree walked by SSR rendering and DOM hydration.
+
+( LiveBinding, TextBinding, AttrBindingSpot,
+  ElBox, KeyedListBox, SwitchBox, LiveBox, MountHookBox,
+  VNode, El, StaticText, DynamicText, KeyedList, SwitchNode, Live, RefNode, Blank, Cleanup, MountHook,
+  pushChild, pushBinding, renderToString, collectClasses, findByAttr ) @
+
+"@plylang/prelude" ( and, equal, concat, map, fold, any, elem, append ) ~
+"@plylang/maybe" ( Maybe, Just, Nothing ) ~
+"@plylang/strings" ( replaceAll, joinWith ) ~
+"@plylang/arrays/Array/ST" ( STArray, new .newST, pushAll, unsafeFreeze ) ~
+"@plylang/refs" ( Ref, read ) ~
+"@plylang/effect" ( Effect ) ~
+"@plylang/reactive" ( Behavior, sampleAt, clock ) ~
+"Host" ( Node ) ~
+"Internal/Binding" (
+  AttrBinding, StaticAttr, DynamicAttr, ValueBinding, CheckedBinding,
+  BoolAttrBinding, ClassToggle, StyleBinding, SetValueStream, FocusStream
+) ~
+"Internal/EventRegistry" ( EventSource ) ~
+
+'' A hydrated reactive text or attribute binding paired with its live DOM node.
+.LiveBinding (
+  TextBinding
+    .node Node
+    .data ( Behavior Str )
+  | AttrBindingSpot
+    .node Node
+    .binding AttrBinding
+) ;
+
+'' Element payload holding tag name, namespace, attribute bindings, child VNodes, and EventSource.
+.ElBox (
+  ElBox
+    .tag Str
+    .ns Str
+    .attrs ( Array AttrBinding )
+    .kids ( Array VNode )
+    .events EventSource
+) ;
+
+'' Runtime state for a hydrated keyed dynamic list region.
+.KeyedListBox (
+  KeyedListBox
+    .sync ( Num -- ( Array VNode ) )
+    .watch ( ( -- Unit ) -- ( Effect ( Effect Unit ) ) )
+    .seat ( Ref ( Maybe Node ) )
+    .end ( Ref ( Maybe Node ) )
+    .stop ( Ref ( Maybe ( Effect Unit ) ) )
+    .owned ( Ref ( Array Node ) )
+    .dirty ( Ref ( Array VNode ) )
+    .prior ( Ref ( Array VNode ) )
+    .root ( Ref ( -- Unit ) )
+) ;
+
+'' Runtime state for a hydrated reactive switch or conditional branch region.
+.SwitchBox (
+  SwitchBox
+    .sync ( Num -- VNode )
+    .watch ( ( -- Unit ) -- ( Effect ( Effect Unit ) ) )
+    .prior ( Ref ( Maybe VNode ) )
+    .end ( Ref ( Maybe Node ) )
+    .stop ( Ref ( Maybe ( Effect Unit ) ) )
+) ;
+
+'' Settled live element holding its DOM node, flattened reactive bindings, listener cleanups, and nested dynamic children.
+.LiveBox (
+  LiveBox
+    .node Node
+    .bindings ( Array LiveBinding )
+    .stops ( Array ( -- Unit ) )
+    .kept ( Array VNode )
+) ;
+
+'' Wrapper payload pairing a mount callback, its stored unmount effect, and the wrapped child VNode.
+.MountHookBox (
+  MountHookBox
+    .go ( Node -- ( Effect Unit ) )
+    .stop ( Ref ( Maybe ( Effect Unit ) ) )
+    .child VNode
+) ;
+
+'' Virtual DOM node representation used for SSR rendering, hydration, patching, and unmounting.
+.VNode (
+  El ElBox
+  | StaticText
+    .data Str
+    .seat ( Ref ( Maybe Node ) )
+  | DynamicText
+    .data ( Behavior Str )
+    .seat ( Ref ( Maybe Node ) )
+  | KeyedList KeyedListBox
+  | SwitchNode SwitchBox
+  | Live LiveBox
+  | RefNode ( Ref VNode )
+  | Blank
+  ' Unmount performs this ref once, then unmounts the child.
+  | Cleanup
+    .stop ( Ref ( Maybe ( Effect Unit ) ) )
+    .child VNode
+  ' Hydrate writes the cleanup effect into this ref. Unmount performs it.
+  | MountHook MountHookBox
+) ;
+
+'' Appends a child VNode to an element VNode, descending through Cleanup and MountHook wrappers.
+.pushChild ( VNode VNode -- VNode ) [
+  El _ -> [ El>> dup kids>> ] dip append >>kids El,
+  MountHook _ -> [ MountHook>> dup child>> ] dip pushChild >>child MountHook,
+  Cleanup _ -> [ Cleanup>> ] dip pushChild Cleanup,
+  _ _ -> drop2 "element" throw
+] ::
+
+'' Appends an AttrBinding to an element VNode, descending through Cleanup and MountHook wrappers.
+.pushBinding ( VNode AttrBinding -- VNode ) [
+  El _ -> [ El>> dup attrs>> ] dip append >>attrs El,
+  MountHook _ -> [ MountHook>> dup child>> ] dip pushBinding >>child MountHook,
+  Cleanup _ -> [ Cleanup>> ] dip pushBinding Cleanup,
+  _ _ -> drop2 "element" throw
+] ::
+
+.escaped ( Str -- Str ) [
+  "&" "&amp;" replaceAll
+  "<" "&lt;" replaceAll
+  ">" "&gt;" replaceAll
+  "\"" "&quot;" replaceAll
+] ::
+
+.attrText ( Str Str -- Str ) [
+  escaped
+  [ " " swap concat "=\"" concat ] dip
+  concat "\"" concat
+] ::
+
+.boolAttrText ( Str Bool -- Str ) [
+  [ " " swap concat "=\"\"" concat ]
+  [ drop "" ]
+  if
+] ::
+
+.classText ( Str Bool -- Str ) [
+  [ " class=\"" swap concat "\"" concat ]
+  [ drop "" ]
+  if
+] ::
+
+.styleText ( Str Str -- Str ) [
+  [ " style=\"" swap concat ":" concat ] dip
+  concat "\"" concat
+] ::
+
+.bindingText ( AttrBinding Num -- Str ) [
+  StaticAttr _ -> drop StaticAttr>> attrText,
+  DynamicAttr _ -> [ DynamicAttr>> ] dip sampleAt attrText,
+  ValueBinding _ -> [ ValueBinding>> ] dip sampleAt "value" swap attrText,
+  CheckedBinding _ -> [ CheckedBinding>> ] dip sampleAt "checked" swap boolAttrText,
+  BoolAttrBinding _ -> [ BoolAttrBinding>> ] dip sampleAt boolAttrText,
+  ClassToggle _ -> [ ClassToggle>> ] dip sampleAt classText,
+  StyleBinding _ -> [ StyleBinding>> ] dip sampleAt styleText,
+  SetValueStream _ -> drop2 "",
+  FocusStream _ -> drop2 ""
+] ::
+
+.bindingsText ( ( Array AttrBinding ) Num -- Str ) [
+  [ bindingText ] cons map "" joinWith
+] ::
+
+.voidKind ( Str -- Bool ) [
+  < "area" "base" "br" "col" "embed" "hr" "img" "input" "link" "meta" "source" "track" "wbr" >
+  swap elem
+] ::
+
+.opened ( Str Str -- Str ) [
+  [ "<" swap concat ] dip concat ">" concat
+] ::
+
+.closed ( Str -- Str ) [
+  "</" swap concat ">" concat
+] ::
+
+.isEmptyVoid ( Str Str -- Bool ) [
+  "" equal [ voidKind ] dip and
+] ::
+
+.openOnly ( Str Str Str -- Str ) [
+  drop opened
+] ::
+
+.openClosed ( Str Str Str -- Str ) [
+  [ [ dup ] dip opened ] dip concat swap closed concat
+] ::
+
+.elementText ( Str Str Str -- Str ) [
+  pick over isEmptyVoid
+  [ openOnly ]
+  [ openClosed ]
+  if
+] ::
+
+.renderAllToString ( ( Array VNode ) Num -- Str ) [
+  [ renderToString ] cons map "" joinWith
+] ::
+
+.renderElToString ( ElBox Num -- Str ) [
+  over tag>> unrot
+  dup2 [ attrs>> ] dip bindingsText
+  unrot [ kids>> ] dip renderAllToString
+  elementText
+] ::
+
+'' Renders a VNode tree to an HTML string sampled at the given logical time.
+.renderToString ( VNode Num -- Str ) [
+  Cleanup _ -> [ Cleanup>> nip ] dip renderToString,
+  MountHook _ -> [ MountHook>> child>> ] dip renderToString,
+  RefNode _ -> [ RefNode>> read ] dip renderToString,
+  Live _ -> drop2 "",
+  StaticText _ -> drop StaticText>> drop escaped,
+  DynamicText _ -> [ DynamicText>> drop ] dip sampleAt escaped,
+  KeyedList _ -> dup [ swap KeyedList>> sync>> call ] dip renderAllToString,
+  SwitchNode _ -> dup [ swap SwitchNode>> sync>> call ] dip renderToString,
+  Blank _ -> drop2 "",
+  El _ -> [ El>> ] dip renderElToString
+] ::
+
+.classWrap ( Str -- ( Array Str ) ) [
+  <> swap append
+] ::
+
+.classBinding ( AttrBinding -- ( Array Str ) ) [
+  StaticAttr -> StaticAttr>> swap "class" equal [ classWrap ] [ drop <> ] if,
+  ClassToggle -> ClassToggle>> drop classWrap,
+  _ -> drop <>
+] ::
+
+.joinedArray ( ( Array ( Array a ) ) -- ( Array a ) ) [
+  newST [ pushAll ] fold unsafeFreeze
+] ::
+
+'' Collects all static class attribute values and class toggle names in a VNode tree.
+.collectClasses ( VNode -- ( Array Str ) ) [
+  Cleanup -> Cleanup>> nip collectClasses,
+  MountHook -> MountHook>> child>> collectClasses,
+  RefNode -> RefNode>> read collectClasses,
+  El ->
+    El>>
+    dup attrs>> [ classBinding ] map joinedArray
+    swap kids>> [ collectClasses ] map joinedArray
+    concat,
+  KeyedList -> clock swap KeyedList>> sync>> call [ collectClasses ] map joinedArray,
+  SwitchNode -> clock swap SwitchNode>> sync>> call collectClasses,
+  _ -> drop <>
+] ::
+
+'' A static attribute whose name and value match the query.
+.staticAttrHit ( Str Str AttrBinding -- Bool ) [
+  _ _ StaticAttr -> StaticAttr>> swapd equal [ equal ] dip and,
+  _ _ _ -> drop2 drop false
+] ::
+
+.bindingHit ( AttrBinding Str Str -- Bool ) [
+  rot staticAttrHit
+] ::
+
+.anyBinding ( ( Array AttrBinding ) Str Str -- Bool ) [
+  [ bindingHit ] cons cons any
+] ::
+
+.Query (
+  Query
+    .name Str
+    .value Str
+    .time Num
+) ;
+
+'' Keeps the first hit; otherwise inspects the child.
+.seekOne ( ( Maybe VNode ) VNode Query -- ( Maybe VNode ) ) [
+  Just _ _ -> drop2,
+  Nothing _ _ -> rot drop findByAttrQuery
+] ::
+
+.seekKids ( ( Array VNode ) Str Str Num -- ( Maybe VNode ) ) [
+  Query [ seekOne ] cons Nothing swap fold
+] ::
+
+.elAt ( ElBox Query -- ( Maybe VNode ) ) [
+  dup2 [ attrs>> ] dip [ name>> ] [ value>> ] bi anyBinding
+  [ drop El Just ]
+  [ [ kids>> ] dip Query>> seekKids ]
+  if
+] ::
+
+'' Searches an element before its children, descending through wrappers and dynamic nodes.
+.findByAttrQuery ( VNode Query -- ( Maybe VNode ) ) [
+  El _ -> [ El>> ] dip elAt,
+  Cleanup _ -> [ Cleanup>> nip ] dip findByAttrQuery,
+  MountHook _ -> [ MountHook>> child>> ] dip findByAttrQuery,
+  RefNode _ -> [ RefNode>> read ] dip findByAttrQuery,
+  SwitchNode _ -> [ SwitchNode>> sync>> ] dip dup time>> rot call swap findByAttrQuery,
+  KeyedList _ -> [ KeyedList>> sync>> ] dip dup time>> rot call swap Query>> seekKids,
+  _ _ -> drop2 Nothing
+] ::
+
+'' Finds the first VNode element matching the given static attribute name and value at the given time.
+.findByAttr ( VNode Str Str Num -- ( Maybe VNode ) ) [
+  Query findByAttrQuery
+] ::

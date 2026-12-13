@@ -1,0 +1,36 @@
+'' Reactive DOM components: SSR rendering, hydration, event streams, and HTML builders.
+
+"Host" ( Event ) @
+"Core/Element" (
+  Html, Component, text, liveText, liveAttr, liveValue, liveChecked,
+  liveBoolAttr, liveClass, liveStyle, setValueOn, focusOn, onMount, onUnmount,
+  events, output, findByAttr, collectClasses
+) @
+"Core/Dynamic" (
+  OutputMux, MergeOutputs, mergeOutputs, mergeStream,
+  keyedList, keyedListMerged, switchComponent, matchComponent
+) @
+"Core/Component" (
+  HasAttr, attr, Renderable, render, hydrate, Conditional, showWhen,
+  Container, child, children, BindOutput, bindOutput, Connectable, connect,
+  component, mapOutput, wireEvent, withState,
+  clicked, inputValues, changed, submitted, keyDowns, valueBehavior, checkedBehavior
+) @
+"Internal/EventRegistry" (
+  EventSource, Point, event, pageCoords, keyOf, valueOf, checkedOf
+) @
+"Runtime/Events" ( windowMouseMoves ) @
+"Html" (
+  div, span, ul, li, ol, dl, dt, dd,
+  main_, header, footer, section, article, aside, nav, details,
+  summary, a, button, input, output_, textarea, select, option,
+  optgroup, label, form, progress, meter, fieldset, legend, datalist,
+  figure, figcaption, img, picture, source, video, audio, iframe,
+  embed, time, mark, p, h1, h2, h3, h4,
+  h5, h6, code, pre, blockquote, var_, kbd, samp,
+  cite, dfn, abbr, small, strong, em, br, hr,
+  table, caption, colgroup, col, tbody, thead, tfoot, tr,
+  td, th, style, script, noscript, template, slot, svg,
+  g, path, circle, rect, line, polyline, polygon, ellipse,
+  defs, clipPath, mask, pattern, linearGradient, radialGradient, stop, use_
+) @

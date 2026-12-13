@@ -1,0 +1,203 @@
+'' Counter, text field, and two-row list fixtures hydrated by the host test suite.
+
+( Controls, Counted, Address, HeardRows, Hear, shown, field, heardRows ) @
+
+"@plylang/prelude" ( Semigroup, Monoid, add, concat, map, show, id ) ~
+"@plylang/reactive" (
+  Behavior, Stream, BehaviorSink, constant, openBehavior, sealBehavior,
+  openStream, accum, runNow, behaviorSink, clock, sampleAt
+) ~
+"Host" ( Event, refEqual ) ~
+"Core/Element" ( Component, Html, output ) ~
+"Core/Dynamic" ( OutputMux, MergeOutputs, mergeOutputs, mergeStream, keyedListMerged ) ~
+"Core/Component" ( component, wireEvent, valueBehavior, render, clicked ) ~
+"Html" ( li, button, input, text, liveText, child ) ~
+
+'' Internal event-slot record wired to increment, decrement, and delete buttons in counter fixtures.
+.Hear (
+  Hear
+    .up ( Stream Event )
+    .down ( Stream Event )
+    .gone ( Stream Event )
+) ;
+
+'' Output record of a counter fixture exposing its live count Behavior and delete Stream.
+.Counted (
+  Counted
+    .count ( Behavior Num )
+    .gone ( Stream Num )
+) ;
+
+'' Output wrapper holding the live string Behavior of a text input fixture.
+.Address ( Address ( Behavior Str ) ) ;
+
+'' Test fixture pairing a keyed list of counters with its merged delete stream and row-list pusher.
+.HeardRows (
+  HeardRows
+    .view ( Component Counted )
+    .gone ( Stream Num )
+    .push ( ( Array Num ) -- )
+) ;
+
+'' Control stream pair representing counter delta and delete actions.
+.Controls (
+  Controls
+    .delta ( Stream Num )
+    .delete ( Stream Num )
+) ;
+
+.emptyHear ( -- Hear ) [
+  openStream openStream openStream Hear
+] ::
+
+.keepHear ( Hear Hear -- Hear ) [
+  nip
+] ::
+
+( Semigroup, Monoid Hear ) [
+  .concat keepHear
+  .empty emptyHear
+] #
+
+.keepCounted ( Counted Counted -- Counted ) [
+  nip
+] ::
+
+.emptyCounted ( -- Counted ) [
+  openBehavior openStream Counted
+] ::
+
+( Semigroup, Monoid Counted ) [
+  .concat keepCounted
+  .empty emptyCounted
+] #
+
+.keepAddress ( Address Address -- Address ) [
+  nip
+] ::
+
+.emptyAddress ( -- Address ) [
+  openBehavior Address
+] ::
+
+( Semigroup, Monoid Address ) [
+  .concat keepAddress
+  .empty emptyAddress
+] #
+
+.oneFromEvent ( Event -- Num ) [
+  drop 1
+] ::
+
+.minusFromEvent ( Event -- Num ) [
+  drop -1
+] ::
+
+.numFromClick ( Event Num -- Num ) [
+  nip
+] ::
+
+.sealAddress ( Address ( Behavior Str ) -- Address ) [
+  [ Address>> dup ] dip sealBehavior Address
+] ::
+
+.countView ( Num Hear -- Counted ( Html Unit ) ) [
+  dup
+  dup up>> [ oneFromEvent ] map
+  swap down>> [ minusFromEvent ] map
+  concat
+  0 [ add ] accum runNow
+  rot [ numFromClick ] cons
+  rot dup gone>> rot map
+  swapd Counted
+  swap
+  li
+  "Counter " text
+  [ over count>> [ show ] map ] dip
+  swap liveText
+  swap
+  button "click" [ up>> ] wireEvent swap [ child ] dip
+  button "click" [ down>> ] wireEvent swap [ child ] dip
+  button "click" [ gone>> ] wireEvent swap [ child ] dip
+  drop
+] ::
+
+.counter ( Num -- ( Component Counted ) ) [
+  [ countView ] component
+] ::
+
+'' Counter component fixture seeded at 0 with increment, decrement, and delete buttons.
+.shown ( -- ( Component Counted ) ) [
+  0 counter
+] ::
+
+'' Text input component fixture publishing its live value as an Address Behavior.
+.field ( -- ( Component Address ) ) [
+  ""
+  [
+    nip
+    input dup valueBehavior swap
+    [ sealAddress ] dip
+  ] component
+] ::
+
+.mergeCount ( ( OutputMux Counted ) -- ( Behavior Num ) ) [
+  drop 0 constant
+] ::
+
+.mergeGone ( ( OutputMux Counted ) -- ( Stream Num ) ) [
+  [ gone>> ] mergeStream
+] ::
+
+.mergeCountedOutputs ( ( OutputMux Counted ) -- Counted ) [
+  dup mergeCount swap mergeGone Counted
+] ::
+
+( MergeOutputs Counted ) [
+  .mergeOutputs mergeCountedOutputs
+] #
+
+.rowSource ( -- ( BehaviorSink ( Array Num ) ) ) [
+  < 0 1 > behaviorSink
+] ::
+
+.row ( ( Behavior Num ) -- ( Component Counted ) ) [
+  clock sampleAt counter
+] ::
+
+.rowList ( ( Behavior ( Array Num ) ) -- ( Component Counted ) ) [
+  id [ row ] keyedListMerged
+] ::
+
+'' Builds a two-row keyed counter list fixture with a merged delete stream and row-list pusher.
+.heardRows ( -- HeardRows ) [
+  rowSource dup behavior>> rowList
+  dup output gone>>
+  rot push>>
+  HeardRows
+] ::
+
+'' Two clicks reads on one button return the exact same stream.
+.probed ( -- ( Html Unit ) ) [
+  button
+  dup dup clicked swap clicked refEqual
+  [ unit ]
+  [ "stream" throw drop unit ]
+  if
+  drop
+] ::
+
+'' The count starts at the seed; render does not touch a host document.
+"counted" < "<li>Counter 0<button></button><button></button><button></button></li>" > [
+  shown render
+] ?
+
+'' Two reads of one button return the same stream.
+"streams" < "ok" > [
+  probed drop "ok"
+] ?
+
+'' Two rows render at the seed count.
+"pair" < "<li>Counter 0<button></button><button></button><button></button></li><li>Counter 0<button></button><button></button><button></button></li>" > [
+  heardRows view>> render
+] ?

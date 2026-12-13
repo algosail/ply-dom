@@ -1,0 +1,391 @@
+'' Core DOM typeclasses, component constructors, event wiring, and SSR/hydration entrypoints.
+
+( HasAttr, attr, attrHtml, attrComponent,
+  Renderable, render, hydrate, renderHtml, renderComponent, hydrateHtml, hydrateComponent,
+  Conditional, showWhen,
+  Container, child, childHtml, childComponentInHtml, childComponent, children,
+  BindOutput, bindOutput,
+  Connectable, connect,
+  component, mapOutput, wireEvent, withState,
+  clicked, inputValues, changed, submitted, keyDowns, valueBehavior, checkedBehavior ) @
+
+"@plylang/prelude" ( Semigroup, Monoid, empty, concat, map, fold ) ~
+"@plylang/maybe" ( Maybe, Just, Nothing, isJust, fromMaybe ) ~
+"@plylang/effect" ( Effect, catch, message ) ~
+"@plylang/reactive" ( Behavior, constant, Stream, sealStream, emptyStream, clock ) ~
+"Host" ( Event, Node, refEqual ) ~
+"Internal/EventRegistry" (
+  clicked .clickOn, inputValues .inputOn, changed .changeOn,
+  submitted .submitOn, keyDowns .keyDownOn, valueBehavior .valueOn,
+  checkedBehavior .checkedOn, event
+) ~
+"Internal/VNode" ( renderToString ) ~
+"Internal/Binding" ( StaticAttr ) ~
+"Core/Element" (
+  Html, Component, tag, text, liveValue, liveBoolAttr, liveClass, liveStyle,
+  addChild, addComponentChild, addBinding, addComponentBinding,
+  events, adoptVNode, findByAttr, collectClasses, withOut
+) ~
+"Core/Dynamic" ( whenHtml, whenBuilt ) ~
+
+'' Connects a source stream into an open stream of the same type.
+.Connectable ( a.
+  '' Connects the source stream into the open target stream.
+  .connect ( a a -- )
+) &
+
+.connectStream ( ( Stream a ) ( Stream a ) -- ) [
+  sealStream
+] ::
+
+( Connectable ( Stream a ) ) [
+  .connect connectStream
+] #
+
+'' Connects one field of a child component's output into an open stream underneath.
+.BindOutput ( c o a b.
+  '' Projects an output field from a component and connects it into the stream underneath.
+  .bindOutput ( a ( c o ) ( o -- b ) -- a ( c o ) )
+) &
+
+.bindOutputField ( Connectable a => a ( Component o ) ( o -- a ) -- a ( Component o ) ) [
+  unrot dup out>> swap
+  [ rot call ] dip
+  unrot dupd connect swap
+] ::
+
+( Connectable a => BindOutput Component o a a ) [
+  .bindOutput bindOutputField
+] #
+
+'' Connects a DOM event on the element into the named stream field of the record underneath.
+.wireEvent ( b ( Html a ) Str ( b -- ( Stream Event ) ) -- b ( Html b ) ) [
+  [ pick ] dip call
+  swapd rot swapd dupd
+  [ events ] dip event
+  swapd dupd sealStream drop
+  dupd withOut
+] ::
+
+'' Returns the click event Stream for an Html element.
+.clicked ( ( Html v ) -- ( Stream Unit ) ) [
+  events clickOn
+] ::
+
+'' Returns the input event value Stream for an Html element.
+.inputValues ( ( Html v ) -- ( Stream Str ) ) [
+  events inputOn
+] ::
+
+'' Returns the change event value Stream for an Html element.
+.changed ( ( Html v ) -- ( Stream Str ) ) [
+  events changeOn
+] ::
+
+'' Returns the form submit event Stream for an Html element.
+.submitted ( ( Html v ) -- ( Stream Unit ) ) [
+  events submitOn
+] ::
+
+'' Returns the keydown key-name Stream for an Html element.
+.keyDowns ( ( Html v ) -- ( Stream Str ) ) [
+  events keyDownOn
+] ::
+
+'' Returns a Behavior tracking the input value of an Html element.
+.valueBehavior ( ( Html v ) -- ( Behavior Str ) ) [
+  events valueOn
+] ::
+
+'' Returns a Behavior tracking the checked state of an Html element.
+.checkedBehavior ( ( Html v ) -- ( Behavior Bool ) ) [
+  events checkedOn
+] ::
+
+'' Nests a child inside a parent, keeping the parent on the stack.
+.Container ( p c.
+  '' Appends a child inside the parent container.
+  .child ( p c -- p )
+) &
+
+'' Appends a child Html element inside a parent Html element.
+.childHtml ( ( Html v ) ( Html w ) -- ( Html v ) ) [
+  tree>> addChild
+] ::
+
+'' Appends a child Component inside a parent Html element.
+.childComponentInHtml ( ( Html v ) ( Component o ) -- ( Html v ) ) [
+  tree>> addChild
+] ::
+
+.putComponentOut ( ( Component o ) p -- ( Component p ) ) [
+  swap tree>> Component
+] ::
+
+'' Appends a child Component inside a parent Component and combines their outputs with concat.
+.childComponent ( Semigroup o => ( Component o ) ( Component o ) -- ( Component o ) ) [
+  dup2 [ out>> ] [ out>> ] bis concat
+  swap tree>> rot swap addComponentChild
+  swap putComponentOut
+] ::
+
+( Container ( Html v ) ( Html w ) ) [
+  .child childHtml
+] #
+
+( Container ( Html v ) ( Component o ) ) [
+  .child childComponentInHtml
+] #
+
+( Semigroup o => Container ( Component o ) ( Component o ) ) [
+  .child childComponent
+] #
+
+'' Appends an array of children inside a parent container in order.
+.children ( Container p c => p ( Array c ) -- p ) [
+  swap [ child ] fold
+] ::
+
+'' Builds a Component from initial state and a view builder receiving empty event slots.
+.component ( Monoid v, Semigroup v => m ( m v -- o ( Html w ) ) -- ( Component o ) ) [
+  [ empty ] dip call tree>> Component
+] ::
+
+.withModel ( ( Component o ) m -- ( Component m ) ) [
+  swap tree>> Component
+] ::
+
+'' Builds a Component from a seed model, updating the model output from the inner component's output.
+.withState ( m ( v m -- m ) ( m -- ( Component v ) ) -- ( Component m ) ) [
+  swapd dupd call
+  dup out>> swap
+  [ swap rot call ] dip
+  swap withModel
+] ::
+
+'' Transforms a Component's output value using the given quotation.
+.mapOutput ( ( Component a ) ( a -- b ) -- ( Component b ) ) [
+  swap dup out>> rot call
+  swap tree>> Component
+] ::
+
+'' Types that accept static HTML attributes.
+.HasAttr ( a.
+  '' Adds a static HTML attribute with the given name and value.
+  .attr ( a Str Str -- a )
+) &
+
+'' Adds a static HTML attribute to an Html element.
+.attrHtml ( ( Html v ) Str Str -- ( Html v ) ) [
+  StaticAttr addBinding
+] ::
+
+'' Adds a static HTML attribute to a Component's root element.
+.attrComponent ( ( Component o ) Str Str -- ( Component o ) ) [
+  StaticAttr addComponentBinding
+] ::
+
+( HasAttr ( Html v ) ) [
+  .attr attrHtml
+] #
+
+( HasAttr ( Component o ) ) [
+  .attr attrComponent
+] #
+
+'' Elements or components that mount conditionally based on a boolean Behavior.
+.Conditional ( a.
+  '' Mounts the element or component only while the boolean Behavior is true.
+  .showWhen ( a ( Behavior Bool ) -- a )
+) &
+
+( Conditional ( Html v ) ) [
+  .showWhen whenHtml
+] #
+
+( Conditional ( Component o ) ) [
+  .showWhen whenBuilt
+] #
+
+'' DOM trees that can be rendered to HTML strings and hydrated onto live DOM nodes.
+.Renderable ( a.
+  '' Renders the tree to an HTML string without touching a host document.
+  .render ( a -- Str )
+  '' Hydrates the tree onto a DOM node and returns an unmount effect.
+  .hydrate ( Node a -- ( Effect ( Effect Unit ) ) )
+) &
+
+'' Renders an Html tree to an HTML string.
+.renderHtml ( ( Html v ) -- Str ) [
+  tree>> clock renderToString
+] ::
+
+'' Renders a Component tree to an HTML string.
+.renderComponent ( ( Component o ) -- Str ) [
+  tree>> clock renderToString
+] ::
+
+'' Hydrates an Html tree onto a DOM node and returns an unmount effect.
+.hydrateHtml ( Node ( Html v ) -- ( Effect ( Effect Unit ) ) ) [
+  tree>> [ adoptVNode ] cons cons Effect
+] ::
+
+'' Hydrates a Component tree onto a DOM node and returns an unmount effect.
+.hydrateComponent ( Node ( Component o ) -- ( Effect ( Effect Unit ) ) ) [
+  tree>> [ adoptVNode ] cons cons Effect
+] ::
+
+( Renderable ( Html v ) ) [
+  .render renderHtml
+  .hydrate hydrateHtml
+] #
+
+( Renderable ( Component o ) ) [
+  .render renderComponent
+  .hydrate hydrateComponent
+] #
+
+' --------------------------------------------------------------------------------------------------
+' Checks
+
+.unitTag ( Str -- ( Html Unit ) ) [
+  unit swap "" swap tag
+] ::
+
+.restStr ( Str -- ( Behavior Str ) ) [
+  constant
+] ::
+
+.restBool ( Bool -- ( Behavior Bool ) ) [
+  constant
+] ::
+
+.flaggedDiv ( -- ( Html Unit ) ) [
+  "div" unitTag
+  "on" true restBool liveClass
+  "hidden" true restBool liveBoolAttr
+] ::
+
+.off ( -- ( Html Unit ) ) [
+  "div" unitTag
+  "on" false restBool liveClass
+  "hidden" false restBool liveBoolAttr
+] ::
+
+.styled ( -- ( Html Unit ) ) [
+  "div" unitTag
+  "left" "10px" restStr liveStyle
+] ::
+
+.valued ( -- ( Html Unit ) ) [
+  "input" unitTag
+  "hi" restStr liveValue
+] ::
+
+.plainDiv ( -- ( Html Unit ) ) [
+  "div" unitTag
+] ::
+
+"marked" < "<div class=\"on\" hidden=\"\"></div>" > [ flaggedDiv render ] ?
+
+"plain" < "<div></div>" > [ off render ] ?
+
+"declaration" < "<div style=\"left:10px\"></div>" > [ styled render ] ?
+
+"filled" < "<input value=\"hi\">" > [ valued render ] ?
+
+"named" < < "on" > > [ off collectClasses ] ?
+
+"sameEvent" < true > [
+  plainDiv events dup "dblclick" event swap "dblclick" event refEqual
+] ?
+
+'' Two behaviors in one field throw. One behavior stays.
+.Panel (
+  Panel
+    .listOut ( Maybe ( Behavior Num ) )
+    .add ( Stream Unit )
+) ;
+
+.picked ( ( Maybe a ) ( Maybe a ) -- ( Maybe a ) ) [
+  Nothing _ -> nip,
+  _ Nothing -> drop,
+  Just Just -> drop2 "colliding" throw
+] ::
+
+.combinePanel ( Panel Panel -- Panel ) [
+  dup2 [ listOut>> ] [ listOut>> ] bis picked
+  [ [ add>> ] [ add>> ] bis concat ] dip
+  swap Panel
+] ::
+
+.quietAdd ( -- ( Stream Unit ) ) [
+  emptyStream
+] ::
+
+.emptyPanel ( -- Panel ) [
+  Nothing quietAdd Panel
+] ::
+
+( Semigroup, Monoid Panel ) [
+  .concat combinePanel
+  .empty emptyPanel
+] #
+
+.number ( Num -- ( Behavior Num ) ) [
+  constant
+] ::
+
+"crash" < "colliding" > [
+  [
+    1 number Just emptyPanel swap >>listOut
+    2 number Just emptyPanel swap >>listOut
+    concat drop
+    "ok"
+  ]
+  [ message ]
+  catch
+] ?
+
+'' render writes the tag and text without touching a host document.
+.page ( -- ( Html Unit ) ) [
+  "p" unitTag "Hi" text
+] ::
+
+.noted ( -- ( Html Unit ) ) [
+  "p" unitTag "one" text "data-kit-part" "note" attr
+] ::
+
+"line" < "<p>Hi</p>" > [
+  page render
+] ?
+
+"foundPart" < "<p data-kit-part=\"note\">one</p>" > [
+  noted
+  "data-kit-part" "note" findByAttr
+  [ render ] map
+  "" fromMaybe
+] ?
+
+"missedPart" < false > [
+  noted
+  "data-kit-part" "other" findByAttr
+  isJust
+] ?
+
+"childPart" < "<p data-kit-part=\"note\">one</p>" > [
+  "div" unitTag
+  noted child
+  "data-kit-part" "note" findByAttr
+  [ render ] map
+  "" fromMaybe
+] ?
+
+"outerPart" < "<div data-kit-part=\"note\"><p data-kit-part=\"note\">one</p></div>" > [
+  "div" unitTag
+  "data-kit-part" "note" attr
+  noted child
+  "data-kit-part" "note" findByAttr
+  [ render ] map
+  "" fromMaybe
+] ?

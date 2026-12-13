@@ -1,0 +1,210 @@
+'' Per-element lazy event registry.
+'' Reading an event stream or behavior records a channel; hydration installs the DOM listener.
+
+( Point, EventChannel, ElementEvents, EventSource, blankStops, eventsRef, newEventSource,
+  clicked, inputValues, changed, submitted, keyDowns, valueBehavior, checkedBehavior,
+  event, pageCoords, keyOf, valueOf, checkedOf ) @
+
+"@plylang/prelude" ( map ) ~
+"@plylang/maybe" ( Maybe, Just, Nothing, fromMaybe ) ~
+"@plylang/map" ( Map, emptyMap, insert, lookup ) ~
+"@plylang/refs" ( Ref, new, read, modify_ ) ~
+"@plylang/reactive" ( StreamSink, BehaviorSink, streamSink, Stream, behaviorSink, Behavior ) ~
+"Host" ( Node, Event, pageX, pageY, targetValue .valueOf, eventKey .keyOf, targetChecked .checkedOf ) ~
+
+'' 2D coordinate pair (x, y) in document pixels.
+.Point (
+  Point
+    .x Num
+    .y Num
+) ;
+
+'' Event channels registered for a single DOM event name.
+'' A repeated read returns the already-allocated stream or behavior.
+.EventChannel (
+  EventChannel
+    .raw ( Maybe ( StreamSink Event ) )
+    .unit ( Maybe ( Stream Unit ) )
+    .field ( Maybe ( StreamSink Str ) )
+    .project ( Maybe ( Event -- Str ) )
+    .text ( Maybe ( BehaviorSink Str ) )
+    .box ( Maybe ( BehaviorSink Bool ) )
+) ;
+
+'' One ref per element holding its mounted node, listener cleanups, and event channels.
+.ElementEvents (
+  ElementEvents
+    .seat ( Maybe Node )
+    .stops ( Array ( -- Unit ) )
+    .channels ( Map Str EventChannel )
+) ;
+
+'' Wrapper around an element's mutable ElementEvents reference.
+.EventSource ( EventSource ( Ref ElementEvents ) ) ;
+
+'' Shared empty array of listener cleanup quotations.
+<> .blankStops ( Array ( -- Unit ) ) :
+
+Nothing Nothing Nothing Nothing Nothing Nothing EventChannel .blankChannel ( EventChannel ) :
+
+emptyMap .blankChannels ( Map Str EventChannel ) :
+
+.emptyElementEvents ( -- ElementEvents ) [
+  Nothing blankStops blankChannels ElementEvents
+] ::
+
+'' Unwraps an EventSource to its underlying ElementEvents Ref.
+.eventsRef ( EventSource -- ( Ref ElementEvents ) ) [
+  EventSource>>
+] ::
+
+'' Allocates a fresh EventSource with no registered event channels.
+.newEventSource ( -- EventSource ) [
+  emptyElementEvents new EventSource
+] ::
+
+.channelAt ( ElementEvents Str -- EventChannel ) [
+  [ channels>> ] dip lookup blankChannel fromMaybe
+] ::
+
+.readChannel ( EventChannel ( EventChannel -- ( Maybe a ) ) -- EventChannel ( Maybe a ) ) [
+  dupd call
+] ::
+
+.withChannel ( ( Ref ElementEvents ) Str ( EventChannel -- ( Maybe a ) ) -- ( Ref ElementEvents ) Str EventChannel ( Maybe a ) ) [
+  [ over read over channelAt ] dip readChannel
+] ::
+
+.putChannel ( ElementEvents Str EventChannel -- ElementEvents ) [
+  [ dup channels>> ] dip2 insert >>channels
+] ::
+
+'' Keeps the value on top while storing the updated channel in the map.
+.storeChannel ( ( Ref ElementEvents ) Str EventChannel a -- a ) [
+  [ [ putChannel ] cons cons modify_ ] dip
+] ::
+
+.allocateChannel ( ( Ref ElementEvents ) Str EventChannel ( EventChannel -- EventChannel a ) -- a ) [
+  call storeChannel
+] ::
+
+.choosePart ( ( Ref ElementEvents ) Str EventChannel ( EventChannel -- EventChannel a ) ( Maybe a ) -- a ) [
+  _ _ _ _ Just -> Just>> [ drop2 drop2 ] dip,
+  _ _ _ _ Nothing -> drop allocateChannel
+] ::
+
+'' Returns the existing part on this channel or allocates and stores a new one.
+.remembered ( ( Ref ElementEvents ) Str ( EventChannel -- ( Maybe a ) ) ( EventChannel -- EventChannel a ) -- a ) [
+  [ withChannel ] dip swap choosePart
+] ::
+
+'' Keeps the value underneath the updated channel.
+.keepPart ( EventChannel a ( EventChannel ( Maybe a ) -- EventChannel ) -- EventChannel a ) [
+  over Just swap
+  [ rot swap ] dip
+  call
+  swap
+] ::
+
+.plantRaw ( EventChannel -- EventChannel ( StreamSink Event ) ) [
+  streamSink [ >>raw ] keepPart
+] ::
+
+.sinkReady ( EventChannel ( Maybe ( StreamSink Event ) ) -- EventChannel ( StreamSink Event ) ) [
+  _ Just -> Just>>,
+  _ Nothing -> drop plantRaw
+] ::
+
+.rawSink ( EventChannel -- EventChannel ( StreamSink Event ) ) [
+  dup raw>> sinkReady
+] ::
+
+.plantUnit ( EventChannel -- EventChannel ( Stream Unit ) ) [
+  rawSink
+  stream>>
+  [ drop unit ] map
+  [ >>unit ] keepPart
+] ::
+
+'' Stores the string projection so each event reads the field once.
+.plantField ( EventChannel ( Event -- Str ) -- EventChannel ( StreamSink Str ) ) [
+  [ >>project ] keepPart drop
+  streamSink [ >>field ] keepPart
+] ::
+
+.plantSource ( EventChannel a ( EventChannel ( Maybe ( BehaviorSink a ) ) -- EventChannel ) -- EventChannel ( BehaviorSink a ) ) [
+  [ behaviorSink ] dip keepPart
+] ::
+
+.plantText ( EventChannel Str -- EventChannel ( BehaviorSink Str ) ) [
+  [ >>text ] plantSource
+] ::
+
+.plantBox ( EventChannel Bool -- EventChannel ( BehaviorSink Bool ) ) [
+  [ >>box ] plantSource
+] ::
+
+.ensureRaw ( ( Ref ElementEvents ) Str -- ( StreamSink Event ) ) [
+  [ raw>> ] [ plantRaw ] remembered
+] ::
+
+.ensureUnit ( ( Ref ElementEvents ) Str -- ( Stream Unit ) ) [
+  [ unit>> ] [ plantUnit ] remembered
+] ::
+
+.ensureField ( ( Ref ElementEvents ) Str ( Event -- Str ) -- ( Stream Str ) ) [
+  [ field>> ] swap [ plantField ] cons remembered stream>>
+] ::
+
+.ensureText ( ( Ref ElementEvents ) Str Str -- ( BehaviorSink Str ) ) [
+  [ text>> ] swap [ plantText ] cons remembered
+] ::
+
+.ensureBox ( ( Ref ElementEvents ) Str Bool -- ( BehaviorSink Bool ) ) [
+  [ box>> ] swap [ plantBox ] cons remembered
+] ::
+
+'' Returns the memoized click Stream for an EventSource.
+.clicked ( EventSource -- ( Stream Unit ) ) [
+  eventsRef "click" ensureUnit
+] ::
+
+'' Returns the memoized submit Stream for an EventSource.
+.submitted ( EventSource -- ( Stream Unit ) ) [
+  eventsRef "submit" ensureUnit
+] ::
+
+'' Returns the memoized input value Stream for an EventSource.
+.inputValues ( EventSource -- ( Stream Str ) ) [
+  eventsRef "input" [ valueOf ] ensureField
+] ::
+
+'' Returns the memoized change value Stream for an EventSource.
+.changed ( EventSource -- ( Stream Str ) ) [
+  eventsRef "change" [ valueOf ] ensureField
+] ::
+
+'' Returns the memoized keydown key-name Stream for an EventSource.
+.keyDowns ( EventSource -- ( Stream Str ) ) [
+  eventsRef "keydown" [ keyOf ] ensureField
+] ::
+
+'' Returns the memoized input value Behavior for an EventSource.
+.valueBehavior ( EventSource -- ( Behavior Str ) ) [
+  eventsRef "input" "" ensureText behavior>>
+] ::
+
+'' Returns the memoized checkbox checked-state Behavior for an EventSource.
+.checkedBehavior ( EventSource -- ( Behavior Bool ) ) [
+  eventsRef "change" false ensureBox behavior>>
+] ::
+
+'' Returns the memoized raw DOM Event Stream for the given event name.
+.event ( EventSource Str -- ( Stream Event ) ) [
+  [ eventsRef ] dip ensureRaw stream>>
+] ::
+
+'' Reads the document-relative (pageX, pageY) coordinates of a DOM Event as a Point.
+.pageCoords ( Event -- Point ) [
+  dup pageX swap pageY Point
+] ::

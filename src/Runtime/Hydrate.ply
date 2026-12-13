@@ -1,0 +1,669 @@
+'' Hydrates SSR-rendered DOM nodes and patches live reactive bindings on updates.
+
+( hydrateNode, unmount, rooted, startFrame, bothStop, patch, CollectedBindings, collectBindings ) @
+
+"@plylang/prelude" ( or, add, inc, map, fold, isEmpty, concat, append, any ) ~
+"@plylang/maybe" ( Maybe, Just, Nothing, isNothing ) ~
+"@plylang/strings" ( length, stripPrefix, isEmpty .strIsEmpty ) ~
+"@plylang/arrays/Array/ST" ( STArray, new .newST, push, unsafeFreeze ) ~
+"@plylang/refs" ( Ref, new, read, write, modify_ ) ~
+"@plylang/effect" ( Effect, perform, catch ) ~
+"@plylang/reactive" ( Behavior, clock, sampleAt, BehaviorKind, Continuous, behaviorKind ) ~
+"Host" (
+  Node, childAt, make, appendChild, makeText, splitText, textData, isTextNode,
+  refEqual, insertCommentAt, insertCommentAfter, onAnimationFrame, reconcileRange, parentOf
+) ~
+"Internal/Binding" (
+  AttrBinding, StaticAttr, DynamicAttr, ValueBinding, CheckedBinding,
+  BoolAttrBinding, ClassToggle, StyleBinding, SetValueStream, FocusStream
+) ~
+"Internal/EventRegistry" ( EventSource, eventsRef, ElementEvents, blankStops ) ~
+"Runtime/Events" ( writeText, writeBindings, bindEvents, writeBinding ) ~
+"Internal/VNode" (
+  LiveBinding, TextBinding, AttrBindingSpot,
+  ElBox, KeyedListBox, SwitchBox, LiveBox, MountHookBox,
+  VNode, RefNode, Live, KeyedList, SwitchNode, El, StaticText, DynamicText, Blank, Cleanup, MountHook
+) ~
+
+'' The same objects, in the same order.
+.sameOrder ( a. ( Array a ) ( Array a ) -- Bool ) **
+
+<> .blankBindings ( Array LiveBinding ) :
+
+<> .blankVNodes ( Array VNode ) :
+
+.bump ( ( Ref Num ) -- Num ) [
+  dup read swap [ inc ] modify_
+] ::
+
+.takeChild ( Node ( Ref Num ) -- ( Maybe Node ) ) [
+  bump childAt
+] ::
+
+.plantSeat ( ( Ref ( Maybe Node ) ) Node -- Node ) [
+  tuck Just write
+] ::
+
+'' Keeps the node on top while recording it in the element's event ref.
+.seatNode ( EventSource Node -- Node ) [
+  tuck [ eventsRef ] dip
+  [ Just >>seat ] cons modify_
+] ::
+
+.createEl ( Node Str Str EventSource -- Node ) [
+  [ swap make tuck appendChild ] dip
+  swap seatNode
+] ::
+
+.createText ( Node Str ( Ref ( Maybe Node ) ) -- Node ) [
+  [ makeText tuck appendChild ] dip
+  swap plantSeat
+] ::
+
+.hydrateKids ( Node ( Array VNode ) ( -- Unit ) -- ) [
+  [ swap 0 new ] dip
+  [ hydrateAt unit ] cons cons cons
+  map drop
+] ::
+
+.isRange ( VNode -- Bool ) [
+  Cleanup -> Cleanup>> nip isRange,
+  MountHook -> MountHook>> child>> isRange,
+  RefNode -> RefNode>> read isRange,
+  KeyedList -> drop true,
+  SwitchNode -> drop true,
+  _ -> drop false
+] ::
+
+.hydrateAt ( VNode Node ( Ref Num ) ( -- Unit ) -- ) [
+  Blank _ _ _ -> drop2 drop2,
+  _ _ _ _ ->
+    [ rot ] dip
+    over isRange
+    [ hydrateSpan ]
+    [ [ [ over swap takeChild ] dip ] dip hydrateNode ]
+    if
+] ::
+
+.cutPrefix ( Node Str -- ) [
+  length splitText drop
+] ::
+
+.shedRest ( Node Str ( Maybe Str ) -- ) [
+  _ _ Just -> Just>> strIsEmpty [ drop2 ] [ cutPrefix ] if,
+  _ _ Nothing -> drop2 drop
+] ::
+
+'' HTML parsing merges adjacent text nodes. Split off this node's prefix if needed.
+.shed ( Node Str -- ) [
+  dup2 [ textData ] dip stripPrefix shedRest
+] ::
+
+.keepText ( Node Node Str ( Ref ( Maybe Node ) ) -- ) [
+  [ rot drop dup2 shed over swap writeText ] dip
+  swap plantSeat drop
+] ::
+
+.makeStaticText ( Node Node Str ( Ref ( Maybe Node ) ) -- ) [
+  [ [ drop ] dip ] dip
+  createText drop
+] ::
+
+.hydrateStaticText ( Node ( Maybe Node ) Str ( Ref ( Maybe Node ) ) ( -- Unit ) -- ) [
+  _ Just _ _ _ ->
+    drop
+    [ Just>> ] dip2
+    pick isTextNode
+    [ keepText ]
+    [ makeStaticText ]
+    if,
+  _ Nothing _ _ _ ->
+    drop
+    [ drop ] dip2
+    createText drop
+] ::
+
+.hydrateDynamicText ( Node ( Maybe Node ) ( Behavior Str ) ( Ref ( Maybe Node ) ) ( -- Unit ) -- ) [
+  [ [ clock sampleAt ] dip ] dip hydrateStaticText
+] ::
+
+'' Flattened reactive bindings, event listener cleanups, and nested dynamic VNodes collected from a hydrated subtree.
+.CollectedBindings (
+  CollectedBindings
+    .bindings ( Array LiveBinding )
+    .stops ( Array ( -- Unit ) )
+    .kept ( Array VNode )
+) ;
+
+'' Shared empty collection so merging reuses populated arrays without allocating.
+blankBindings blankStops blankVNodes CollectedBindings .emptyCollected ( CollectedBindings ) :
+
+.joinSides ( ( Array a ) ( Array a ) -- ( Array a ) ) [
+  dup isEmpty
+  [ drop ]
+  [ over isEmpty [ nip ] [ concat ] if ]
+  if
+] ::
+
+.attachBindings ( CollectedBindings ( Array LiveBinding ) -- CollectedBindings ) [
+  [ dup bindings>> ] dip joinSides >>bindings
+] ::
+
+.attachStops ( CollectedBindings ( Array ( -- Unit ) ) -- CollectedBindings ) [
+  [ dup stops>> ] dip joinSides >>stops
+] ::
+
+.withBindings ( CollectedBindings ( Array LiveBinding ) -- CollectedBindings ) [
+  dup isEmpty
+  [ drop ]
+  [ attachBindings ]
+  if
+] ::
+
+.stopsOf ( EventSource -- ( Array ( -- Unit ) ) ) [
+  eventsRef read stops>>
+] ::
+
+.withStops ( CollectedBindings EventSource -- CollectedBindings ) [
+  stopsOf
+  dup isEmpty
+  [ drop ]
+  [ attachStops ]
+  if
+] ::
+
+.mergeCollected ( CollectedBindings CollectedBindings -- CollectedBindings ) [
+  dup2 [ bindings>> ] [ bindings>> ] bis joinSides unrot
+  dup2 [ stops>> ] [ stops>> ] bis joinSides unrot
+  [ kept>> ] [ kept>> ] bis joinSides
+  CollectedBindings
+] ::
+
+.joinCollected ( CollectedBindings CollectedBindings -- CollectedBindings ) [
+  dup emptyCollected refEqual
+  [ drop ]
+  [ swap dup emptyCollected refEqual [ drop ] [ swap mergeCollected ] if ]
+  if
+] ::
+
+.bindingSpot ( Node AttrBinding -- ( Array LiveBinding ) ) [
+  _ StaticAttr -> drop2 blankBindings,
+  _ _ -> AttrBindingSpot blankBindings swap append
+] ::
+
+.attrSpots ( ( Array AttrBinding ) Node -- ( Array LiveBinding ) ) [
+  blankBindings swap [ swap bindingSpot joinSides ] cons fold
+] ::
+
+.keptCollected ( VNode -- CollectedBindings ) [
+  <> swap append blankBindings blankStops rot CollectedBindings
+] ::
+
+.packText ( ( Behavior Str ) ( Maybe Node ) -- CollectedBindings ) [
+  _ Just -> Just>> swap TextBinding blankBindings swap append blankStops blankVNodes CollectedBindings,
+  _ Nothing -> drop2 emptyCollected
+] ::
+
+.collectAll ( ( Array VNode ) -- CollectedBindings ) [
+  emptyCollected [ collectBindings joinCollected ] fold
+] ::
+
+.packEl ( ( Array AttrBinding ) ( Array VNode ) EventSource ( Maybe Node ) -- CollectedBindings ) [
+  _ _ _ Just ->
+    Just>>
+    [ [ collectAll ] dip withStops ] dip
+    rot swap attrSpots withBindings,
+  _ _ _ Nothing -> drop2 drop2 emptyCollected
+] ::
+
+'' Walks a hydrated VNode subtree and gathers all live bindings, listener stops, and dynamic subtrees.
+.collectBindings ( VNode -- CollectedBindings ) [
+  El -> El>> dup attrs>> over kids>> rot events>> dup eventsRef read seat>> packEl,
+  DynamicText -> DynamicText>> read packText,
+  StaticText -> drop emptyCollected,
+  _ -> keptCollected
+] ::
+
+.seatOf ( VNode -- ( Maybe Node ) ) [
+  El -> El>> events>> eventsRef read seat>>,
+  _ -> drop Nothing
+] ::
+
+.packLive ( Node CollectedBindings -- VNode ) [
+  CollectedBindings>> LiveBox Live
+] ::
+
+.packSeat ( VNode ( Maybe Node ) -- VNode ) [
+  _ Just -> Just>> swap collectBindings packLive,
+  _ Nothing -> drop
+] ::
+
+.settle ( VNode -- VNode ) [
+  dup seatOf packSeat
+] ::
+
+.liveOf ( VNode -- VNode ) [
+  El -> settle,
+  _ ->
+] ::
+
+'' Keyed lists store RefNode so hydration can settle an El into a flat Live node in place.
+.hydrateRef ( Node ( Maybe Node ) ( Ref VNode ) ( -- Unit ) -- ) [
+  over [ [ read ] dip hydrateNode ] dip
+  [ liveOf ] modify_
+] ::
+
+'' Runs a mount hook on a seated node and records its cleanup effect.
+.plantMountHook ( ( Maybe Node ) ( Node -- ( Effect Unit ) ) ( Ref ( Maybe ( Effect Unit ) ) ) -- ) [
+  Just _ _ ->
+    dup read runHeld
+    [ [ Just>> ] dip call Just ] dip
+    swap write,
+  Nothing _ _ -> drop2 drop
+] ::
+
+.mountEl ( Node ElBox ( -- Unit ) -- ) [
+  [ dup2 attrs>> clock writeBindings ] dip
+  [ dup2 events>> ] dip
+  dup [ bindEvents ] dip
+  [ kids>> ] dip
+  hydrateKids
+] ::
+
+.hydrateFoundEl ( Node ElBox ( -- Unit ) -- ) [
+  [ dup events>> pick seatNode drop ] dip
+  mountEl
+] ::
+
+.hydrateNewEl ( Node ElBox ( -- Unit ) -- ) [
+  [ dup [ dup tag>> over ns>> rot events>> createEl ] dip ] dip
+  mountEl
+] ::
+
+'' Hydrates a VNode onto an existing DOM node or mounts new DOM nodes under the parent, wiring refresh callbacks.
+.hydrateNode ( Node ( Maybe Node ) VNode ( -- Unit ) -- ) [
+  _ _ MountHook _ ->
+    [ MountHook>> ] dip
+    over [ [ child>> ] dip hydrateNode ] dip
+    dup child>> rootOf over go>> rot stop>> plantMountHook,
+  _ _ Cleanup _ -> [ Cleanup>> nip ] dip hydrateNode,
+  _ _ RefNode _ -> [ RefNode>> ] dip hydrateRef,
+  _ _ Live _ -> drop2 drop2,
+  _ Just El _ -> [ [ nip Just>> ] dip El>> ] dip hydrateFoundEl,
+  _ Nothing El _ -> [ [ drop ] dip El>> ] dip hydrateNewEl,
+  _ _ StaticText _ -> [ StaticText>> ] dip hydrateStaticText,
+  _ _ DynamicText _ -> [ DynamicText>> ] dip hydrateDynamicText,
+  _ _ Blank _ -> drop2 drop2,
+  _ _ KeyedList _ -> [ [ drop 0 new ] dip KeyedList>> ] dip Span hydrateKeyedList,
+  _ _ SwitchNode _ -> [ 0 new swap SwitchNode>> ] dip SwitchSpan hydrateSwitch
+] ::
+
+.Span (
+  Span
+    .parent Node
+    .cursor ( Ref Num )
+    .listBox KeyedListBox
+    .refresh ( -- Unit )
+) ;
+
+.SwitchSpan (
+  SwitchSpan
+    .parent Node
+    .found ( Maybe Node )
+    .cursor ( Ref Num )
+    .box SwitchBox
+    .refresh ( -- Unit )
+) ;
+
+.hydrateKidsAt ( ( Array VNode ) Node ( Ref Num ) ( -- Unit ) -- ) [
+  [ hydrateAt unit ] cons cons cons map drop
+] ::
+
+.hydrateSpanKids ( Span ( Array VNode ) -- ) [
+  swap dup parent>> swap dup cursor>> swap refresh>> hydrateKidsAt
+] ::
+
+.plantEnd ( Node ( Ref Num ) ( Ref ( Maybe Node ) ) -- ) [
+  [ bump insertCommentAt Just ] dip
+  swap write
+] ::
+
+.storeWatch ( ( -- Unit ) ( ( -- Unit ) -- ( Effect ( Effect Unit ) ) ) ( Ref ( Maybe ( Effect Unit ) ) ) -- ) [
+  [ call perform Just ] dip
+  swap write
+] ::
+
+.hydrateKeyedList ( Span -- ) [
+  dup listBox>> root>> over refresh>> write
+  dup listBox>> seat>> over parent>> Just write
+  dup listBox>> sync>> clock swap call
+  dup2 hydrateSpanKids
+  over listBox>> owned>> swap nodesOf write
+  dup parent>> over cursor>> pick listBox>> end>> plantEnd
+  dup refresh>> over listBox>> watch>> rot listBox>> stop>> storeWatch
+] ::
+
+.adoptInner ( VNode Node ( Maybe Node ) ( Ref Num ) ( -- Unit ) -- ) [
+  _ _ Just _ _ -> [ drop ] dip [ rot ] dip hydrateNode,
+  _ _ Nothing _ _ -> [ [ drop ] dip ] dip hydrateAt
+] ::
+
+.adoptSpan ( SwitchSpan VNode -- ) [
+  swap dup parent>> swap dup found>> swap dup cursor>> swap refresh>> adoptInner
+] ::
+
+.plantSwitch ( Node ( Maybe Node ) ( Ref Num ) ( Ref ( Maybe Node ) ) -- ) [
+  _ Just _ _ -> [ drop ] dip [ nip Just>> insertCommentAfter Just ] dip swap write,
+  _ Nothing _ _ -> [ [ drop ] dip ] dip plantEnd
+] ::
+
+.plantSwitchSpan ( SwitchSpan -- ) [
+  dup parent>> swap dup found>> swap dup cursor>> swap box>> end>> plantSwitch
+] ::
+
+.hydrateSwitch ( SwitchSpan -- ) [
+  dup box>> sync>> clock swap call
+  over box>> prior>> over Just write
+  dup2 adoptSpan drop
+  dup plantSwitchSpan
+  dup box>> [ patchSwitch unit ] cons over box>> watch>> rot box>> stop>> storeWatch
+] ::
+
+.hydrateSpan ( Node ( Ref Num ) VNode ( -- Unit ) -- ) [
+  _ _ RefNode _ ->
+    [ RefNode>> ] dip
+    over [ [ read ] dip hydrateSpan ] dip
+    [ liveOf ] modify_,
+  _ _ KeyedList _ -> [ KeyedList>> ] dip Span hydrateKeyedList,
+  _ _ SwitchNode _ -> [ [ Nothing swap ] dip SwitchNode>> ] dip SwitchSpan hydrateSwitch,
+  _ _ _ _ -> [ [ drop Nothing ] dip ] dip hydrateNode
+] ::
+
+.runHeld ( ( Maybe ( Effect Unit ) ) -- ) [
+  Just -> Just>> perform drop,
+  Nothing -> drop
+] ::
+
+.unmountPrior ( ( Maybe VNode ) -- ) [
+  Just -> Just>> unmount,
+  Nothing -> drop
+] ::
+
+.clearStop ( ( Ref ( Maybe ( Effect Unit ) ) ) -- ) [
+  dup read runHeld Nothing write
+] ::
+
+'' Unmounts a VNode tree, running cleanup and mount-hook effects and detaching all event listeners.
+.unmount ( VNode -- ) [
+  Cleanup -> Cleanup>> [ clearStop ] dip unmount,
+  MountHook -> MountHook>> dup stop>> clearStop child>> unmount,
+  RefNode -> RefNode>> read unmount,
+  Live -> Live>> dup stops>> [ call ] map drop kept>> [ unmount unit ] map drop,
+  El ->
+    El>>
+    dup events>> eventsRef dup read stops>> [ call ] map drop
+    [ blankStops >>stops ] modify_
+    kids>> [ unmount unit ] map drop,
+  KeyedList -> KeyedList>> dup stop>> clearStop sync>> clock swap call [ unmount unit ] map drop,
+  SwitchNode -> SwitchNode>> dup stop>> clearStop prior>> read unmountPrior,
+  _ -> drop
+] ::
+
+'' Prepares hydrateNode arguments for a root DOM node and its root VNode with a patch refresh callback.
+.rooted ( Node VNode -- Node ( Maybe Node ) VNode ( -- Unit ) ) [
+  [ dup Just ] dip dup [ patch unit ] cons
+] ::
+
+.flowMotion ( ( BehaviorKind a ) -- Bool ) [
+  Continuous -> drop true,
+  _ -> drop false
+] ::
+
+.flowingBehavior ( ( Behavior a ) -- Bool ) [
+  [ behaviorKind flowMotion ] cons
+  [ drop false ]
+  catch
+] ::
+
+.flowingBinding ( AttrBinding -- Bool ) [
+  DynamicAttr -> DynamicAttr>> nip flowingBehavior,
+  ValueBinding -> ValueBinding>> flowingBehavior,
+  CheckedBinding -> CheckedBinding>> flowingBehavior,
+  BoolAttrBinding -> BoolAttrBinding>> nip flowingBehavior,
+  ClassToggle -> ClassToggle>> nip flowingBehavior,
+  StyleBinding -> StyleBinding>> nip flowingBehavior,
+  _ -> drop false
+] ::
+
+.flowingSpot ( LiveBinding -- Bool ) [
+  TextBinding -> TextBinding>> nip flowingBehavior,
+  AttrBindingSpot -> AttrBindingSpot>> nip flowingBinding
+] ::
+
+.flowingVNode ( VNode -- Bool ) [
+  Cleanup -> Cleanup>> nip flowingVNode,
+  MountHook -> MountHook>> child>> flowingVNode,
+  RefNode -> RefNode>> read flowingVNode,
+  Live -> Live>> dup bindings>> [ flowingSpot ] any swap kept>> [ flowingVNode ] any or,
+  El -> El>> dup attrs>> [ flowingBinding ] any swap kids>> [ flowingVNode ] any or,
+  DynamicText -> DynamicText>> drop flowingBehavior,
+  KeyedList -> KeyedList>> sync>> clock swap call [ flowingVNode ] any,
+  SwitchNode -> SwitchNode>> sync>> clock swap call flowingVNode,
+  _ -> drop false
+] ::
+
+.frameStep ( Num VNode -- ) [
+  [ clock add .clock = ] dip patch
+] ::
+
+.armFrame ( VNode Bool -- ( -- Unit ) ) [
+  [ [ frameStep ] cons onAnimationFrame ]
+  [ drop [ unit ] ]
+  if
+] ::
+
+'' Starts a requestAnimationFrame loop if the VNode contains continuous behaviors; returns a stop quotation.
+.startFrame ( VNode -- ( -- Unit ) ) [
+  dup flowingVNode armFrame
+] ::
+
+.Stops (
+  Stops
+    .frame ( -- Unit )
+    .dispose ( -- Unit )
+) ;
+
+.runStops ( Stops -- Unit ) [
+  dup frame>> call drop
+  dispose>> call
+] ::
+
+'' Combines two cleanup quotations into a single quotation that runs both in sequence.
+.bothStop ( ( -- Unit ) ( -- Unit ) -- ( -- Unit ) ) [
+  Stops [ runStops ] cons
+] ::
+
+.patchHeld ( Node ( Array AttrBinding ) ( Array VNode ) -- ) [
+  [ clock writeBindings ] dip
+  [ patch unit ] map drop
+] ::
+
+.patchEl ( ( Maybe Node ) ( Array AttrBinding ) ( Array VNode ) -- ) [
+  Just _ _ -> [ Just>> ] dip2 patchHeld,
+  Nothing _ _ -> drop2 drop
+] ::
+
+.patchLiveText ( Node ( Behavior Str ) -- ) [
+  clock sampleAt writeText
+] ::
+
+.patchSpot ( LiveBinding -- ) [
+  TextBinding -> TextBinding>> patchLiveText,
+  AttrBindingSpot -> AttrBindingSpot>> swap clock writeBinding
+] ::
+
+.patchText ( ( Maybe Node ) ( Behavior Str ) -- ) [
+  Just _ -> [ Just>> ] dip patchLiveText,
+  Nothing _ -> drop2
+] ::
+
+.rootOf ( VNode -- ( Maybe Node ) ) [
+  Cleanup -> Cleanup>> nip rootOf,
+  MountHook -> MountHook>> child>> rootOf,
+  RefNode -> RefNode>> read rootOf,
+  Live -> Live>> node>> Just,
+  El -> El>> events>> eventsRef read seat>>,
+  StaticText -> StaticText>> nip read,
+  DynamicText -> DynamicText>> nip read,
+  SwitchNode -> SwitchNode>> sync>> clock swap call rootOf,
+  _ -> drop Nothing
+] ::
+
+.keptRows ( ( STArray Node ) ( Maybe Node ) -- ( STArray Node ) ) [
+  _ Just -> Just>> push,
+  _ Nothing -> drop
+] ::
+
+.nodesOf ( ( Array VNode ) -- ( Array Node ) ) [
+  newST [ rootOf keptRows ] fold unsafeFreeze
+] ::
+
+.oneNode ( VNode -- ( Array Node ) ) [
+  rootOf [ Just -> Just>> <> swap append, Nothing -> drop <> ] call
+] ::
+
+.nodesOfPrior ( ( Maybe VNode ) -- ( Array Node ) ) [
+  Just -> Just>> oneNode,
+  Nothing -> drop <>
+] ::
+
+'' Hydrates a newly added row with both the root refresh and this row's own patch callback.
+.hydrateFresh ( VNode Node ( -- Unit ) -- ) [
+  swapd
+  over [ patch unit ] cons bothStop
+  [ Nothing swap ] dip
+  hydrateNode
+] ::
+
+.hydrateOneMissing ( VNode Node ( -- Unit ) -- Unit ) [
+  pick rootOf isNothing
+  [ hydrateFresh unit ]
+  [ drop2 drop unit ]
+  if
+] ::
+
+.hydrateMissing ( ( Array VNode ) ( Maybe Node ) ( -- Unit ) -- ) [
+  _ Just _ -> [ Just>> ] dip [ hydrateOneMissing ] cons cons map drop,
+  _ Nothing _ -> drop2 drop
+] ::
+
+.placeOwned ( ( Maybe Node ) ( Maybe Node ) ( Array Node ) ( Array Node ) -- ) [
+  Just _ _ _ -> [ Just>> ] dip3 reconcileRange,
+  Nothing _ _ _ -> drop2 drop2
+] ::
+
+.Placed (
+  Placed
+    .nodes ( Ref ( Array Node ) )
+    .seat ( Ref ( Maybe Node ) )
+    .end ( Ref ( Maybe Node ) )
+) ;
+
+.placeVNodes ( ( Array VNode ) Placed -- ) [
+  [ nodesOf ] dip
+  dup2 swap
+  [ [ seat>> read ] [ end>> read ] [ nodes>> read ] tri ] dip
+  placeOwned
+  nodes>> swap write
+] ::
+
+'' True when these vnodes are already placed in the same order.
+.stillOrder ( ( Array VNode ) Placed ( Ref ( Array VNode ) ) -- Placed ( Array VNode ) ( Ref ( Array VNode ) ) Bool ) [
+  rot dup swapd
+  swap dup read swapd
+  sameOrder
+] ::
+
+'' The row order changed. Record the new order and reconcile DOM nodes.
+.moveVNodes ( Placed ( Array VNode ) ( Ref ( Array VNode ) ) -- ) [
+  swap tuck write
+  swap placeVNodes
+] ::
+
+.hydrateSwitched ( Node VNode -- ) [
+  Nothing swap dup [ patch unit ] cons hydrateNode
+] ::
+
+.settleParent ( ( Array Node ) VNode Node ( Maybe Node ) -- ) [
+  _ _ _ Just ->
+    Just>>
+    pick over swap hydrateSwitched
+    swap Just
+    [ oneNode ] dip2
+    swap2
+    reconcileRange,
+  _ _ _ Nothing -> drop2 drop2
+] ::
+
+.settleNext ( ( Array Node ) VNode ( Maybe Node ) -- ) [
+  _ _ Just -> Just>> dup parentOf settleParent,
+  _ _ Nothing -> drop2 drop
+] ::
+
+.vnodeSame ( VNode ( Maybe VNode ) -- VNode ( Maybe VNode ) Bool ) [
+  _ Just -> dup2 Just>> refEqual,
+  _ Nothing -> false
+] ::
+
+.keepVNode ( VNode ( Maybe VNode ) ( Ref ( Maybe VNode ) ) ( Ref ( Maybe Node ) ) -- ) [
+  drop2 drop patch
+] ::
+
+.replaceSwitch ( VNode ( Maybe VNode ) ( Ref ( Maybe VNode ) ) ( Ref ( Maybe Node ) ) -- ) [
+  [ [ dup unmountPrior nodesOfPrior ] dip
+    pick Just write ] dip
+  [ swap ] dip
+  read settleNext
+] ::
+
+.routeSwitch ( VNode ( Maybe VNode ) ( Ref ( Maybe VNode ) ) ( Ref ( Maybe Node ) ) Bool -- ) [
+  [ keepVNode ]
+  [ replaceSwitch ]
+  if
+] ::
+
+.hydrateListMissing ( KeyedListBox ( Array VNode ) -- ) [
+  swap [ seat>> read ] [ root>> read ] bi hydrateMissing
+] ::
+
+.patchKeyedList ( KeyedListBox -- ) [
+  dup sync>> clock swap call
+  dup2 hydrateListMissing
+  over dirty>> read [ patch unit ] map drop
+  swap dup [ owned>> ] [ seat>> ] [ end>> ] tri Placed swap prior>>
+  stillOrder
+  [ drop2 drop ]
+  [ moveVNodes ]
+  if
+] ::
+
+.patchSwitch ( SwitchBox -- ) [
+  dup sync>> clock swap call
+  over prior>> read
+  vnodeSame
+  [ rot [ prior>> ] [ end>> ] bi ] dip
+  routeSwitch
+] ::
+
+'' Synchronizes all live DOM bindings, text nodes, keyed lists, and switches in a hydrated VNode tree.
+.patch ( VNode -- ) [
+  Cleanup -> Cleanup>> nip patch,
+  MountHook -> MountHook>> child>> patch,
+  RefNode -> RefNode>> read patch,
+  Live -> Live>> dup bindings>> [ patchSpot unit ] map drop kept>> [ patch unit ] map drop,
+  El -> El>> [ events>> eventsRef read seat>> ] [ attrs>> ] [ kids>> ] tri patchEl,
+  DynamicText -> DynamicText>> read swap patchText,
+  KeyedList -> KeyedList>> patchKeyedList,
+  SwitchNode -> SwitchNode>> patchSwitch,
+  _ -> drop
+] ::

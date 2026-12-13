@@ -1,0 +1,374 @@
+'' Components hydrated by the host test suite: raw events, cleared fields,
+'' keyed lists beside static siblings, switches, animation frames, gates, branches, and lifecycle hooks.
+
+( box, enterField, stateFirst, streamFirst, Paired, checkFirst, changeFirst, Flagged,
+  posted, Posted, keyedField, Keyed, shelf, Shelf, swapped, Swapped, other, clockFace,
+  gate, Gate, Mode, Idle, Busy, Note, Branched, branched, Logged, logged, Acted, acted ) @
+
+"@plylang/prelude" ( filter, falsity, map, show, id, equal ) ~
+"@plylang/maybe" ( Maybe, Just, Nothing ) ~
+"@plylang/refs" ( Ref, new, write ) ~
+"@plylang/effect" ( Effect ) ~
+"@plylang/reactive/Stream" ( listenAt ) ~
+"@plylang/reactive" ( Behavior, BehaviorSink, behaviorSink, time, Stream, clock, sampleAt, StreamSink, streamSink ) ~
+"Host" ( Node ) ~
+"Internal/EventRegistry" ( event, keyOf ) ~
+"Core/Element" (
+  Html, Component, liveText, focusOn, setValueOn, events, onMount, onUnmount
+) ~
+"Core/Dynamic" (
+  OutputMux, MergeOutputs, mergeOutputs, mergeStream,
+  keyedList, switchComponent, matchComponent
+) ~
+"Core/Component" (
+  component, showWhen, clicked, valueBehavior, inputValues, checkedBehavior,
+  changed, submitted, keyDowns, render
+) ~
+"Html" ( div, button, input, form, span, text, child, attr ) ~
+
+'' Test fixture pairing a keyed-list view with a push callback for updating items.
+.Shelf (
+  Shelf
+    .view ( Html Unit )
+    .push ( ( Array Str ) -- )
+) ;
+
+.Clicker (
+  Clicker
+    .view ( Component Unit )
+    .clicks ( Stream Unit )
+) ;
+
+'' Test fixture pairing a switchComponent view with a component pusher and initial click stream.
+.Swapped (
+  Swapped
+    .view ( Component ( Behavior Unit ) )
+    .push ( ( Component Unit ) -- )
+    .clicks ( Stream Unit )
+) ;
+
+.unitView ( ( Html v ) -- ( Component Unit ) ) [
+  tree>> unit swap Component
+] ::
+
+'' Empty <div> test fixture.
+.box ( -- ( Html Unit ) ) [
+  div
+] ::
+
+'' Test fixture pairing an input element with its valueBehavior and two reads of inputValues.
+.Paired (
+  Paired
+    .view ( Html Unit )
+    .text ( Behavior Str )
+    .edits ( Stream Str )
+    .again ( Stream Str )
+) ;
+
+'' Reads valueBehavior first, then inputValues twice.
+.stateFirst ( -- Paired ) [
+  input
+  dup valueBehavior
+  swap dup inputValues
+  over inputValues
+  [ swap ] dip2
+  Paired
+] ::
+
+'' Reads inputValues first, then valueBehavior, then inputValues again.
+.streamFirst ( -- Paired ) [
+  input
+  dup inputValues
+  [ dup valueBehavior ] dip
+  pick inputValues
+  Paired
+] ::
+
+'' Test fixture pairing a checkbox input with its checkedBehavior and two reads of changed.
+.Flagged (
+  Flagged
+    .view ( Html Unit )
+    .flag ( Behavior Bool )
+    .changes ( Stream Str )
+    .again ( Stream Str )
+) ;
+
+'' Reads checkedBehavior first, then changed twice.
+.checkFirst ( -- Flagged ) [
+  input "type" "checkbox" attr
+  dup checkedBehavior
+  swap dup changed
+  over changed
+  [ swap ] dip2
+  Flagged
+] ::
+
+'' Reads changed first, then checkedBehavior, then changed again.
+.changeFirst ( -- Flagged ) [
+  input "type" "checkbox" attr
+  dup changed
+  [ dup checkedBehavior ] dip
+  pick changed
+  Flagged
+] ::
+
+'' Test fixture pairing a form element with two reads of its submitted stream.
+.Posted (
+  Posted
+    .view ( Html Unit )
+    .sends ( Stream Unit )
+    .again ( Stream Unit )
+) ;
+
+'' Two reads of one form return the same stream.
+.posted ( -- Posted ) [
+  form dup submitted over submitted Posted
+] ::
+
+'' Test fixture pairing an input element with two reads of its keyDowns stream.
+.Keyed (
+  Keyed
+    .view ( Html Unit )
+    .keys ( Stream Str )
+    .again ( Stream Str )
+) ;
+
+'' Two reads of one input return the same stream.
+.keyedField ( -- Keyed ) [
+  input dup keyDowns over keyDowns Keyed
+] ::
+
+'' Input fixture that focuses on any keydown and clears its value on Enter.
+.enterField ( -- ( Html Unit ) ) [
+  input
+  dup events "keydown" event
+  dup [ keyOf "Enter" equal ] filter
+  [ drop "" ] map
+  [ focusOn ] dip
+  setValueOn
+] ::
+
+.lineView ( ( Behavior Str ) Unit -- Unit ( Html Unit ) ) [
+  swap clock sampleAt span swap text
+] ::
+
+.line ( ( Behavior Str ) -- ( Component Unit ) ) [
+  [ lineView ] component
+] ::
+
+'' Builds a Shelf fixture containing a static button beside a keyed list of span rows.
+.shelf ( -- Shelf ) [
+  < "a" "b" > behaviorSink
+  dup behavior>>
+  div
+  button "x" text child
+  swap id [ line ] keyedList child
+  swap push>>
+  Shelf
+] ::
+
+.clicker ( Str -- Clicker ) [
+  button swap text
+  dup clicked
+  swap unitView
+  swap Clicker
+] ::
+
+'' Secondary button component used when testing switchComponent replacement.
+.other ( -- ( Component Unit ) ) [
+  "two" clicker view>>
+] ::
+
+'' Builds a Swapped fixture starting on button "one" with a switcher callback.
+.swapped ( -- Swapped ) [
+  "one" clicker
+  dup view>> behaviorSink
+  dup behavior>> switchComponent
+  swap push>>
+  rot clicks>>
+  Swapped
+] ::
+
+'' Span fixture displaying the continuous reactive time behavior as live text.
+.clockFace ( -- ( Html Unit ) ) [
+  span time [ show ] map liveText
+] ::
+
+'' Test fixture pairing a conditionally shown button with its click stream and visibility toggle.
+.Gate (
+  Gate
+    .clicks ( Stream Unit )
+    .view ( Html Unit )
+    .push ( Bool -- )
+) ;
+
+'' The button stays mounted while the flag is true; its click stream stays stable.
+.gate ( -- Gate ) [
+  button "Save" text
+  dup clicked swap
+  falsity behaviorSink
+  dup behavior>> swapd showWhen
+  div swap child
+  swap push>>
+  Gate
+] ::
+
+'' Two-variant mode sum type used to test matchComponent branch switching.
+.Mode (
+  Idle
+  | Busy Num
+) ;
+
+'' Merged output record published by branched Mode test components.
+.Note (
+  Note
+    .said ( Stream Str )
+    .clicks ( Stream Unit )
+) ;
+
+'' Test fixture pairing a matchComponent view with its merged said stream and mode pusher.
+.Branched (
+  Branched
+    .said ( Stream Str )
+    .view ( Component Note )
+    .push ( Mode -- )
+) ;
+
+.mergeNoteOutputs ( ( OutputMux Note ) -- Note ) [
+  dup [ said>> ] mergeStream
+  swap [ clicks>> ] mergeStream
+  Note
+] ::
+
+( MergeOutputs Note ) [
+  .mergeOutputs mergeNoteOutputs
+] #
+
+.saidClick ( Str ( Stream Unit ) -- ( Stream Str ) ) [
+  swap [ nip ] cons map
+] ::
+
+.idleView ( Unit Unit -- Note ( Html Unit ) ) [
+  drop2
+  button "idle" text
+  dup clicked "idle" swap tuck saidClick swap Note swap
+] ::
+
+.busyView ( Num Unit -- Note ( Html Unit ) ) [
+  drop show dup
+  button swap text
+  swap over clicked tuck saidClick swap Note swap
+] ::
+
+.idleFace ( -- ( Component Note ) ) [
+  unit [ idleView ] component
+] ::
+
+.busyFace ( Num -- ( Component Note ) ) [
+  [ busyView ] component
+] ::
+
+.modeFace ( Mode -- ( Component Note ) ) [
+  Idle -> drop idleFace,
+  Busy -> Busy>> busyFace
+] ::
+
+'' Idle shows one button; Busy shows the number; both speak on the same merged stream.
+.branched ( -- Branched ) [
+  Idle behaviorSink
+  dup behavior>> swap push>> swap
+  [ modeFace ] matchComponent
+  dup out>> said>>
+  swap rot Branched
+] ::
+
+.Tap (
+  Tap
+    .notes ( StreamSink Str )
+    .watched ( Stream Str )
+) ;
+
+'' Test fixture pairing an onUnmount view with its forwarded log stream and input pusher.
+.Logged (
+  Logged
+    .seen ( Stream Str )
+    .push ( Str -- )
+    .view ( Component Unit )
+) ;
+
+.speak ( Str Num ( StreamSink Str ) -- ( Effect Unit ) ) [
+  push>> call [ unit ] Effect
+] ::
+
+.sendStr ( Str ( StreamSink Str ) -- ) [
+  clock swap push>> call
+] ::
+
+.noteTap ( ( StreamSink Str ) ( StreamSink Str ) -- ( Stream Str ) ( Str -- ) Tap ) [
+  over stream>>
+  over [ sendStr ] cons
+  swap2 stream>> Tap
+] ::
+
+.loggedView ( Tap Unit -- Unit ( Html Unit ) ) [
+  drop Tap>> [ [ speak ] cons ] dip listenAt
+  button "go" text swap onUnmount
+  unit swap
+] ::
+
+'' Copies each push into seen; onUnmount drops the listener when the view unmounts.
+.logged ( -- Logged ) [
+  streamSink streamSink noteTap
+  [ loggedView ] component
+  Logged
+] ::
+
+.Aim (
+  Aim
+    .seat ( Ref ( Maybe Node ) )
+    .notes ( StreamSink Str )
+) ;
+
+'' Test fixture pairing an onMount view with its lifecycle event stream and captured DOM node Ref.
+.Acted (
+  Acted
+    .seen ( Stream Str )
+    .node ( Ref ( Maybe Node ) )
+    .view ( Component Unit )
+) ;
+
+.mark ( Str ( StreamSink Str ) -- ) [
+  clock swap push>> call
+] ::
+
+.unmountMark ( ( StreamSink Str ) -- Unit ) [
+  "gone" swap mark unit
+] ::
+
+.mountNode ( Node ( Ref ( Maybe Node ) ) ( StreamSink Str ) -- ( Effect Unit ) ) [
+  [ [ Just ] dip swap write ] dip
+  dup "mount" swap mark
+  [ unmountMark ] cons Effect
+] ::
+
+.actedView ( Aim Unit -- Unit ( Html Unit ) ) [
+  drop Aim>> [ mountNode ] cons cons
+  button "go" text swap onMount
+  unit swap
+] ::
+
+'' Shares the node ref with the view; mount writes the node and unmount emits "gone".
+.packAim ( ( Ref ( Maybe Node ) ) ( StreamSink Str ) -- ( Stream Str ) ( Ref ( Maybe Node ) ) Aim ) [
+  dup stream>> unrot
+  over swap Aim
+] ::
+
+'' Builds an Acted fixture that records its mounted DOM node and emits "mount"/"gone" lifecycle notes.
+.acted ( -- Acted ) [
+  Nothing new streamSink packAim
+  [ actedView ] component
+  Acted
+] ::
+
+'' Entry check so the test harness exercises compilation of Probe.
+"field" < "<input>" > [ enterField render ] ?

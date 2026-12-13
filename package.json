@@ -1,0 +1,77 @@
+{
+  "name": "@plylang/dom",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "Components rendered to HTML and hydrated in the document.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "dist",
+    "foreign"
+  ],
+  "scripts": {
+    "build": "plylang build --exports",
+    "test": "plylang test && node test/host.mjs",
+    "doc": "plylang docs --out README.md"
+  },
+  "ply": {
+    "source": "src",
+    "foreign": "foreign",
+    "out": "dist",
+    "language": 2,
+    "entry": "Dom"
+  },
+  "dependencies": {
+    "@plylang/arrays": "1.0.0",
+    "@plylang/effect": "1.0.0",
+    "@plylang/map": "1.0.0",
+    "@plylang/maybe": "1.0.0",
+    "@plylang/prelude": "2.0.0",
+    "@plylang/reactive": "1.0.0",
+    "@plylang/refs": "1.0.0",
+    "@plylang/strings": "1.0.0"
+  },
+  "devDependencies": {
+    "@plylang/plylang": "^2.0.6",
+    "happy-dom": "^15.11.7"
+  },
+  "exports": {
+    ".": {
+      "ply": "./dist/Dom.d.ply",
+      "import": "./dist/Dom.js"
+    },
+    "./Html": {
+      "ply": "./dist/Html.d.ply",
+      "import": "./dist/Html.js"
+    },
+    "./Attr": {
+      "ply": "./dist/Attr.d.ply",
+      "import": "./dist/Attr.js"
+    },
+    "./View": {
+      "ply": "./dist/View.d.ply",
+      "import": "./dist/View.js"
+    },
+    "./Browser": {
+      "ply": "./dist/Browser.d.ply",
+      "import": "./dist/Browser.js"
+    },
+    "./Core/Component": {
+      "ply": "./dist/Core/Component.d.ply",
+      "import": "./dist/Core/Component.js"
+    },
+    "./Core/Dynamic": {
+      "ply": "./dist/Core/Dynamic.d.ply",
+      "import": "./dist/Core/Dynamic.js"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/algosail/ply-dom.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

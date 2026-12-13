@@ -1,0 +1,31 @@
+'' Attribute and property bindings on a DOM element.
+'' StaticAttr is rendered to HTML; dynamic bindings update when hydrated.
+
+( AttrBinding, StaticAttr, DynamicAttr, ValueBinding, CheckedBinding,
+  SetValueStream, FocusStream, BoolAttrBinding, ClassToggle, StyleBinding ) @
+
+"@plylang/reactive" ( Behavior, Stream ) ~
+"Host" ( Event ) ~
+
+'' Static or reactive attribute, property, class, style, or imperative binding attached to an element.
+.AttrBinding (
+  StaticAttr
+    .name Str
+    .value Str
+  | DynamicAttr
+    .name Str
+    .value ( Behavior Str )
+  | ValueBinding ( Behavior Str )
+  | CheckedBinding ( Behavior Bool )
+  | SetValueStream ( Stream Str )
+  | FocusStream ( Stream Event )
+  | BoolAttrBinding
+    .name Str
+    .value ( Behavior Bool )
+  | ClassToggle
+    .name Str
+    .value ( Behavior Bool )
+  | StyleBinding
+    .name Str
+    .value ( Behavior Str )
+) ;
