@@ -1,9 +1,6 @@
 '' Browser DOM and event helpers for client-side islands and event handlers.
 
-"Host" (
-  Node, Event,
-  targetValue, targetChecked, eventKey,
-  preventDefault, isComposing,
-  cursorOf, setInputValue, scrollIntoView, formField,
-  addEventListener, onAnimationFrame, isBrowser
-) @
+..use "Host"
+  Node Event targetValue targetChecked eventKey preventDefault isComposing cursorOf
+  setInputValue scrollIntoView formField addEventListener onAnimationFrame isBrowser
+;

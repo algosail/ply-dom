@@ -1,191 +1,161 @@
 '' Binds an element's registered event channels and attribute bindings to a DOM node.
 
-( windowMouseMoves, bindEvents, writeText, writeBinding, writeBindings ) @
+.use "@plylang/prelude" not equal inc map filter fold isEmpty append ;
+.use "@plylang/maybe" Maybe Just Nothing ;
+.use "@plylang/map" lookup keys ;
+.use "@plylang/effect" Effect ;
+.use "@plylang/refs" read modify_ ;
+.use "@plylang/reactive"
+  Behavior Stream producerStream clock StreamSink BehaviorSink Occurrence occurrences sampleAt
+;
+.use "Host"
+  Event trackPointer targetValue targetChecked Node addEventListener textData setData writeValue
+  focusNode writeAttr setBoolProp setBoolAttr writeClass writeCss
+;
+.use "Internal/Binding"
+  AttrBinding StaticAttr DynamicAttr ValueBinding CheckedBinding BoolAttrBinding ClassToggle
+  StyleBinding SetValueStream FocusStream
+;
+.use "Internal/EventRegistry" EventSource eventsRef ElementEvents EventChannel ;
 
-"@plylang/prelude" ( not, equal, inc, map, filter, fold, isEmpty, append ) ~
-"@plylang/maybe" ( Maybe, Just, Nothing ) ~
-"@plylang/map" ( lookup, keys ) ~
-"@plylang/effect" ( Effect ) ~
-"@plylang/refs" ( read, modify_ ) ~
-"@plylang/reactive" ( Behavior, Stream, producerStream, clock, StreamSink, BehaviorSink, Occurrence, occurrences, sampleAt ) ~
-"Host" (
-  Event, trackPointer, targetValue, targetChecked,
-  Node, addEventListener, textData, setData, writeValue, focusNode, writeAttr,
-  setBoolProp, setBoolAttr, writeClass, writeCss
-) ~
-"Internal/Binding" (
-  AttrBinding, StaticAttr, DynamicAttr, ValueBinding, CheckedBinding,
-  BoolAttrBinding, ClassToggle, StyleBinding, SetValueStream, FocusStream
-) ~
-"Internal/EventRegistry" ( EventSource, eventsRef, ElementEvents, EventChannel ) ~
+.def advance ( -- Num ) clock inc dup .clock = ;
 
-.advance ( -- Num ) [
-  clock inc dup .clock =
-] ::
+.def pushMove ( Event ( Event Num -- ) -- ) advance swap call ;
 
-.pushMove ( Event ( Event Num -- ) -- ) [
-  advance swap call
-] ::
-
-.aim ( ( Event Num -- ) -- ( Effect ( Effect Unit ) ) ) [
+.def aim ( ( Event Num -- ) -- ( Effect ( Effect Unit ) ) )
   [ pushMove ] cons
   trackPointer
   Effect
   quote
   Effect
-] ::
+;
 
-[ aim ] producerStream .cursor ( Stream Event ) :
+.val cursor ( (Stream Event) ) [ aim ] producerStream ;
 
 '' Global Stream of window mousemove DOM events.
-.windowMouseMoves ( -- ( Stream Event ) ) [
-  cursor
-] ::
+..def windowMouseMoves ( -- ( Stream Event ) ) cursor ;
 
 '' Feeds a single DOM event to the raw sink, projected string sink, value source, and checked source.
-.pushRaw ( Event Num ( Maybe ( StreamSink Event ) ) -- Event Num ) [
+.def pushRaw ( Event Num ( Maybe ( StreamSink Event ) ) -- Event Num )
   _ _ Just -> [ dup2 ] dip Just>> push>> call,
   _ _ Nothing -> drop
-] ::
+;
 
-.offerRaw ( Event Num EventChannel -- Event Num ) [
-  raw>> pushRaw
-] ::
+.def offerRaw ( Event Num EventChannel -- Event Num ) raw>> pushRaw ;
 
-.pushText ( Event Num ( Maybe ( BehaviorSink Str ) ) -- Event Num ) [
+.def pushText ( Event Num ( Maybe ( BehaviorSink Str ) ) -- Event Num )
   _ _ Just -> [ over targetValue ] dip Just>> push>> call,
   _ _ Nothing -> drop
-] ::
+;
 
-.offerText ( Event Num EventChannel -- Event Num ) [
-  text>> pushText
-] ::
+.def offerText ( Event Num EventChannel -- Event Num ) text>> pushText ;
 
-.runField ( Event Num ( StreamSink Str ) ( Event -- Str ) -- ) [
+.def runField ( Event Num ( StreamSink Str ) ( Event -- Str ) -- )
   swap
   [ rot swap call swap ] dip
   push>> call
-] ::
+;
 
-.pushField ( Event Num ( Maybe ( StreamSink Str ) ) ( Maybe ( Event -- Str ) ) -- Event Num ) [
+.def pushField ( Event Num ( Maybe ( StreamSink Str ) ) ( Maybe ( Event -- Str ) ) -- Event Num )
   _ _ Just Just -> [ dup2 ] dip2 [ Just>> ] [ Just>> ] bis runField,
   _ _ _ _ -> drop2
-] ::
+;
 
-.offerField ( Event Num EventChannel -- Event Num ) [
+.def offerField ( Event Num EventChannel -- Event Num )
   dup field>> swap project>> pushField
-] ::
+;
 
-.pushBox ( Event Num ( Maybe ( BehaviorSink Bool ) ) -- Event Num ) [
+.def pushBox ( Event Num ( Maybe ( BehaviorSink Bool ) ) -- Event Num )
   _ _ Just -> [ over targetChecked ] dip Just>> push>> call,
   _ _ Nothing -> drop
-] ::
+;
 
-.offerBox ( Event Num EventChannel -- Event Num ) [
-  box>> pushBox
-] ::
+.def offerBox ( Event Num EventChannel -- Event Num ) box>> pushBox ;
 
-.offerAll ( Event Num EventChannel -- ) [
+.def offerAll ( Event Num EventChannel -- )
   dup [ offerRaw ] dip
   dup [ offerField ] dip
   dup [ offerText ] dip
   offerBox
   drop2
-] ::
+;
 
-.feed ( Event EventChannel ( -- Unit ) -- ) [
+.def feed ( Event EventChannel ( -- Unit ) -- )
   [ [ advance ] dip offerAll ] dip
   call drop
-] ::
+;
 
-.pushStop ( ElementEvents ( -- Unit ) -- ElementEvents ) [
+.def pushStop ( ElementEvents ( -- Unit ) -- ElementEvents )
   [ dup stops>> ] dip append >>stops
-] ::
+;
 
-.keepStop ( EventSource ( -- Unit ) -- ) [
-  [ eventsRef ] dip [ pushStop ] cons modify_
-] ::
+.def keepStop ( EventSource ( -- Unit ) -- ) [ eventsRef ] dip [ pushStop ] cons modify_ ;
 
-.Bind (
-  Bind
-    .node Node
-    .events EventSource
-    .refresh ( -- Unit )
-) ;
+.data Bind .node Node .events EventSource .refresh (-- Unit) ;
 
-.bound ( Node EventSource ( -- Unit ) Str EventChannel -- Unit ) [
+.def bound ( Node EventSource ( -- Unit ) Str EventChannel -- Unit )
   rot [ feed ] cons cons
   [ swap ] dip2
   addEventListener
   keepStop
   unit
-] ::
+;
 
-.bindChannel ( Bind Str ( Maybe EventChannel ) -- Unit ) [
+.def bindChannel ( Bind Str ( Maybe EventChannel ) -- Unit )
   _ _ Just -> Just>> [ [ Bind>> ] dip ] dip bound,
   _ _ Nothing -> drop2 drop unit
-] ::
+;
 
-.bindOne ( Bind Str -- Unit ) [
+.def bindOne ( Bind Str -- Unit )
   over events>> eventsRef read channels>> over lookup bindChannel
-] ::
+;
 
-.bindNamed ( Str Bind -- Unit ) [
-  swap bindOne
-] ::
+.def bindNamed ( Str Bind -- Unit ) swap bindOne ;
 
 '' Attaches DOM event listeners for every registered channel on an EventSource and triggers refresh on events.
-.bindEvents ( Node EventSource ( -- Unit ) -- ) [
+..def bindEvents ( Node EventSource ( -- Unit ) -- )
   Bind
   dup events>> eventsRef read channels>> keys
   swap [ bindNamed ] cons map drop
-] ::
+;
 
 '' Updates a DOM text node's data only when the new string differs from its current text.
-.writeText ( Node Str -- ) [
+..def writeText ( Node Str -- )
   over textData over equal
   [ drop2 ]
   [ setData ]
   if
-] ::
+;
 
-.timed ( ( Occurrence a ) Num -- Bool ) [
-  swap time>> equal
-] ::
+.def timed ( ( Occurrence a ) Num -- Bool ) swap time>> equal ;
 
-.atNow ( ( Stream a ) Num -- ( Array ( Occurrence a ) ) ) [
+.def atNow ( ( Stream a ) Num -- ( Array ( Occurrence a ) ) )
   [ timed ] cons [ occurrences ] dip filter
-] ::
+;
 
-.keepValue ( ( Maybe a ) ( Occurrence a ) -- ( Maybe a ) ) [
-  value>> Just nip
-] ::
+.def keepValue ( ( Maybe a ) ( Occurrence a ) -- ( Maybe a ) ) value>> Just nip ;
 
-.lastValue ( ( Array ( Occurrence a ) ) -- ( Maybe a ) ) [
-  Nothing [ keepValue ] fold
-] ::
+.def lastValue ( ( Array ( Occurrence a ) ) -- ( Maybe a ) ) Nothing [ keepValue ] fold ;
 
-.writeSetValue ( Node ( Maybe Str ) -- ) [
+.def writeSetValue ( Node ( Maybe Str ) -- )
   _ Just -> Just>> writeValue,
   _ Nothing -> drop2
-] ::
+;
 
-.focusNow ( Node Bool -- ) [
+.def focusNow ( Node Bool -- )
   [ focusNode ]
   [ drop ]
   if
-] ::
+;
 
-.writeFocus ( Node ( Array ( Occurrence Event ) ) -- ) [
-  isEmpty not focusNow
-] ::
+.def writeFocus ( Node ( Array ( Occurrence Event ) ) -- ) isEmpty not focusNow ;
 
-.sampleNamed ( Str ( Behavior a ) Node Num -- Node Str a ) [
+.def sampleNamed ( Str ( Behavior a ) Node Num -- Node Str a )
   rot swap sampleAt [ swap ] dip
-] ::
+;
 
 '' Applies a single AttrBinding to a DOM node sampled at the given logical time.
-.writeBinding ( AttrBinding Node Num -- ) [
+..def writeBinding ( AttrBinding Node Num -- )
   StaticAttr _ _ -> drop [ StaticAttr>> ] dip unrot writeAttr,
   DynamicAttr _ _ -> [ DynamicAttr>> ] dip2 sampleNamed writeAttr,
   ValueBinding _ _ -> [ ValueBinding>> ] dip2 swapd sampleAt writeValue,
@@ -195,9 +165,9 @@
   StyleBinding _ _ -> [ StyleBinding>> ] dip2 sampleNamed writeCss,
   SetValueStream _ _ -> [ SetValueStream>> ] dip2 swapd atNow lastValue writeSetValue,
   FocusStream _ _ -> [ FocusStream>> ] dip2 swapd atNow writeFocus
-] ::
+;
 
 '' Applies an array of AttrBindings to a DOM node sampled at the given logical time.
-.writeBindings ( Node ( Array AttrBinding ) Num -- ) [
+..def writeBindings ( Node ( Array AttrBinding ) Num -- )
   swapd [ writeBinding unit ] cons cons map drop
-] ::
+;

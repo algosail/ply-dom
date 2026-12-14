@@ -2,431 +2,466 @@
 '' A View a is a DOM subtree paired with a Stream of messages flowing upward.
 '' Element builders compose point-free on the stack.
 
-"Attr" ( classAttr ) @
-"Core/Component" ( attr, showWhen, render, hydrate, child ) @
-(
-  View, viewStream, viewTree, toComponent, discardOutput, children,
-  el, div, span, ul, li, p, input, button, section, header, footer, main_, nav,
-  a, label, form, article, h1, h2, h3, h4, strong, em, code, pre, textarea,
-  text, liveText, liveAttr, liveBoolAttr, liveValue, setValueOn, liveClass, liveStyle,
-  focusOn, onMount, onUnmount,
-  emit, onEvent, onEventMaybe, onSample, onSampleMaybe,
-  onClick, onInput, onChange, onSubmit, onFocus, onBlur,
-  onKeyDown, onKeyDownMaybe, onMouseDown,
-  onClickSample, onMouseDownSample, onKeyDownSampleMaybe,
-  bindText, bindAttr, bindBoolAttr, bindClass, bindStyle, bindValue, bindScroll, bindChild, bindEach,
-  each, scrollWhen, captureNode,
-  loopView
-) @
-
-"@plylang/prelude" (
-  Functor, Ord, map, filter, fold, concat, id, show, add, inc
-) ~
-"@plylang/maybe" ( Maybe, Just, Nothing, isJust, fromJust ) ~
-"@plylang/refs" ( Ref, write ) ~
-"@plylang/effect" ( Effect, perform ) ~
-"@plylang/reactive/Stream" ( listenAt ) ~
-"@plylang/reactive" (
-  Behavior, Stream, emptyStream, openBehavior, sealBehavior,
-  accum, runNow, snapshotWith, observe, changes
-) ~
-"Host" ( Node, Event, scrollIntoView ) ~
-"Internal/EventRegistry" ( event ) ~
-"Internal/VNode" ( VNode ) ~
-"Runtime/Hydrate" ( patch ) ~
-"Core/Element" (
-  Html, Component, tag, text .htmlText, liveText .htmlLiveText, liveAttr .htmlLiveAttr,
-  liveValue .htmlLiveValue, setValueOn .htmlSetValueOn, focusOn .htmlFocusOn,
-  liveBoolAttr .htmlLiveBoolAttr, liveClass .htmlLiveClass, liveStyle .htmlLiveStyle,
-  addChild, events, withOut, onMount .htmlOnMount, onUnmount .htmlOnUnmount
-) ~
-"Core/Dynamic" ( keyedListMerged ) ~
-"Core/Component" ( Container, child, HasAttr, attr, Conditional, showWhen, Renderable, render, hydrate, mapOutput ) ~
+..use "Attr" classAttr ;
+..use "Core/Component" attr showWhen render hydrate child ;
+.use "@plylang/prelude" Functor Ord map filter fold concat id show add inc ;
+.use "@plylang/maybe" Maybe Just Nothing isJust fromJust ;
+.use "@plylang/refs" Ref write ;
+.use "@plylang/effect" Effect perform ;
+.use "@plylang/reactive/Stream" listenAt ;
+.use "@plylang/reactive"
+  Behavior Stream emptyStream openBehavior sealBehavior accum runNow snapshotWith observe
+  changes
+;
+.use "Host" Node Event scrollIntoView ;
+.use "Internal/EventRegistry" event ;
+.use "Internal/VNode" VNode ;
+.use "Runtime/Hydrate" patch ;
+.use "Core/Element"
+  Html Component tag text .htmlText liveText .htmlLiveText liveAttr .htmlLiveAttr
+  liveValue .htmlLiveValue setValueOn .htmlSetValueOn focusOn .htmlFocusOn
+  liveBoolAttr .htmlLiveBoolAttr liveClass .htmlLiveClass liveStyle .htmlLiveStyle addChild
+  events withOut onMount .htmlOnMount onUnmount .htmlOnUnmount
+;
+.use "Core/Dynamic" keyedListMerged ;
+.use "Core/Component" Container HasAttr Conditional Renderable mapOutput ;
 
 '' A reactive DOM element whose output is a Stream of messages.
-.View ( a. View ( Html ( Stream a ) ) ) ==
+..newtype View a = (Html (Stream a)) ;
 
 '' Extracts the message stream flowing up from a View.
-.viewStream ( ( View a ) -- ( Stream a ) ) [ View>> out>> ] ::
+..def viewStream ( ( View a ) -- ( Stream a ) ) View>> out>> ;
 
 '' Extracts the underlying VNode of a View.
-.viewTree ( ( View a ) -- VNode ) [ View>> tree>> ] ::
+..def viewTree ( ( View a ) -- VNode ) View>> tree>> ;
 
 '' Converts a View into a Component publishing its message Stream.
-.toComponent ( ( View a ) -- ( Component ( Stream a ) ) ) [
+..def toComponent ( ( View a ) -- ( Component ( Stream a ) ) )
   View>> [ out>> ] [ tree>> ] bi Component
-] ::
+;
 
 '' Discards a Component's outward value, producing Component Unit.
-.discardOutput ( ( Component a ) -- ( Component Unit ) ) [
-  [ drop unit ] mapOutput
-] ::
+..def discardOutput ( ( Component a ) -- ( Component Unit ) ) [ drop unit ] mapOutput ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Instances
-
-.mapView ( ( View a ) ( a -- b ) -- ( View b ) ) [
+.def mapView ( ( View a ) ( a -- b ) -- ( View b ) )
   [ View>> dup out>> ] dip map swap withOut View
-] ::
+;
 
-( Functor View ) [
+.impl Functor View
   .map mapView
-] #
+;
 
-.attrView ( ( View a ) Str Str -- ( View a ) ) [
-  [ View>> ] dip2 attr View
-] ::
+.def attrView ( ( View a ) Str Str -- ( View a ) ) [ View>> ] dip2 attr View ;
 
-( HasAttr ( View a ) ) [
+.impl HasAttr (View a)
   .attr attrView
-] #
+;
 
-.showWhenView ( ( View a ) ( Behavior Bool ) -- ( View a ) ) [
+.def showWhenView ( ( View a ) ( Behavior Bool ) -- ( View a ) )
   [ View>> ] dip showWhen View
-] ::
+;
 
-( Conditional ( View a ) ) [
+.impl Conditional (View a)
   .showWhen showWhenView
-] #
+;
 
-.renderView ( ( View a ) -- Str ) [ View>> render ] ::
-.hydrateView ( Node ( View a ) -- ( Effect ( Effect Unit ) ) ) [ View>> hydrate ] ::
+.def renderView ( ( View a ) -- Str ) View>> render ;
 
-( Renderable ( View a ) ) [
+.def hydrateView ( Node ( View a ) -- ( Effect ( Effect Unit ) ) ) View>> hydrate ;
+
+.impl Renderable (View a)
   .render renderView
   .hydrate hydrateView
-] #
+;
 
-.childView ( ( View a ) ( View a ) -- ( View a ) ) [
+.def childView ( ( View a ) ( View a ) -- ( View a ) )
   [ View>> ] bia
   dup2 [ out>> ] bia concat
   [ tree>> addChild ] dip
   swap withOut View
-] ::
+;
 
-.childHtmlInView ( ( View a ) ( Html Unit ) -- ( View a ) ) [
-  [ View>> ] dip child View
-] ::
+.def childHtmlInView ( ( View a ) ( Html Unit ) -- ( View a ) ) [ View>> ] dip child View ;
 
-.childStreamComp ( ( View a ) ( Component ( Stream a ) ) -- ( View a ) ) [
+.def childStreamComp ( ( View a ) ( Component ( Stream a ) ) -- ( View a ) )
   [ View>> ] dip
   dup2 [ out>> ] [ out>> ] bis concat
   [ tree>> addChild ] dip
   swap withOut View
-] ::
+;
 
-.childUnitComp ( ( View a ) ( Component Unit ) -- ( View a ) ) [
+.def childUnitComp ( ( View a ) ( Component Unit ) -- ( View a ) )
   [ View>> ] dip child View
-] ::
+;
 
-( Container ( View a ) ( View a ) ) [ .child childView ] #
-( Container ( View a ) ( Html Unit ) ) [ .child childHtmlInView ] #
-( Container ( View a ) ( Component ( Stream a ) ) ) [ .child childStreamComp ] #
-( Container ( View a ) ( Component Unit ) ) [ .child childUnitComp ] #
+.impl Container (View a) (View a)
+  .child childView
+;
+
+.impl Container (View a) (Html Unit)
+  .child childHtmlInView
+;
+
+.impl Container (View a) (Component (Stream a))
+  .child childStreamComp
+;
+
+.impl Container (View a) (Component Unit)
+  .child childUnitComp
+;
 
 '' Nests an array of child Views inside a parent View, merging all message Streams.
-.children ( ( View a ) ( Array ( View a ) ) -- ( View a ) ) [
-  swap [ childView ] fold
-] ::
-"viewChildrenNestsAll" < "<div><span>a</span><span>b</span></div>" > [
+..def children ( ( View a ) ( Array ( View a ) ) -- ( View a ) ) swap [ childView ] fold ;
+
+.example "viewChildrenNestsAll" < "<div><span>a</span><span>b</span></div>" >
   div < span "a" text span "b" text > children
   [ drop 1 ] onClick
   render
-] ??
+;
 
 ' --------------------------------------------------------------------------------------------------
 ' Element constructors
-
 '' Creates an HTML element with an empty message stream.
-.el ( Str -- ( View a ) ) [
-  emptyStream "" rot tag View
-] ::
+..def el ( Str -- ( View a ) ) emptyStream "" rot tag View ;
 
 '' Creates a reactive `<div>` View element.
-.div ( -- ( View a ) ) [ "div" el ] ::
+..def div ( -- ( View a ) ) "div" el ;
+
 '' Creates a reactive `<span>` View element.
-.span ( -- ( View a ) ) [ "span" el ] ::
+..def span ( -- ( View a ) ) "span" el ;
+
 '' Creates a reactive `<ul>` View element.
-.ul ( -- ( View a ) ) [ "ul" el ] ::
+..def ul ( -- ( View a ) ) "ul" el ;
+
 '' Creates a reactive `<li>` View element.
-.li ( -- ( View a ) ) [ "li" el ] ::
+..def li ( -- ( View a ) ) "li" el ;
+
 '' Creates a reactive `<p>` View element.
-.p ( -- ( View a ) ) [ "p" el ] ::
+..def p ( -- ( View a ) ) "p" el ;
+
 '' Creates a reactive `<input>` View element.
-.input ( -- ( View a ) ) [ "input" el ] ::
+..def input ( -- ( View a ) ) "input" el ;
+
 '' Creates a reactive `<button>` View element.
-.button ( -- ( View a ) ) [ "button" el ] ::
+..def button ( -- ( View a ) ) "button" el ;
+
 '' Creates a reactive `<section>` View element.
-.section ( -- ( View a ) ) [ "section" el ] ::
+..def section ( -- ( View a ) ) "section" el ;
+
 '' Creates a reactive `<header>` View element.
-.header ( -- ( View a ) ) [ "header" el ] ::
+..def header ( -- ( View a ) ) "header" el ;
+
 '' Creates a reactive `<footer>` View element.
-.footer ( -- ( View a ) ) [ "footer" el ] ::
+..def footer ( -- ( View a ) ) "footer" el ;
+
 '' Creates a reactive `<main>` View element.
-.main_ ( -- ( View a ) ) [ "main" el ] ::
+..def main_ ( -- ( View a ) ) "main" el ;
+
 '' Creates a reactive `<nav>` View element.
-.nav ( -- ( View a ) ) [ "nav" el ] ::
+..def nav ( -- ( View a ) ) "nav" el ;
+
 '' Creates a reactive `<a>` View element.
-.a ( -- ( View a ) ) [ "a" el ] ::
+..def a ( -- ( View a ) ) "a" el ;
+
 '' Creates a reactive `<label>` View element.
-.label ( -- ( View a ) ) [ "label" el ] ::
+..def label ( -- ( View a ) ) "label" el ;
+
 '' Creates a reactive `<form>` View element.
-.form ( -- ( View a ) ) [ "form" el ] ::
+..def form ( -- ( View a ) ) "form" el ;
+
 '' Creates a reactive `<article>` View element.
-.article ( -- ( View a ) ) [ "article" el ] ::
+..def article ( -- ( View a ) ) "article" el ;
+
 '' Creates a reactive `<h1>` View element.
-.h1 ( -- ( View a ) ) [ "h1" el ] ::
+..def h1 ( -- ( View a ) ) "h1" el ;
+
 '' Creates a reactive `<h2>` View element.
-.h2 ( -- ( View a ) ) [ "h2" el ] ::
+..def h2 ( -- ( View a ) ) "h2" el ;
+
 '' Creates a reactive `<h3>` View element.
-.h3 ( -- ( View a ) ) [ "h3" el ] ::
+..def h3 ( -- ( View a ) ) "h3" el ;
+
 '' Creates a reactive `<h4>` View element.
-.h4 ( -- ( View a ) ) [ "h4" el ] ::
+..def h4 ( -- ( View a ) ) "h4" el ;
+
 '' Creates a reactive `<strong>` View element.
-.strong ( -- ( View a ) ) [ "strong" el ] ::
+..def strong ( -- ( View a ) ) "strong" el ;
+
 '' Creates a reactive `<em>` View element.
-.em ( -- ( View a ) ) [ "em" el ] ::
+..def em ( -- ( View a ) ) "em" el ;
+
 '' Creates a reactive `<code>` View element.
-.code ( -- ( View a ) ) [ "code" el ] ::
+..def code ( -- ( View a ) ) "code" el ;
+
 '' Creates a reactive `<pre>` View element.
-.pre ( -- ( View a ) ) [ "pre" el ] ::
+..def pre ( -- ( View a ) ) "pre" el ;
+
 '' Creates a reactive `<textarea>` View element.
-.textarea ( -- ( View a ) ) [ "textarea" el ] ::
+..def textarea ( -- ( View a ) ) "textarea" el ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Attributes, text, and reactive bindings on View
-
 '' Appends a static text child to the View.
-.text ( ( View a ) Str -- ( View a ) ) [ [ View>> ] dip htmlText View ] ::
+..def text ( ( View a ) Str -- ( View a ) ) [ View>> ] dip htmlText View ;
+
 '' Appends a reactive text child driven by a string Behavior.
-.liveText ( ( View a ) ( Behavior Str ) -- ( View a ) ) [ [ View>> ] dip htmlLiveText View ] ::
+..def liveText ( ( View a ) ( Behavior Str ) -- ( View a ) )
+  [ View>> ] dip htmlLiveText View
+;
+
 '' Binds a named HTML attribute on the View to a string Behavior.
-.liveAttr ( ( View a ) ( Behavior Str ) Str -- ( View a ) ) [ swap [ View>> ] dip2 htmlLiveAttr View ] ::
+..def liveAttr ( ( View a ) ( Behavior Str ) Str -- ( View a ) )
+  swap [ View>> ] dip2 htmlLiveAttr View
+;
+
 '' Binds a named boolean HTML attribute on the View to a boolean Behavior.
-.liveBoolAttr ( ( View a ) ( Behavior Bool ) Str -- ( View a ) ) [ swap [ View>> ] dip2 htmlLiveBoolAttr View ] ::
+..def liveBoolAttr ( ( View a ) ( Behavior Bool ) Str -- ( View a ) )
+  swap [ View>> ] dip2 htmlLiveBoolAttr View
+;
+
 '' Binds the View element's value property and attribute to a string Behavior.
-.liveValue ( ( View a ) ( Behavior Str ) -- ( View a ) ) [ [ View>> ] dip htmlLiveValue View ] ::
+..def liveValue ( ( View a ) ( Behavior Str ) -- ( View a ) )
+  [ View>> ] dip htmlLiveValue View
+;
+
 '' Imperatively sets the View element's value whenever the string Stream fires.
-.setValueOn ( ( View a ) ( Stream Str ) -- ( View a ) ) [ [ View>> ] dip htmlSetValueOn View ] ::
+..def setValueOn ( ( View a ) ( Stream Str ) -- ( View a ) )
+  [ View>> ] dip htmlSetValueOn View
+;
+
 '' Toggles a named CSS class on the View according to a boolean Behavior.
-.liveClass ( ( View a ) ( Behavior Bool ) Str -- ( View a ) ) [ swap [ View>> ] dip2 htmlLiveClass View ] ::
+..def liveClass ( ( View a ) ( Behavior Bool ) Str -- ( View a ) )
+  swap [ View>> ] dip2 htmlLiveClass View
+;
+
 '' Binds a named inline CSS style property on the View to a string Behavior.
-.liveStyle ( ( View a ) ( Behavior Str ) Str -- ( View a ) ) [ swap [ View>> ] dip2 htmlLiveStyle View ] ::
+..def liveStyle ( ( View a ) ( Behavior Str ) Str -- ( View a ) )
+  swap [ View>> ] dip2 htmlLiveStyle View
+;
+
 '' Focuses the View element whenever the Event Stream fires.
-.focusOn ( ( View a ) ( Stream Event ) -- ( View a ) ) [ [ View>> ] dip htmlFocusOn View ] ::
+..def focusOn ( ( View a ) ( Stream Event ) -- ( View a ) )
+  [ View>> ] dip htmlFocusOn View
+;
+
 '' Runs a callback with the mounted DOM node; its returned effect runs on unmount.
-.onMount ( ( View a ) ( Node -- ( Effect Unit ) ) -- ( View a ) ) [ [ View>> ] dip htmlOnMount View ] ::
+..def onMount ( ( View a ) ( Node -- ( Effect Unit ) ) -- ( View a ) )
+  [ View>> ] dip htmlOnMount View
+;
+
 '' Runs a cleanup effect when the View unmounts.
-.onUnmount ( ( View a ) ( Effect Unit ) -- ( View a ) ) [ [ View>> ] dip htmlOnUnmount View ] ::
+..def onUnmount ( ( View a ) ( Effect Unit ) -- ( View a ) )
+  [ View>> ] dip htmlOnUnmount View
+;
 
 ' --------------------------------------------------------------------------------------------------
 ' Pure FRP streams, events, lists, and feedback loops
-
 '' Merges an external message Stream into the View's output stream.
-.emit ( ( View a ) ( Stream a ) -- ( View a ) ) [
+..def emit ( ( View a ) ( Stream a ) -- ( View a ) )
   [ View>> dup out>> ] dip concat swap withOut View
-] ::
+;
 
 '' Listens for a DOM event on this element and emits mapped messages into its Stream.
-.onEvent ( ( View a ) Str ( Event -- a ) -- ( View a ) ) [
+..def onEvent ( ( View a ) Str ( Event -- a ) -- ( View a ) )
   [ over View>> events swap event ] dip map emit
-] ::
+;
 
 '' Listens for a DOM event and emits only Just messages into the View's Stream.
-.onEventMaybe ( ( View a ) Str ( Event -- ( Maybe a ) ) -- ( View a ) ) [
+..def onEventMaybe ( ( View a ) Str ( Event -- ( Maybe a ) ) -- ( View a ) )
   [ over View>> events swap event ] dip map
   [ isJust ] filter [ fromJust ] map
   emit
-] ::
+;
 
 '' Samples a Behavior when a DOM event fires, emitting the combined message into the View's Stream.
-.onSample ( ( View a ) ( Behavior b ) Str ( Event b -- a ) -- ( View a ) ) [
+..def onSample ( ( View a ) ( Behavior b ) Str ( Event b -- a ) -- ( View a ) )
   [ pick View>> events swap event ] dip
   snapshotWith emit
-] ::
+;
 
 '' Samples a Behavior when a DOM event fires, emitting only Just messages into the View's Stream.
-.onSampleMaybe ( ( View a ) ( Behavior b ) Str ( Event b -- ( Maybe a ) ) -- ( View a ) ) [
+..def onSampleMaybe ( ( View a ) ( Behavior b ) Str ( Event b -- ( Maybe a ) ) -- ( View a ) )
   [ pick View>> events swap event ] dip
   snapshotWith [ isJust ] filter [ fromJust ] map emit
-] ::
+;
 
 ' --------------------------------------------------------------------------------------------------
 ' Typed DOM event helpers
-
 '' Listens for click events on the View and emits mapped messages.
-.onClick ( ( View a ) ( Event -- a ) -- ( View a ) ) [ "click" swap onEvent ] ::
+..def onClick ( ( View a ) ( Event -- a ) -- ( View a ) ) "click" swap onEvent ;
+
 '' Listens for input events on the View and emits mapped messages.
-.onInput ( ( View a ) ( Event -- a ) -- ( View a ) ) [ "input" swap onEvent ] ::
+..def onInput ( ( View a ) ( Event -- a ) -- ( View a ) ) "input" swap onEvent ;
+
 '' Listens for change events on the View and emits mapped messages.
-.onChange ( ( View a ) ( Event -- a ) -- ( View a ) ) [ "change" swap onEvent ] ::
+..def onChange ( ( View a ) ( Event -- a ) -- ( View a ) ) "change" swap onEvent ;
+
 '' Listens for submit events on the View and emits mapped messages.
-.onSubmit ( ( View a ) ( Event -- a ) -- ( View a ) ) [ "submit" swap onEvent ] ::
+..def onSubmit ( ( View a ) ( Event -- a ) -- ( View a ) ) "submit" swap onEvent ;
+
 '' Listens for focus events on the View and emits mapped messages.
-.onFocus ( ( View a ) ( Event -- a ) -- ( View a ) ) [ "focus" swap onEvent ] ::
+..def onFocus ( ( View a ) ( Event -- a ) -- ( View a ) ) "focus" swap onEvent ;
+
 '' Listens for blur events on the View and emits mapped messages.
-.onBlur ( ( View a ) ( Event -- a ) -- ( View a ) ) [ "blur" swap onEvent ] ::
+..def onBlur ( ( View a ) ( Event -- a ) -- ( View a ) ) "blur" swap onEvent ;
+
 '' Listens for keydown events on the View and emits mapped messages.
-.onKeyDown ( ( View a ) ( Event -- a ) -- ( View a ) ) [ "keydown" swap onEvent ] ::
+..def onKeyDown ( ( View a ) ( Event -- a ) -- ( View a ) ) "keydown" swap onEvent ;
+
 '' Listens for keydown events on the View and emits only Just messages.
-.onKeyDownMaybe ( ( View a ) ( Event -- ( Maybe a ) ) -- ( View a ) ) [ "keydown" swap onEventMaybe ] ::
+..def onKeyDownMaybe ( ( View a ) ( Event -- ( Maybe a ) ) -- ( View a ) )
+  "keydown" swap onEventMaybe
+;
+
 '' Listens for mousedown events on the View and emits mapped messages.
-.onMouseDown ( ( View a ) ( Event -- a ) -- ( View a ) ) [ "mousedown" swap onEvent ] ::
+..def onMouseDown ( ( View a ) ( Event -- a ) -- ( View a ) ) "mousedown" swap onEvent ;
 
 '' Samples the Behavior sitting directly under the View on click/mousedown/keydown.
-.onClickSample ( ( Behavior b ) ( View a ) ( Event b -- a ) -- ( Behavior b ) ( View a ) ) [
+..def onClickSample ( ( Behavior b ) ( View a ) ( Event b -- a ) -- ( Behavior b ) ( View a ) )
   [ over "click" ] dip onSample
-] ::
+;
 
 '' Samples the Behavior sitting directly under the View on mousedown and emits mapped messages.
-.onMouseDownSample ( ( Behavior b ) ( View a ) ( Event b -- a ) -- ( Behavior b ) ( View a ) ) [
+..def onMouseDownSample ( ( Behavior b ) ( View a ) ( Event b -- a ) -- ( Behavior b ) ( View a ) )
   [ over "mousedown" ] dip onSample
-] ::
+;
 
 '' Samples the Behavior sitting directly under the View on keydown and emits only Just messages.
-.onKeyDownSampleMaybe ( ( Behavior b ) ( View a ) ( Event b -- ( Maybe a ) ) -- ( Behavior b ) ( View a ) ) [
+..def onKeyDownSampleMaybe ( ( Behavior b ) ( View a ) ( Event b -- ( Maybe a ) ) -- ( Behavior b ) ( View a ) )
   [ over "keydown" ] dip onSampleMaybe
-] ::
+;
 
 ' --------------------------------------------------------------------------------------------------
 ' Behavior-under-View binding combinators
-
 '' Projects text from the Behavior underneath the View and binds it as live text.
-.bindText ( ( Behavior s ) ( View a ) ( s -- Str ) -- ( Behavior s ) ( View a ) ) [
+..def bindText ( ( Behavior s ) ( View a ) ( s -- Str ) -- ( Behavior s ) ( View a ) )
   [ over ] dip map liveText
-] ::
+;
 
 '' Projects a string from the Behavior underneath the View and binds it to a named attribute.
-.bindAttr ( ( Behavior s ) ( View a ) ( s -- Str ) Str -- ( Behavior s ) ( View a ) ) [
+..def bindAttr ( ( Behavior s ) ( View a ) ( s -- Str ) Str -- ( Behavior s ) ( View a ) )
   [ [ over ] dip map ] dip liveAttr
-] ::
+;
 
 '' Projects a boolean from the Behavior underneath the View and binds it to a named boolean attribute.
-.bindBoolAttr ( ( Behavior s ) ( View a ) ( s -- Bool ) Str -- ( Behavior s ) ( View a ) ) [
+..def bindBoolAttr ( ( Behavior s ) ( View a ) ( s -- Bool ) Str -- ( Behavior s ) ( View a ) )
   [ [ over ] dip map ] dip liveBoolAttr
-] ::
+;
 
 '' Projects a boolean from the Behavior underneath the View and toggles a named CSS class.
-.bindClass ( ( Behavior s ) ( View a ) ( s -- Bool ) Str -- ( Behavior s ) ( View a ) ) [
+..def bindClass ( ( Behavior s ) ( View a ) ( s -- Bool ) Str -- ( Behavior s ) ( View a ) )
   [ [ over ] dip map ] dip liveClass
-] ::
+;
 
 '' Projects a string from the Behavior underneath the View and binds it to an inline CSS property.
-.bindStyle ( ( Behavior s ) ( View a ) ( s -- Str ) Str -- ( Behavior s ) ( View a ) ) [
+..def bindStyle ( ( Behavior s ) ( View a ) ( s -- Str ) Str -- ( Behavior s ) ( View a ) )
   [ [ over ] dip map ] dip liveStyle
-] ::
+;
 
 '' Projects a string from the Behavior underneath the View and binds it to the element's value.
-.bindValue ( ( Behavior s ) ( View a ) ( s -- Str ) -- ( Behavior s ) ( View a ) ) [
+..def bindValue ( ( Behavior s ) ( View a ) ( s -- Str ) -- ( Behavior s ) ( View a ) )
   [ over ] dip map liveValue
-] ::
+;
 
 '' Projects a boolean from the Behavior underneath the View and scrolls into view when true.
-.bindScroll ( ( Behavior s ) ( View a ) ( s -- Bool ) -- ( Behavior s ) ( View a ) ) [
+..def bindScroll ( ( Behavior s ) ( View a ) ( s -- Bool ) -- ( Behavior s ) ( View a ) )
   [ over ] dip map scrollWhen
-] ::
+;
 
 '' Builds a child View from the Behavior underneath and appends it to the parent View.
-.bindChild ( ( Behavior s ) ( View a ) ( ( Behavior s ) -- ( View a ) ) -- ( Behavior s ) ( View a ) ) [
+..def bindChild ( ( Behavior s ) ( View a ) ( ( Behavior s ) -- ( View a ) ) -- ( Behavior s ) ( View a ) )
   [ over ] dip call child
-] ::
+;
 
 '' Projects an array from the Behavior underneath and renders a keyed reactive list of child Views.
-.bindEach ( Ord k =>
+..def bindEach ( Ord k =>
     ( Behavior s ) ( View a )
     ( s -- ( Array b ) )
     ( b -- k )
     ( ( Behavior b ) -- ( View a ) )
-    -- ( Behavior s ) ( View a ) ) [
+    -- ( Behavior s ) ( View a ) )
   [ [ [ over ] dip map ] dip ] dip each
-] ::
+;
 
 '' Renders a keyed reactive list of child Views, merging all row streams into the parent View.
-.each ( Ord k => ( View a ) ( Behavior ( Array b ) ) ( b -- k ) ( ( Behavior b ) -- ( View a ) ) -- ( View a ) ) [
+..def each ( Ord k => ( View a ) ( Behavior ( Array b ) ) ( b -- k ) ( ( Behavior b ) -- ( View a ) ) -- ( View a ) )
   [ call toComponent ] cons keyedListMerged child
-] ::
+;
 
-.scrollIfTrue ( Bool Node -- ( Effect Unit ) ) [
+.def scrollIfTrue ( Bool Node -- ( Effect Unit ) )
   swap
   [ [ scrollIntoView unit ] cons Effect ]
   [ drop [ unit ] Effect ]
   if
-] ::
+;
 
-.scrollAct ( Node ( Behavior Bool ) -- ( Effect Unit ) ) [
+.def scrollAct ( Node ( Behavior Bool ) -- ( Effect Unit ) )
   swap [ scrollIfTrue ] cons observe perform
-] ::
+;
 
 '' Scrolls this element into view whenever the Behavior becomes true.
-.scrollWhen ( ( View a ) ( Behavior Bool ) -- ( View a ) ) [
-  [ scrollAct ] cons onMount
-] ::
+..def scrollWhen ( ( View a ) ( Behavior Bool ) -- ( View a ) ) [ scrollAct ] cons onMount ;
 
-.clearNodeRef ( ( Ref ( Maybe Node ) ) -- Unit ) [
-  Nothing write unit
-] ::
+.def clearNodeRef ( ( Ref ( Maybe Node ) ) -- Unit ) Nothing write unit ;
 
-.captureAct ( Node ( Ref ( Maybe Node ) ) -- ( Effect Unit ) ) [
+.def captureAct ( Node ( Ref ( Maybe Node ) ) -- ( Effect Unit ) )
   dup [ swap Just write ] dip
   [ clearNodeRef ] cons Effect
-] ::
+;
 
 '' Stores this element's mounted DOM Node in the Ref and clears it on unmount.
-.captureNode ( ( View a ) ( Ref ( Maybe Node ) ) -- ( View a ) ) [
+..def captureNode ( ( View a ) ( Ref ( Maybe Node ) ) -- ( View a ) )
   [ captureAct ] cons onMount
-] ::
+;
 
-.patchOnChange ( s Num VNode -- ( Effect Unit ) ) [
+.def patchOnChange ( s Num VNode -- ( Effect Unit ) )
   [ drop2 ] dip [ patch unit ] cons Effect
-] ::
+;
 
-.watchRoot ( Node ( Behavior s ) VNode -- ( Effect Unit ) ) [
+.def watchRoot ( Node ( Behavior s ) VNode -- ( Effect Unit ) )
   [ drop ] dip2
   [ patchOnChange ] cons
   swap changes listenAt
-] ::
+;
 
-.attachWatch ( ( View a ) ( Behavior s ) -- VNode ) [
+.def attachWatch ( ( View a ) ( Behavior s ) -- VNode )
   over viewTree [ watchRoot ] cons cons onMount viewTree
-] ::
+;
 
-.flipStep ( a s ( s a -- s ) -- s ) [
-  [ swap ] dip call
-] ::
+.def flipStep ( a s ( s a -- s ) -- s ) [ swap ] dip call ;
 
 '' Ties a pure FRP feedback loop: state Behavior flows down into view,
 '' message Stream flows up into accum with the reducer ( state msg -- state ).
 '' On browser mount, subscribes to state changes so async streams (like fromTask)
 '' start lazily, repaint the DOM on every change, and clean up on unmount.
-.loopView ( s ( s a -- s ) ( ( Behavior s ) -- ( View a ) ) -- ( Component ( Behavior s ) ) ) [
+..def loopView ( s ( s a -- s ) ( ( Behavior s ) -- ( View a ) ) -- ( Component ( Behavior s ) ) )
   [ [ flipStep ] cons ] dip
   openBehavior dup [ swap call ] dip
   [ dup viewStream swap ] dip
   [ unrot accum runNow ] dip2
   swap [ over sealBehavior ] dip
   over attachWatch Component
-] ::
+;
 
 ' --------------------------------------------------------------------------------------------------
 ' Checks
+.def countLabel ( ( Behavior Num ) -- ( View a ) ) [ show ] map span swap liveText ;
 
-.countLabel ( ( Behavior Num ) -- ( View a ) ) [
-  [ show ] map span swap liveText
-] ::
-
-.counterView ( ( Behavior Num ) -- ( View Num ) ) [
+.def counterView ( ( Behavior Num ) -- ( View Num ) )
   div
   [ countLabel ] bindChild
   button "+" text [ drop 1 ] onClick child
   nip
-] ::
+;
 
-"loopView renders initial state" < "<div><span>0</span><button>+</button></div>" > [
+.test "loopView renders initial state" < "<div><span>0</span><button>+</button></div>" >
   0 [ add ] [ counterView ] loopView render
-] ?
+;
 
-"functor map preserves markup" < "<button>go</button>" > [
+.test "functor map preserves markup" < "<button>go</button>" >
   button "go" text [ drop 1 ] onClick
   [ inc ] map
   render
-] ?
+;

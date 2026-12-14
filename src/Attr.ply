@@ -1,208 +1,265 @@
 '' Typed HTML, ARIA, and data attribute combinators.
 '' Polymorphic over HasAttr: works identically on Html, View, and Component.
 
-(
-  idAttr, classAttr, name, valueAttr, placeholder, forAttr, titleAttr,
-  href, src, alt, rel, target, targetBlank,
-  action, method, methodPost, methodGet,
-  typeAttr, typeText, typeSearch, typePassword, typeEmail, typeNumber,
-  typeHidden, typeCheckbox, typeRadio, typeButton, typeSubmit, typeReset,
-  maxLength, minLength, rowsAttr, colsAttr, minAttr, maxAttr, stepAttr,
-  inputMode, patternAttr, langAttr, dirAttr, tabIndex,
-  autocomplete, autocompleteOff, autocapitalize, autocapitalizeOff,
-  spellcheck, spellcheckFalse, autofocus,
-  disabledAttr, hiddenAttr, checkedAttr, requiredAttr, readonlyAttr, selectedAttr,
-  role, roleCombobox, roleListbox, roleOption, roleDialog, roleAlert, roleStatus,
-  ariaLabel, ariaLabelledBy, ariaDescribedBy, ariaControls, ariaExpanded,
-  ariaSelected, ariaActiveDescendant, ariaAutocomplete, ariaCurrent, ariaCurrentPage,
-  ariaHidden, ariaHiddenTrue, ariaLive,
-  dataAttr, dataFlag
-) @
-
-"@plylang/prelude" ( show, concat ) ~
-"Core/Component" ( HasAttr, attr, render ) ~
-"Html" ( input, button, a, text ) ~
+.use "@plylang/prelude" show concat ;
+.use "Core/Component" HasAttr attr render ;
+.use "Html" input button a text ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Core & identity attributes
-
 '' Sets the HTML id attribute.
-.idAttr ( a. HasAttr a => a Str -- a ) [ "id" swap attr ] ::
+..def idAttr ( a. HasAttr a => a Str -- a ) "id" swap attr ;
+
 '' Sets the HTML class attribute.
-.classAttr ( a. HasAttr a => a Str -- a ) [ "class" swap attr ] ::
+..def classAttr ( a. HasAttr a => a Str -- a ) "class" swap attr ;
+
 '' Sets the HTML name attribute.
-.name ( a. HasAttr a => a Str -- a ) [ "name" swap attr ] ::
+..def name ( a. HasAttr a => a Str -- a ) "name" swap attr ;
+
 '' Sets the HTML value attribute.
-.valueAttr ( a. HasAttr a => a Str -- a ) [ "value" swap attr ] ::
+..def valueAttr ( a. HasAttr a => a Str -- a ) "value" swap attr ;
+
 '' Sets the HTML placeholder attribute.
-.placeholder ( a. HasAttr a => a Str -- a ) [ "placeholder" swap attr ] ::
+..def placeholder ( a. HasAttr a => a Str -- a ) "placeholder" swap attr ;
+
 '' Sets the HTML for attribute.
-.forAttr ( a. HasAttr a => a Str -- a ) [ "for" swap attr ] ::
+..def forAttr ( a. HasAttr a => a Str -- a ) "for" swap attr ;
+
 '' Sets the HTML title attribute.
-.titleAttr ( a. HasAttr a => a Str -- a ) [ "title" swap attr ] ::
+..def titleAttr ( a. HasAttr a => a Str -- a ) "title" swap attr ;
+
 '' Sets the HTML lang attribute.
-.langAttr ( a. HasAttr a => a Str -- a ) [ "lang" swap attr ] ::
+..def langAttr ( a. HasAttr a => a Str -- a ) "lang" swap attr ;
+
 '' Sets the HTML dir attribute.
-.dirAttr ( a. HasAttr a => a Str -- a ) [ "dir" swap attr ] ::
+..def dirAttr ( a. HasAttr a => a Str -- a ) "dir" swap attr ;
+
 '' Sets the HTML tabindex attribute.
-.tabIndex ( a. HasAttr a => a Num -- a ) [ show "tabindex" swap attr ] ::
+..def tabIndex ( a. HasAttr a => a Num -- a ) show "tabindex" swap attr ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Links & media
-
 '' Sets the HTML href attribute.
-.href ( a. HasAttr a => a Str -- a ) [ "href" swap attr ] ::
+..def href ( a. HasAttr a => a Str -- a ) "href" swap attr ;
+
 '' Sets the HTML src attribute.
-.src ( a. HasAttr a => a Str -- a ) [ "src" swap attr ] ::
+..def src ( a. HasAttr a => a Str -- a ) "src" swap attr ;
+
 '' Sets the HTML alt attribute.
-.alt ( a. HasAttr a => a Str -- a ) [ "alt" swap attr ] ::
+..def alt ( a. HasAttr a => a Str -- a ) "alt" swap attr ;
+
 '' Sets the HTML rel attribute.
-.rel ( a. HasAttr a => a Str -- a ) [ "rel" swap attr ] ::
+..def rel ( a. HasAttr a => a Str -- a ) "rel" swap attr ;
+
 '' Sets the HTML target attribute.
-.target ( a. HasAttr a => a Str -- a ) [ "target" swap attr ] ::
+..def target ( a. HasAttr a => a Str -- a ) "target" swap attr ;
+
 '' Sets target="_blank" and rel="noopener noreferrer".
-.targetBlank ( a. HasAttr a => a -- a ) [ "_blank" target "noopener noreferrer" rel ] ::
+..def targetBlank ( a. HasAttr a => a -- a ) "_blank" target "noopener noreferrer" rel ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Forms & inputs
-
 '' Sets the HTML action attribute.
-.action ( a. HasAttr a => a Str -- a ) [ "action" swap attr ] ::
+..def action ( a. HasAttr a => a Str -- a ) "action" swap attr ;
+
 '' Sets the HTML method attribute.
-.method ( a. HasAttr a => a Str -- a ) [ "method" swap attr ] ::
+..def method ( a. HasAttr a => a Str -- a ) "method" swap attr ;
+
 '' Sets method="post".
-.methodPost ( a. HasAttr a => a -- a ) [ "post" method ] ::
+..def methodPost ( a. HasAttr a => a -- a ) "post" method ;
+
 '' Sets method="get".
-.methodGet ( a. HasAttr a => a -- a ) [ "get" method ] ::
+..def methodGet ( a. HasAttr a => a -- a ) "get" method ;
 
 '' Sets the HTML type attribute.
-.typeAttr ( a. HasAttr a => a Str -- a ) [ "type" swap attr ] ::
+..def typeAttr ( a. HasAttr a => a Str -- a ) "type" swap attr ;
+
 '' Sets type="text".
-.typeText ( a. HasAttr a => a -- a ) [ "text" typeAttr ] ::
+..def typeText ( a. HasAttr a => a -- a ) "text" typeAttr ;
+
 '' Sets type="search".
-.typeSearch ( a. HasAttr a => a -- a ) [ "search" typeAttr ] ::
+..def typeSearch ( a. HasAttr a => a -- a ) "search" typeAttr ;
+
 '' Sets type="password".
-.typePassword ( a. HasAttr a => a -- a ) [ "password" typeAttr ] ::
+..def typePassword ( a. HasAttr a => a -- a ) "password" typeAttr ;
+
 '' Sets type="email".
-.typeEmail ( a. HasAttr a => a -- a ) [ "email" typeAttr ] ::
+..def typeEmail ( a. HasAttr a => a -- a ) "email" typeAttr ;
+
 '' Sets type="number".
-.typeNumber ( a. HasAttr a => a -- a ) [ "number" typeAttr ] ::
+..def typeNumber ( a. HasAttr a => a -- a ) "number" typeAttr ;
+
 '' Sets type="hidden".
-.typeHidden ( a. HasAttr a => a -- a ) [ "hidden" typeAttr ] ::
+..def typeHidden ( a. HasAttr a => a -- a ) "hidden" typeAttr ;
+
 '' Sets type="checkbox".
-.typeCheckbox ( a. HasAttr a => a -- a ) [ "checkbox" typeAttr ] ::
+..def typeCheckbox ( a. HasAttr a => a -- a ) "checkbox" typeAttr ;
+
 '' Sets type="radio".
-.typeRadio ( a. HasAttr a => a -- a ) [ "radio" typeAttr ] ::
+..def typeRadio ( a. HasAttr a => a -- a ) "radio" typeAttr ;
+
 '' Sets type="button".
-.typeButton ( a. HasAttr a => a -- a ) [ "button" typeAttr ] ::
+..def typeButton ( a. HasAttr a => a -- a ) "button" typeAttr ;
+
 '' Sets type="submit".
-.typeSubmit ( a. HasAttr a => a -- a ) [ "submit" typeAttr ] ::
+..def typeSubmit ( a. HasAttr a => a -- a ) "submit" typeAttr ;
+
 '' Sets type="reset".
-.typeReset ( a. HasAttr a => a -- a ) [ "reset" typeAttr ] ::
+..def typeReset ( a. HasAttr a => a -- a ) "reset" typeAttr ;
 
 '' Sets the HTML maxlength attribute.
-.maxLength ( a. HasAttr a => a Num -- a ) [ show "maxlength" swap attr ] ::
+..def maxLength ( a. HasAttr a => a Num -- a ) show "maxlength" swap attr ;
+
 '' Sets the HTML minlength attribute.
-.minLength ( a. HasAttr a => a Num -- a ) [ show "minlength" swap attr ] ::
+..def minLength ( a. HasAttr a => a Num -- a ) show "minlength" swap attr ;
+
 '' Sets the HTML rows attribute.
-.rowsAttr ( a. HasAttr a => a Num -- a ) [ show "rows" swap attr ] ::
+..def rowsAttr ( a. HasAttr a => a Num -- a ) show "rows" swap attr ;
+
 '' Sets the HTML cols attribute.
-.colsAttr ( a. HasAttr a => a Num -- a ) [ show "cols" swap attr ] ::
+..def colsAttr ( a. HasAttr a => a Num -- a ) show "cols" swap attr ;
+
 '' Sets the HTML min attribute.
-.minAttr ( a. HasAttr a => a Num -- a ) [ show "min" swap attr ] ::
+..def minAttr ( a. HasAttr a => a Num -- a ) show "min" swap attr ;
+
 '' Sets the HTML max attribute.
-.maxAttr ( a. HasAttr a => a Num -- a ) [ show "max" swap attr ] ::
+..def maxAttr ( a. HasAttr a => a Num -- a ) show "max" swap attr ;
+
 '' Sets the HTML step attribute.
-.stepAttr ( a. HasAttr a => a Str -- a ) [ "step" swap attr ] ::
+..def stepAttr ( a. HasAttr a => a Str -- a ) "step" swap attr ;
+
 '' Sets the HTML inputmode attribute.
-.inputMode ( a. HasAttr a => a Str -- a ) [ "inputmode" swap attr ] ::
+..def inputMode ( a. HasAttr a => a Str -- a ) "inputmode" swap attr ;
+
 '' Sets the HTML pattern attribute.
-.patternAttr ( a. HasAttr a => a Str -- a ) [ "pattern" swap attr ] ::
+..def patternAttr ( a. HasAttr a => a Str -- a ) "pattern" swap attr ;
 
 '' Sets the HTML autocomplete attribute.
-.autocomplete ( a. HasAttr a => a Str -- a ) [ "autocomplete" swap attr ] ::
+..def autocomplete ( a. HasAttr a => a Str -- a ) "autocomplete" swap attr ;
+
 '' Sets autocomplete="off".
-.autocompleteOff ( a. HasAttr a => a -- a ) [ "off" autocomplete ] ::
+..def autocompleteOff ( a. HasAttr a => a -- a ) "off" autocomplete ;
+
 '' Sets the HTML autocapitalize attribute.
-.autocapitalize ( a. HasAttr a => a Str -- a ) [ "autocapitalize" swap attr ] ::
+..def autocapitalize ( a. HasAttr a => a Str -- a ) "autocapitalize" swap attr ;
+
 '' Sets autocapitalize="off".
-.autocapitalizeOff ( a. HasAttr a => a -- a ) [ "off" autocapitalize ] ::
+..def autocapitalizeOff ( a. HasAttr a => a -- a ) "off" autocapitalize ;
+
 '' Sets the HTML spellcheck attribute to "true" or "false".
-.spellcheck ( a. HasAttr a => a Bool -- a ) [ [ "true" ] [ "false" ] if "spellcheck" swap attr ] ::
+..def spellcheck ( a. HasAttr a => a Bool -- a )
+  [ "true" ] [ "false" ] if "spellcheck" swap attr
+;
+
 '' Sets spellcheck="false".
-.spellcheckFalse ( a. HasAttr a => a -- a ) [ false spellcheck ] ::
+..def spellcheckFalse ( a. HasAttr a => a -- a ) false spellcheck ;
 
 '' Sets the HTML autofocus boolean attribute.
-.autofocus ( a. HasAttr a => a -- a ) [ "autofocus" "" attr ] ::
+..def autofocus ( a. HasAttr a => a -- a ) "autofocus" "" attr ;
+
 '' Sets the HTML disabled boolean attribute.
-.disabledAttr ( a. HasAttr a => a -- a ) [ "disabled" "" attr ] ::
+..def disabledAttr ( a. HasAttr a => a -- a ) "disabled" "" attr ;
+
 '' Sets the HTML hidden boolean attribute.
-.hiddenAttr ( a. HasAttr a => a -- a ) [ "hidden" "" attr ] ::
+..def hiddenAttr ( a. HasAttr a => a -- a ) "hidden" "" attr ;
+
 '' Sets the HTML checked boolean attribute.
-.checkedAttr ( a. HasAttr a => a -- a ) [ "checked" "" attr ] ::
+..def checkedAttr ( a. HasAttr a => a -- a ) "checked" "" attr ;
+
 '' Sets the HTML required boolean attribute.
-.requiredAttr ( a. HasAttr a => a -- a ) [ "required" "" attr ] ::
+..def requiredAttr ( a. HasAttr a => a -- a ) "required" "" attr ;
+
 '' Sets the HTML readonly boolean attribute.
-.readonlyAttr ( a. HasAttr a => a -- a ) [ "readonly" "" attr ] ::
+..def readonlyAttr ( a. HasAttr a => a -- a ) "readonly" "" attr ;
+
 '' Sets the HTML selected boolean attribute.
-.selectedAttr ( a. HasAttr a => a -- a ) [ "selected" "" attr ] ::
+..def selectedAttr ( a. HasAttr a => a -- a ) "selected" "" attr ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Roles, ARIA & data attributes
-
 '' Sets the ARIA role attribute.
-.role ( a. HasAttr a => a Str -- a ) [ "role" swap attr ] ::
+..def role ( a. HasAttr a => a Str -- a ) "role" swap attr ;
+
 '' Sets role="combobox".
-.roleCombobox ( a. HasAttr a => a -- a ) [ "combobox" role ] ::
+..def roleCombobox ( a. HasAttr a => a -- a ) "combobox" role ;
+
 '' Sets role="listbox".
-.roleListbox ( a. HasAttr a => a -- a ) [ "listbox" role ] ::
+..def roleListbox ( a. HasAttr a => a -- a ) "listbox" role ;
+
 '' Sets role="option".
-.roleOption ( a. HasAttr a => a -- a ) [ "option" role ] ::
+..def roleOption ( a. HasAttr a => a -- a ) "option" role ;
+
 '' Sets role="dialog".
-.roleDialog ( a. HasAttr a => a -- a ) [ "dialog" role ] ::
+..def roleDialog ( a. HasAttr a => a -- a ) "dialog" role ;
+
 '' Sets role="alert".
-.roleAlert ( a. HasAttr a => a -- a ) [ "alert" role ] ::
+..def roleAlert ( a. HasAttr a => a -- a ) "alert" role ;
+
 '' Sets role="status".
-.roleStatus ( a. HasAttr a => a -- a ) [ "status" role ] ::
+..def roleStatus ( a. HasAttr a => a -- a ) "status" role ;
 
 '' Sets the aria-label attribute.
-.ariaLabel ( a. HasAttr a => a Str -- a ) [ "aria-label" swap attr ] ::
+..def ariaLabel ( a. HasAttr a => a Str -- a ) "aria-label" swap attr ;
+
 '' Sets the aria-labelledby attribute.
-.ariaLabelledBy ( a. HasAttr a => a Str -- a ) [ "aria-labelledby" swap attr ] ::
+..def ariaLabelledBy ( a. HasAttr a => a Str -- a ) "aria-labelledby" swap attr ;
+
 '' Sets the aria-describedby attribute.
-.ariaDescribedBy ( a. HasAttr a => a Str -- a ) [ "aria-describedby" swap attr ] ::
+..def ariaDescribedBy ( a. HasAttr a => a Str -- a ) "aria-describedby" swap attr ;
+
 '' Sets the aria-controls attribute.
-.ariaControls ( a. HasAttr a => a Str -- a ) [ "aria-controls" swap attr ] ::
+..def ariaControls ( a. HasAttr a => a Str -- a ) "aria-controls" swap attr ;
+
 '' Sets the aria-expanded attribute to "true" or "false".
-.ariaExpanded ( a. HasAttr a => a Bool -- a ) [ [ "true" ] [ "false" ] if "aria-expanded" swap attr ] ::
+..def ariaExpanded ( a. HasAttr a => a Bool -- a )
+  [ "true" ] [ "false" ] if "aria-expanded" swap attr
+;
+
 '' Sets the aria-selected attribute to "true" or "false".
-.ariaSelected ( a. HasAttr a => a Bool -- a ) [ [ "true" ] [ "false" ] if "aria-selected" swap attr ] ::
+..def ariaSelected ( a. HasAttr a => a Bool -- a )
+  [ "true" ] [ "false" ] if "aria-selected" swap attr
+;
+
 '' Sets the aria-activedescendant attribute.
-.ariaActiveDescendant ( a. HasAttr a => a Str -- a ) [ "aria-activedescendant" swap attr ] ::
+..def ariaActiveDescendant ( a. HasAttr a => a Str -- a )
+  "aria-activedescendant" swap attr
+;
+
 '' Sets the aria-autocomplete attribute.
-.ariaAutocomplete ( a. HasAttr a => a Str -- a ) [ "aria-autocomplete" swap attr ] ::
+..def ariaAutocomplete ( a. HasAttr a => a Str -- a ) "aria-autocomplete" swap attr ;
+
 '' Sets the aria-current attribute.
-.ariaCurrent ( a. HasAttr a => a Str -- a ) [ "aria-current" swap attr ] ::
+..def ariaCurrent ( a. HasAttr a => a Str -- a ) "aria-current" swap attr ;
+
 '' Sets aria-current="page".
-.ariaCurrentPage ( a. HasAttr a => a -- a ) [ "page" ariaCurrent ] ::
-"typedLinkAndButton" < "<a href=\"/home\" aria-current=\"page\">Home</a>" > [
+..def ariaCurrentPage ( a. HasAttr a => a -- a ) "page" ariaCurrent ;
+
+.example "typedLinkAndButton" < "<a href=\"/home\" aria-current=\"page\">Home</a>" >
   a "/home" href ariaCurrentPage "Home" text render
-] ??
+;
+
 '' Sets the aria-hidden attribute to "true" or "false".
-.ariaHidden ( a. HasAttr a => a Bool -- a ) [ [ "true" ] [ "false" ] if "aria-hidden" swap attr ] ::
+..def ariaHidden ( a. HasAttr a => a Bool -- a )
+  [ "true" ] [ "false" ] if "aria-hidden" swap attr
+;
+
 '' Sets aria-hidden="true".
-.ariaHiddenTrue ( a. HasAttr a => a -- a ) [ true ariaHidden ] ::
+..def ariaHiddenTrue ( a. HasAttr a => a -- a ) true ariaHidden ;
+
 '' Sets the aria-live attribute.
-.ariaLive ( a. HasAttr a => a Str -- a ) [ "aria-live" swap attr ] ::
+..def ariaLive ( a. HasAttr a => a Str -- a ) "aria-live" swap attr ;
 
 '' Sets a data-* attribute with the given suffix and value.
-.dataAttr ( a. HasAttr a => a Str Str -- a ) [ [ "data-" swap concat ] dip attr ] ::
-"typedInputAttrs" < "<input type=\"text\" name=\"title\" maxlength=\"80\" autocomplete=\"off\" spellcheck=\"false\" data-field=\"main\">" > [
+..def dataAttr ( a. HasAttr a => a Str Str -- a ) [ "data-" swap concat ] dip attr ;
+
+.example "typedInputAttrs" < "<input type=\"text\" name=\"title\" maxlength=\"80\" autocomplete=\"off\" spellcheck=\"false\" data-field=\"main\">" >
   input typeText "title" name 80 maxLength autocompleteOff spellcheckFalse "field" "main" dataAttr
   render
-] ??
+;
+
 '' Sets a boolean data-* attribute with an empty string value.
-.dataFlag ( a. HasAttr a => a Str -- a ) [ "data-" swap concat "" attr ] ::
-"typedButtonFlag" < "<button type=\"submit\" data-save=\"\"></button>" > [
+..def dataFlag ( a. HasAttr a => a Str -- a ) "data-" swap concat "" attr ;
+
+.example "typedButtonFlag" < "<button type=\"submit\" data-save=\"\"></button>" >
   button typeSubmit "save" dataFlag render
-] ??
+;

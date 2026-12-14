@@ -1,194 +1,174 @@
 '' Dynamic DOM regions: keyed lists, reactive switches, and conditional mounting.
 
-( keyedList, OutputMux, MergeOutputs, mergeOutputs, mergeStream, keyedListMerged,
-  switchComponent, matchComponent, whenBuilt, whenHtml ) @
+.use "@plylang/prelude" Ord truth falsity id map fold append ;
+.use "@plylang/maybe" Maybe Just Nothing ;
+.use "@plylang/map" Map emptyMap insert pop values ;
+.use "@plylang/arrays/Array/ST" STArray new .newST push unsafeFreeze ;
+.use "@plylang/refs" Ref new read write modify_ ;
+.use "@plylang/effect" Effect perform catch ;
+.use "@plylang/reactive/Stream" listenAt ;
+.use "@plylang/reactive"
+  Behavior BehaviorKind Constant Discrete Continuous behavior sampleAt behaviorKind changes
+  StreamSink Stream streamSink clock
+;
+.use "Host" refEqual ;
+.use "Internal/VNode" VNode KeyedListBox SwitchBox RefNode KeyedList SwitchNode Blank ;
+.use "Runtime/Hydrate" unmount ;
+.use "Core/Element" Component Html rebuildHtml ;
 
-"@plylang/prelude" ( Ord, truth, falsity, id, map, fold, append ) ~
-"@plylang/maybe" ( Maybe, Just, Nothing ) ~
-"@plylang/map" ( Map, emptyMap, insert, pop, values ) ~
-"@plylang/arrays/Array/ST" ( STArray, new .newST, push, unsafeFreeze ) ~
-"@plylang/refs" ( Ref, new, read, write, modify_ ) ~
-"@plylang/effect" ( Effect, perform, catch ) ~
-"@plylang/reactive/Stream" ( listenAt ) ~
-"@plylang/reactive" (
-  Behavior, BehaviorKind, Constant, Discrete, Continuous, behavior, sampleAt, behaviorKind,
-  changes, StreamSink, Stream, streamSink, clock
-) ~
-"Host" ( refEqual ) ~
-"Internal/VNode" ( VNode, KeyedListBox, SwitchBox, RefNode, KeyedList, SwitchNode, Blank ) ~
-"Runtime/Hydrate" ( unmount ) ~
-"Core/Element" ( Component, Html, rebuildHtml ) ~
+.data Slot a r
+  .item a
+  .feed (a --)
+  .ping (-- Unit)
+  .out r
+  .vnode VNode
+  .live Bool
+  .stop (Effect Unit)
+;
 
-.Slot ( a r.
-  Slot
-    .item a
-    .feed ( a -- )
-    .ping ( -- Unit )
-    .out r
-    .vnode VNode
-    .live Bool
-    .stop ( Effect Unit )
-) ;
-
-.Guide ( a r k.
-  Guide
-    .key ( a -- k )
-    .row ( ( Behavior a ) -- ( Component r ) )
-    .mux ( Ref ( Array ( r -- ( Effect Unit ) ) ) )
-) ;
+.data Guide a r k
+  .key (a -- k)
+  .row ((Behavior a) -- (Component r))
+  .mux (Ref (Array (r -- (Effect Unit))))
+;
 
 '' Samples the current item held in the slot's ref.
-.readHeld ( Num ( Ref a ) -- a ) [
-  nip read
-] ::
+.def readHeld ( Num ( Ref a ) -- a ) nip read ;
 
-.pingHeld ( ( Ref a ) ( StreamSink a ) -- Unit ) [
-  [ read clock ] dip push>> call unit
-] ::
+.def pingHeld ( ( Ref a ) ( StreamSink a ) -- Unit ) [ read clock ] dip push>> call unit ;
 
-.cellBehavior ( ( Ref a ) ( StreamSink a ) -- ( Behavior a ) ) [
+.def cellBehavior ( ( Ref a ) ( StreamSink a ) -- ( Behavior a ) )
   [ [ readHeld ] cons ] dip stream>> Discrete behavior
-] ::
+;
 
-.held ( a -- ( a -- ) ( -- Unit ) ( Behavior a ) ) [
+.def held ( a -- ( a -- ) ( -- Unit ) ( Behavior a ) )
   new streamSink
   dup2 cellBehavior
   [ dup2 [ pingHeld ] cons cons
     [ drop [ swap write ] cons ] dip ] dip
-] ::
+;
 
-.Pass ( a r k.
-  Pass
-    .fresh ( Map k ( Slot a r ) )
-    .vnodes ( STArray VNode )
-    .passOuts ( STArray r )
-    .passDirty ( STArray VNode )
-    .passNotify ( STArray ( -- Unit ) )
-) ;
+.data Pass a r k
+  .fresh (Map k (Slot a r))
+  .vnodes (STArray VNode)
+  .passOuts (STArray r)
+  .passDirty (STArray VNode)
+  .passNotify (STArray (-- Unit))
+;
 
-.Walk ( a r k.
-  Walk
-    .pass ( Pass a r k )
-    .stale ( Map k ( Slot a r ) )
-    .guide ( Guide a r k )
-) ;
+.data Walk a r k .pass (Pass a r k) .stale (Map k (Slot a r)) .guide (Guide a r k) ;
 
-.List ( a r k.
-  List
-    .items ( Behavior ( Array a ) )
-    .guide ( Guide a r k )
-    .table ( Ref ( Map k ( Slot a r ) ) )
-    .outs ( Ref ( Array r ) )
-    .dirty ( Ref ( Array VNode ) )
-) ;
+.data List a r k
+  .items (Behavior (Array a))
+  .guide (Guide a r k)
+  .table (Ref (Map k (Slot a r)))
+  .outs (Ref (Array r))
+  .dirty (Ref (Array VNode))
+;
 
-.callSubscriber ( ( a -- ( Effect Unit ) ) a -- ( Effect Unit ) ) [
-  swap call
-] ::
+.def callSubscriber ( ( a -- ( Effect Unit ) ) a -- ( Effect Unit ) ) swap call ;
 
-.performStops ( ( Array ( Effect Unit ) ) -- Unit ) [
+.def performStops ( ( Array ( Effect Unit ) ) -- Unit )
   [ perform drop unit ] map drop unit
-] ::
+;
 
-.packStops ( ( Array ( Effect Unit ) ) -- ( Effect Unit ) ) [
+.def packStops ( ( Array ( Effect Unit ) ) -- ( Effect Unit ) )
   [ performStops ] cons Effect
-] ::
+;
 
-.bindOut ( r ( Guide a r k ) -- ( Effect Unit ) ) [
+.def bindOut ( r ( Guide a r k ) -- ( Effect Unit ) )
   mux>> read swap [ callSubscriber ] cons map packStops
-] ::
+;
 
-.buildSlot ( a ( a -- ) ( -- Unit ) ( Component r ) ( Guide a r k ) -- ( Slot a r ) ) [
+.def buildSlot ( a ( a -- ) ( -- Unit ) ( Component r ) ( Guide a r k ) -- ( Slot a r ) )
   [ dup out>> ] dip
   over swap bindOut
   [ swap tree>> new RefNode truth ] dip
   Slot
-] ::
+;
 
-.freshSlot ( a ( Guide a r k ) -- ( Slot a r ) ) [
+.def freshSlot ( a ( Guide a r k ) -- ( Slot a r ) )
   [ dup held ] dip
   swap over row>> call
   swap buildSlot
-] ::
+;
 
-.slotSame ( a ( Slot a r ) -- a ( Slot a r ) Bool ) [
+.def slotSame ( a ( Slot a r ) -- a ( Slot a r ) Bool )
   dup item>> rot tuck refEqual swapd
-] ::
+;
 
 '' Updates an existing slot's item in place without recreating its DOM subtree.
-.retarget ( a ( Slot a r ) ( Guide a r k ) -- ( Slot a r ) ) [
+.def retarget ( a ( Slot a r ) ( Guide a r k ) -- ( Slot a r ) )
   drop dupd tuck feed>> call
   swap >>item truth >>live
-] ::
+;
 
-.chooseSlot ( a ( Slot a r ) ( Guide a r k ) Bool -- ( Slot a r ) ) [
+.def chooseSlot ( a ( Slot a r ) ( Guide a r k ) Bool -- ( Slot a r ) )
   [ drop nip falsity >>live ]
   [ retarget ]
   if
-] ::
+;
 
-.fromSlot ( a ( Maybe ( Slot a r ) ) ( Guide a r k ) -- ( Slot a r ) ) [
+.def fromSlot ( a ( Maybe ( Slot a r ) ) ( Guide a r k ) -- ( Slot a r ) )
   _ Just _ -> [ Just>> slotSame ] dip swap chooseSlot,
   _ Nothing _ -> [ drop ] dip freshSlot
-] ::
+;
 
-.pushDirty ( ( STArray VNode ) ( Slot a r ) -- ( STArray VNode ) ) [
+.def pushDirty ( ( STArray VNode ) ( Slot a r ) -- ( STArray VNode ) )
   dup live>>
   [ vnode>> push ]
   [ drop ]
   if
-] ::
+;
 
-.pushNotify ( ( STArray ( -- Unit ) ) ( Slot a r ) -- ( STArray ( -- Unit ) ) ) [
+.def pushNotify ( ( STArray ( -- Unit ) ) ( Slot a r ) -- ( STArray ( -- Unit ) ) )
   dup live>>
   [ ping>> push ]
   [ drop ]
   if
-] ::
+;
 
-.store ( Ord k => ( Pass a r k ) k ( Slot a r ) -- ( Pass a r k ) ) [
+.def store ( Ord k => ( Pass a r k ) k ( Slot a r ) -- ( Pass a r k ) )
   dup [ [ dup fresh>> ] dip2 insert >>fresh ] dip
   over vnodes>> over vnode>> push drop
   over passOuts>> over out>> push drop
   over passDirty>> over pushDirty drop
   over passNotify>> swap pushNotify drop
-] ::
+;
 
-.popStale ( Ord k => ( Walk a r k ) k -- ( Walk a r k ) ( Maybe ( Slot a r ) ) ) [
+.def popStale ( Ord k => ( Walk a r k ) k -- ( Walk a r k ) ( Maybe ( Slot a r ) ) )
   [ dup stale>> ] dip pop [ >>stale ] dip
-] ::
+;
 
-.storePass ( Ord k => ( Walk a r k ) k ( Slot a r ) -- ( Walk a r k ) ) [
+.def storePass ( Ord k => ( Walk a r k ) k ( Slot a r ) -- ( Walk a r k ) )
   [ dup pass>> ] dip2 store >>pass
-] ::
+;
 
 '' Looks up or creates a slot for the item and records it in the current pass.
-.stepped ( Ord k => ( Walk a r k ) a -- ( Walk a r k ) ) [
+.def stepped ( Ord k => ( Walk a r k ) a -- ( Walk a r k ) )
   over guide>> key>> over swap call
   dup [ swapd popStale swapd pick guide>> fromSlot ] dip
   swap storePass
-] ::
+;
 
-.filled ( Ord k => ( Array a ) ( Walk a r k ) -- ( Walk a r k ) ) [
-  [ stepped ] fold
-] ::
+.def filled ( Ord k => ( Array a ) ( Walk a r k ) -- ( Walk a r k ) ) [ stepped ] fold ;
 
-.valueOrEmpty ( ( Behavior ( Array a ) ) Num -- ( Array a ) ) [
+.def valueOrEmpty ( ( Behavior ( Array a ) ) Num -- ( Array a ) )
   [ sampleAt ] cons cons
   [ drop <> ]
   catch
-] ::
+;
 
-.beginWalk ( ( Guide a r k ) ( Map k ( Slot a r ) ) -- ( Walk a r k ) ) [
+.def beginWalk ( ( Guide a r k ) ( Map k ( Slot a r ) ) -- ( Walk a r k ) )
   emptyMap newST newST newST newST Pass swap rot Walk
-] ::
+;
 
-.dispose ( ( Slot a r ) -- ) [
+.def dispose ( ( Slot a r ) -- )
   dup stop>> perform drop
   vnode>> unmount
-] ::
+;
 
-.listed ( Ord k => Num ( List a r k ) -- ( Array VNode ) ) [
+.def listed ( Ord k => Num ( List a r k ) -- ( Array VNode ) )
   tuck items>> swap valueOrEmpty
   over [ guide>> ] [ table>> read ] bi beginWalk
   filled
@@ -199,29 +179,29 @@
   over dirty>> over passDirty>> unsafeFreeze write
   dup passNotify>> unsafeFreeze [ call drop unit ] map drop
   nip vnodes>> unsafeFreeze
-] ::
+;
 
-.readOut ( Num ( Ref ( Array r ) ) ( Num -- ( Array VNode ) ) -- ( Array r ) ) [
+.def readOut ( Num ( Ref ( Array r ) ) ( Num -- ( Array VNode ) ) -- ( Array r ) )
   swap [ call drop ] dip read
-] ::
+;
 
-.heardChange ( a Num ( -- Unit ) -- ( Effect Unit ) ) [
+.def heardChange ( a Num ( -- Unit ) -- ( Effect Unit ) )
   [ drop2 ] dip [ call drop unit ] cons Effect
-] ::
+;
 
-.bindChanges ( ( -- Unit ) ( Behavior a ) -- ( Effect Unit ) ) [
+.def bindChanges ( ( -- Unit ) ( Behavior a ) -- ( Effect Unit ) )
   [ [ heardChange ] cons ] dip changes listenAt
-] ::
+;
 
-.watchChanges ( ( -- Unit ) ( Behavior a ) -- ( Effect ( Effect Unit ) ) ) [
+.def watchChanges ( ( -- Unit ) ( Behavior a ) -- ( Effect ( Effect Unit ) ) )
   [ bindChanges ] cons cons Effect
-] ::
+;
 
-.watchOf ( ( -- Unit ) ( List a r k ) -- ( Effect ( Effect Unit ) ) ) [
+.def watchOf ( ( -- Unit ) ( List a r k ) -- ( Effect ( Effect Unit ) ) )
   items>> watchChanges
-] ::
+;
 
-.listComponent ( Ord k => ( List a r k ) -- ( Component ( Behavior ( Array r ) ) ) ) [
+.def listComponent ( Ord k => ( List a r k ) -- ( Component ( Behavior ( Array r ) ) ) )
   dup dirty>> <> new
   [ dup [ watchOf ] cons
     swap dup [ listed ] cons
@@ -232,64 +212,58 @@
   ] dip2
   [ unit ] new
   KeyedListBox KeyedList Component
-] ::
+;
 
 '' Renders a keyed reactive list of row components and exposes their outputs as an array Behavior.
-.keyedList ( Ord k =>
+..def keyedList ( Ord k =>
     ( Behavior ( Array a ) )
     ( a -- k )
     ( ( Behavior a ) -- ( Component r ) )
-    -- ( Component ( Behavior ( Array r ) ) ) ) [
+    -- ( Component ( Behavior ( Array r ) ) ) )
   <> new Guide
   emptyMap new <> new <> new
   List listComponent
-] ::
+;
 
 '' Multiplexer ref shared by a dynamic region and its output subscribers.
-.OutputMux ( a. Ref ( Array ( a -- ( Effect Unit ) ) ) ) -
+..alias OutputMux a = (Ref (Array (a -- (Effect Unit)))) ;
 
 '' Combines outputs from dynamically created child components into a single output value.
-.MergeOutputs ( a.
+..class MergeOutputs a
   '' Combines outputs registered on the OutputMux into a single merged output value.
   .mergeOutputs ( ( OutputMux a ) -- a )
-) &
+;
 
 '' Unit children publish no events, so the merged output is unit.
-.mergeUnitOutputs ( ( OutputMux Unit ) -- Unit ) [
-  drop unit
-] ::
+.def mergeUnitOutputs ( ( OutputMux Unit ) -- Unit ) drop unit ;
 
-( MergeOutputs Unit ) [
+.impl MergeOutputs Unit
   .mergeOutputs mergeUnitOutputs
-] #
+;
 
-.sinkPush ( a Num ( StreamSink a ) -- ( Effect Unit ) ) [
-  push>> call [ unit ] Effect
-] ::
+.def sinkPush ( a Num ( StreamSink a ) -- ( Effect Unit ) ) push>> call [ unit ] Effect ;
 
-.muxOne ( a ( a -- ( Stream b ) ) ( StreamSink b ) -- ( Effect Unit ) ) [
+.def muxOne ( a ( a -- ( Stream b ) ) ( StreamSink b ) -- ( Effect Unit ) )
   [ call ] dip [ sinkPush ] cons swap listenAt
-] ::
+;
 
-.addSubscriber ( ( OutputMux a ) ( a -- ( Effect Unit ) ) -- ) [
+.def addSubscriber ( ( OutputMux a ) ( a -- ( Effect Unit ) ) -- )
   [ append ] cons modify_
-] ::
+;
 
 '' Projects a stream from each dynamic child into a single merged stream.
-.mergeStream ( ( OutputMux a ) ( a -- ( Stream b ) ) -- ( Stream b ) ) [
+..def mergeStream ( ( OutputMux a ) ( a -- ( Stream b ) ) -- ( Stream b ) )
   streamSink dup stream>>
   [ [ muxOne ] cons cons addSubscriber ] dip
-] ::
+;
 
-.mergeStreamOutputs ( ( OutputMux ( Stream a ) ) -- ( Stream a ) ) [
-  [ ] mergeStream
-] ::
+.def mergeStreamOutputs ( ( OutputMux ( Stream a ) ) -- ( Stream a ) ) [ ] mergeStream ;
 
-( MergeOutputs ( Stream a ) ) [
+.impl MergeOutputs (Stream a)
   .mergeOutputs mergeStreamOutputs
-] #
+;
 
-.keyedListMergedFinish ( MergeOutputs o, Ord k => ( List a o k ) -- ( Component o ) ) [
+.def keyedListMergedFinish ( MergeOutputs o, Ord k => ( List a o k ) -- ( Component o ) )
   dup dirty>> <> new
   [ dup [ watchOf ] cons
     swap dup [ listed ] cons
@@ -299,149 +273,138 @@
   ] dip2
   [ unit ] new
   KeyedListBox KeyedList Component
-] ::
+;
 
 '' Keyed list that merges every row's output into one combined output.
-.keyedListMerged ( MergeOutputs o, Ord k =>
+..def keyedListMerged ( MergeOutputs o, Ord k =>
     ( Behavior ( Array a ) )
     ( a -- k )
     ( ( Behavior a ) -- ( Component o ) )
-    -- ( Component o ) ) [
+    -- ( Component o ) )
   <> new Guide
   emptyMap new <> new <> new
   List keyedListMergedFinish
-] ::
+;
 
-.vnodeAt ( Num ( Behavior ( Component o ) ) -- VNode ) [
-  swap sampleAt tree>>
-] ::
+.def vnodeAt ( Num ( Behavior ( Component o ) ) -- VNode ) swap sampleAt tree>> ;
 
-.outAt ( Num ( Behavior ( Component o ) ) -- o ) [
-  swap sampleAt out>>
-] ::
+.def outAt ( Num ( Behavior ( Component o ) ) -- o ) swap sampleAt out>> ;
 
-.watchSwitch ( ( -- Unit ) ( Behavior a ) -- ( Effect ( Effect Unit ) ) ) [
+.def watchSwitch ( ( -- Unit ) ( Behavior a ) -- ( Effect ( Effect Unit ) ) )
   watchChanges
-] ::
+;
 
 '' Dynamically switches between components driven by a Behavior, exposing the active output Behavior.
-.switchComponent ( ( Behavior ( Component o ) ) -- ( Component ( Behavior o ) ) ) [
+..def switchComponent ( ( Behavior ( Component o ) ) -- ( Component ( Behavior o ) ) )
   dup [ outAt ] cons Constant behavior
   swap dup [ vnodeAt ] cons
   swap [ watchSwitch ] cons
   Nothing new Nothing new Nothing new
   SwitchBox SwitchNode Component
-] ::
+;
 
 '' True keeps the vnode; false returns Blank.
-.shownVNode ( Bool VNode VNode -- VNode ) [
-  rot [ drop ] [ nip ] if
-] ::
+.def shownVNode ( Bool VNode VNode -- VNode ) rot [ drop ] [ nip ] if ;
 
 '' Reuses the same vnode while the boolean behavior stays true.
-.chooseVNode ( VNode ( Behavior Bool ) -- ( Behavior VNode ) ) [
+.def chooseVNode ( VNode ( Behavior Bool ) -- ( Behavior VNode ) )
   swap Blank [ shownVNode ] cons cons map
-] ::
+;
 
 '' Mounts the vnode while the behavior is true, reusing the same vnode across toggles.
-.gateVNode ( VNode ( Behavior Bool ) -- VNode ) [
+.def gateVNode ( VNode ( Behavior Bool ) -- VNode )
   chooseVNode
   dup [ swap sampleAt ] cons
   swap [ watchSwitch ] cons
   Nothing new Nothing new Nothing new
   SwitchBox SwitchNode
-] ::
+;
 
 '' Conditionally mounts an Html element while the boolean Behavior is true.
-.whenHtml ( ( Html v ) ( Behavior Bool ) -- ( Html v ) ) [
+..def whenHtml ( ( Html v ) ( Behavior Bool ) -- ( Html v ) )
   swap dup tree>> rot gateVNode
   swap rebuildHtml
-] ::
+;
 
 '' Conditionally mounts a Component while the boolean Behavior is true.
-.whenBuilt ( ( Component o ) ( Behavior Bool ) -- ( Component o ) ) [
+..def whenBuilt ( ( Component o ) ( Behavior Bool ) -- ( Component o ) )
   swap dup tree>> rot gateVNode
   swap out>> swap Component
-] ::
+;
 
 '' State for a dynamically matched branch component.
-.Seat ( s o.
-  Seat
-    .value ( Behavior s )
-    .renderBranch ( s -- ( Component o ) )
-    .mux ( OutputMux o )
-    .vnode ( Ref VNode )
-    .subscription ( Ref ( Effect Unit ) )
-) ;
+.data Seat s o
+  .value (Behavior s)
+  .renderBranch (s -- (Component o))
+  .mux (OutputMux o)
+  .vnode (Ref VNode)
+  .subscription (Ref (Effect Unit))
+;
 
-.subscribeOut ( o ( OutputMux o ) -- ( Effect Unit ) ) [
+.def subscribeOut ( o ( OutputMux o ) -- ( Effect Unit ) )
   read swap [ callSubscriber ] cons map packStops
-] ::
+;
 
-.buildBranch ( s ( Seat s o ) -- ( Seat s o ) ( Component o ) ) [
+.def buildBranch ( s ( Seat s o ) -- ( Seat s o ) ( Component o ) )
   tuck swap [ renderBranch>> ] dip swap call
-] ::
+;
 
-.armOut ( ( Seat s o ) ( Component o ) -- ( Component o ) ( Seat s o ) ( Effect Unit ) ) [
+.def armOut ( ( Seat s o ) ( Component o ) -- ( Component o ) ( Seat s o ) ( Effect Unit ) )
   tuck out>> swap dup mux>> rot swap subscribeOut
-] ::
+;
 
-.putSubscription ( ( Effect Unit ) ( Seat s o ) -- ) [
-  subscription>> swap write
-] ::
+.def putSubscription ( ( Effect Unit ) ( Seat s o ) -- ) subscription>> swap write ;
 
-.putVNode ( ( Component o ) ( Seat s o ) -- VNode ) [
+.def putVNode ( ( Component o ) ( Seat s o ) -- VNode )
   over tree>> swap vnode>> swap tuck write nip
-] ::
+;
 
-.plantBranch ( s ( Seat s o ) -- VNode ) [
+.def plantBranch ( s ( Seat s o ) -- VNode )
   buildBranch armOut dupd swap putSubscription putVNode
-] ::
+;
 
-.stopSubscription ( ( Seat s o ) -- ( Seat s o ) ) [
+.def stopSubscription ( ( Seat s o ) -- ( Seat s o ) )
   dup subscription>> read perform drop
-] ::
+;
 
-.stepBranch ( s Num ( Seat s o ) ( -- Unit ) -- ( Effect Unit ) ) [
+.def stepBranch ( s Num ( Seat s o ) ( -- Unit ) -- ( Effect Unit ) )
   rot drop swap stopSubscription swap
   [ plantBranch drop ] dip
   call drop
   [ unit ] Effect
-] ::
+;
 
-.armListen ( ( Seat s o ) ( -- Unit ) ( Stream s ) -- ( Effect ( Effect Unit ) ) ) [
+.def armListen ( ( Seat s o ) ( -- Unit ) ( Stream s ) -- ( Effect ( Effect Unit ) ) )
   [ [ stepBranch ] cons cons ] dip
   listenAt quote Effect
-] ::
+;
 
-.armMotion ( ( Seat s o ) ( -- Unit ) ( BehaviorKind s ) -- ( Effect ( Effect Unit ) ) ) [
+.def armMotion ( ( Seat s o ) ( -- Unit ) ( BehaviorKind s ) -- ( Effect ( Effect Unit ) ) )
   _ _ Constant -> drop2 drop [ [ unit ] Effect ] Effect,
   _ _ Continuous -> drop2 drop "flow" throw,
   _ _ Discrete -> Discrete>> armListen
-] ::
+;
 
-.armWatch ( ( -- Unit ) ( Seat s o ) -- ( Effect ( Effect Unit ) ) ) [
+.def armWatch ( ( -- Unit ) ( Seat s o ) -- ( Effect ( Effect Unit ) ) )
   dup value>> behaviorKind rot swap armMotion
-] ::
+;
 
-.vnodeOf ( Num ( Seat s o ) -- VNode ) [
-  nip vnode>> read
-] ::
+.def vnodeOf ( Num ( Seat s o ) -- VNode ) nip vnode>> read ;
 
-.seatSwitch ( ( Seat s o ) -- VNode ) [
+.def seatSwitch ( ( Seat s o ) -- VNode )
   dup [ vnodeOf ] cons
   swap [ armWatch ] cons
   Nothing new Nothing new Nothing new
   SwitchBox SwitchNode
-] ::
+;
 
-.madeSeat ( MergeOutputs o => ( Behavior s ) ( s -- ( Component o ) ) -- o ( Seat s o ) ) [
+.def madeSeat ( MergeOutputs o => ( Behavior s ) ( s -- ( Component o ) ) -- o ( Seat s o ) )
   <> new Blank new [ unit ] Effect new Seat
   dup mux>> mergeOutputs
   swap dup value>> clock sampleAt over plantBranch drop
-] ::
+;
 
 '' Builds a component for the current behavior value while maintaining one stable merged output.
-.matchComponent ( MergeOutputs o => ( Behavior s ) ( s -- ( Component o ) ) -- ( Component o ) ) [
+..def matchComponent ( MergeOutputs o => ( Behavior s ) ( s -- ( Component o ) ) -- ( Component o ) )
   madeSeat seatSwitch Component
-] ::
+;

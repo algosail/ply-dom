@@ -3,216 +3,193 @@
 '' element, elementNS, and text run at perform.
 '' refEqual is reference identity.
 
-( Node, Event, Backend,
-  element, elementNS, text, putBackend, setBackend, getBackend,
-  make, makeText,
-  writeAttr, attrOf, setBoolAttr, writeValue, setBoolProp, writeField, writeCss,
-  removeAttribute, removeStyle, setData,
-  appendChild, insertBefore, reconcileChildren, removeChild, clearChildren,
-  listen, addEventListener, refEqual, childAt, isElementNode, isTextNode, tagOf, nsOf, textData,
-  targetValue, eventKey, targetChecked, splitText,
-  preventDefault, isComposing, cursorOf, setInputValue, scrollIntoView, formField, isBrowser,
-  replaceNode, removeMissingChildren,
-  makeComment, insertCommentAt, writeClass, focusNode, parentOf, pageX, pageY,
-  arrangeBefore, insertCommentAfter, reconcileRange, onAnimationFrame, trackPointer ) @
-
-"@plylang/effect" ( Effect ) ~
-"@plylang/maybe" ( Maybe ) ~
+.use "@plylang/effect" Effect ;
+.use "@plylang/maybe" Maybe ;
 
 '' A DOM node.
-.Node () *
+..foreign Node ;
 
 '' A DOM event.
-.Event () *
+..foreign Event ;
 
 '' The factory that creates nodes.
-.Backend () *
+..foreign Backend ;
 
-.takeBackend ( -- Backend ) **
+.foreign takeBackend ( -- Backend ) ;
 
 '' Replaces the active DOM backend immediately and returns the previous backend.
-.putBackend ( Backend -- Backend ) **
+..foreign putBackend ( Backend -- Backend ) ;
 
-.makeElement ( Str -- Node ) **
+.foreign makeElement ( Str -- Node ) ;
 
-.makeElementNS ( Str Str -- Node ) **
+.foreign makeElementNS ( Str Str -- Node ) ;
 
 '' An element. An empty namespace is HTML. The namespace is under the tag.
-.make ( Str Str -- Node ) **
+..foreign make ( Str Str -- Node ) ;
 
 '' Creates a DOM text node with the given string data.
-.makeText ( Str -- Node ) **
+..foreign makeText ( Str -- Node ) ;
 
 '' Sets an attribute on a DOM element if its value differs.
-.writeAttr ( Node Str Str -- ) **
+..foreign writeAttr ( Node Str Str -- ) ;
 
 '' Reads an attribute value from a DOM element, or empty string if absent.
-.attrOf ( Node Str -- Str ) **
+..foreign attrOf ( Node Str -- Str ) ;
 
 '' Sets or removes a boolean attribute on a DOM element.
-.setBoolAttr ( Node Str Bool -- ) **
+..foreign setBoolAttr ( Node Str Bool -- ) ;
 
 '' Updates both the value property and value attribute of a DOM node.
-.writeValue ( Node Str -- ) **
+..foreign writeValue ( Node Str -- ) ;
 
 '' Sets a boolean DOM property and mirrors it on the matching attribute.
-.setBoolProp ( Node Str Bool -- ) **
+..foreign setBoolProp ( Node Str Bool -- ) ;
 
 '' Sets a named string property directly on a DOM node.
-.writeField ( Node Str Str -- ) **
+..foreign writeField ( Node Str Str -- ) ;
 
 '' Sets an inline CSS style property on a DOM element.
-.writeCss ( Node Str Str -- ) **
+..foreign writeCss ( Node Str Str -- ) ;
 
 '' Removes an attribute and resets matching value or boolean DOM properties.
-.removeAttribute ( Node Str -- ) **
+..foreign removeAttribute ( Node Str -- ) ;
 
 '' Clears an inline CSS style property on a DOM element.
-.removeStyle ( Node Str -- ) **
+..foreign removeStyle ( Node Str -- ) ;
 
 '' Updates the text content of a DOM text node.
-.setData ( Node Str -- ) **
+..foreign setData ( Node Str -- ) ;
 
 '' Appends a child node to a parent DOM node.
-.appendChild ( Node Node -- ) **
+..foreign appendChild ( Node Node -- ) ;
 
 '' The child is inserted before the third node.
-.insertBefore ( Node Node Node -- ) **
+..foreign insertBefore ( Node Node Node -- ) ;
 
 '' The children of this parent become this array, in order.
 '' A child already at that index stays. The others move.
-.reconcileChildren ( Node ( Array Node ) -- ) **
+..foreign reconcileChildren ( Node ( Array Node ) -- ) ;
 
 '' Removes a child node from its parent if currently attached.
-.removeChild ( Node Node -- ) **
+..foreign removeChild ( Node Node -- ) ;
 
 '' Every child leaves.
-.clearChildren ( Node -- ) **
+..foreign clearChildren ( Node -- ) ;
 
 '' Reference identity comparison.
-.refEqual ( a. a a -- Bool ) **
+..foreign refEqual ( a. a a -- Bool ) ;
 
 '' Attaches a permanent event listener to a node.
-.listen ( Node Str ( Event -- ) -- ) **
+..foreign listen ( Node Str ( Event -- ) -- ) ;
 
 '' Attaches an event listener to a node; the returned quotation removes it.
-.addEventListener ( Node Str ( Event -- ) -- ( -- Unit ) ) **
+..foreign addEventListener ( Node Str ( Event -- ) -- ( -- Unit ) ) ;
 
 '' The value string of the event target, or empty string if absent.
-.targetValue ( Event -- Str ) **
+..foreign targetValue ( Event -- Str ) ;
 
 '' The key of a keyboard event.
-.eventKey ( Event -- Str ) **
+..foreign eventKey ( Event -- Str ) ;
 
 '' Prevents the browser default action for an event.
-.preventDefault ( Event -- ) **
+..foreign preventDefault ( Event -- ) ;
 
 '' True while an IME composition is active on the event.
-.isComposing ( Event -- Bool ) **
+..foreign isComposing ( Event -- Bool ) ;
 
 '' Current text selection cursor position on an input node.
-.cursorOf ( Node -- Num ) **
+..foreign cursorOf ( Node -- Num ) ;
 
 '' Updates an input node's value and caret position.
-.setInputValue ( Node Str Num -- ) **
+..foreign setInputValue ( Node Str Num -- ) ;
 
 '' Scrolls a DOM element into view if needed (block: nearest).
-.scrollIntoView ( Node -- ) **
+..foreign scrollIntoView ( Node -- ) ;
 
 '' Reads the value of a named field in the nearest enclosing form, or empty string.
-.formField ( Node Str -- Str ) **
+..foreign formField ( Node Str -- Str ) ;
 
 '' True when running in a browser document environment (false during SSR).
-.isBrowser ( -- Bool ) **
+..foreign isBrowser ( -- Bool ) ;
 
 '' True when the event target is checked.
-.targetChecked ( Event -- Bool ) **
+..foreign targetChecked ( Event -- Bool ) ;
 
 '' Returns the child node at the given index, or Nothing if out of bounds.
-.childAt ( Node Num -- ( Maybe Node ) ) **
+..foreign childAt ( Node Num -- ( Maybe Node ) ) ;
 
 '' True when the node is an element node (nodeType === 1).
-.isElementNode ( Node -- Bool ) **
+..foreign isElementNode ( Node -- Bool ) ;
 
 '' True when the node is a text node (nodeType === 3).
-.isTextNode ( Node -- Bool ) **
+..foreign isTextNode ( Node -- Bool ) ;
 
 '' Returns the local tag name of an element node.
-.tagOf ( Node -- Str ) **
+..foreign tagOf ( Node -- Str ) ;
 
 '' Returns the namespace URI of an element node, or empty string for HTML.
-.nsOf ( Node -- Str ) **
+..foreign nsOf ( Node -- Str ) ;
 
 '' Returns the text data of a text node, or empty string if absent.
-.textData ( Node -- Str ) **
+..foreign textData ( Node -- Str ) ;
 
 '' Split a text node at a UTF-16 index. The right side is the result. The left side stays.
-.splitText ( Node Num -- Node ) **
+..foreign splitText ( Node Num -- Node ) ;
 
 '' Creates an empty DOM comment node.
-.makeComment ( -- Node ) **
+..foreign makeComment ( -- Node ) ;
 
 '' Inserts a comment node at the given child index, or appends if past the end.
-.insertCommentAt ( Node Num -- Node ) **
+..foreign insertCommentAt ( Node Num -- Node ) ;
 
 '' Toggles a CSS class name on a DOM element.
-.writeClass ( Node Str Bool -- ) **
+..foreign writeClass ( Node Str Bool -- ) ;
 
 '' Moves browser focus to a DOM element if focusable.
-.focusNode ( Node -- ) **
+..foreign focusNode ( Node -- ) ;
 
 '' Returns the parent node of a DOM node, or Nothing if detached.
-.parentOf ( Node -- ( Maybe Node ) ) **
+..foreign parentOf ( Node -- ( Maybe Node ) ) ;
 
 '' Horizontal coordinate of a pointer event relative to the document.
-.pageX ( Event -- Num ) **
+..foreign pageX ( Event -- Num ) ;
 
 '' Vertical coordinate of a pointer event relative to the document.
-.pageY ( Event -- Num ) **
+..foreign pageY ( Event -- Num ) ;
 
 '' Drop owned nodes that are absent from the next list.
 '' Move the next list to sit immediately before the anchor.
-.arrangeBefore ( Node ( Maybe Node ) ( Array Node ) ( Array Node ) -- ) **
+..foreign arrangeBefore ( Node ( Maybe Node ) ( Array Node ) ( Array Node ) -- ) ;
 
 '' Inserts a comment node as the next sibling of this node.
-.insertCommentAfter ( Node -- Node ) **
+..foreign insertCommentAfter ( Node -- Node ) ;
 
 '' Reconciles a dynamic range of child nodes within a parent.
-.reconcileRange ( Node ( Maybe Node ) ( Array Node ) ( Array Node ) -- ) **
+..foreign reconcileRange ( Node ( Maybe Node ) ( Array Node ) ( Array Node ) -- ) ;
 
 '' Calls the quotation with elapsed milliseconds each animation frame. Returns a stop quotation.
-.onAnimationFrame ( ( Num -- ) -- ( -- Unit ) ) **
+..foreign onAnimationFrame ( ( Num -- ) -- ( -- Unit ) ) ;
 
 '' Listens for mousemove on the window. The returned quotation removes the listener.
-.trackPointer ( ( Event -- ) -- ( -- Unit ) ) **
+..foreign trackPointer ( ( Event -- ) -- ( -- Unit ) ) ;
 
 '' Replaces an existing node with a fresh node. No parent leaves both unchanged.
-.replaceNode ( Node Node -- ) **
+..foreign replaceNode ( Node Node -- ) ;
 
 '' Removes any child of this parent that is not present in the array.
-.removeMissingChildren ( Node ( Array Node ) -- ) **
+..foreign removeMissingChildren ( Node ( Array Node ) -- ) ;
 
 '' The backend that creates nodes.
-.getBackend ( -- ( Effect Backend ) ) [
-  [ takeBackend ] Effect
-] ::
+..def getBackend ( -- ( Effect Backend ) ) [ takeBackend ] Effect ;
 
 '' Installs this backend. The effect leaves the one it replaced.
-.setBackend ( Backend -- ( Effect Backend ) ) [
-  [ putBackend ] cons Effect
-] ::
+..def setBackend ( Backend -- ( Effect Backend ) ) [ putBackend ] cons Effect ;
 
 '' An element in the HTML namespace. The string is its tag.
-.element ( Str -- ( Effect Node ) ) [
-  [ makeElement ] cons Effect
-] ::
+..def element ( Str -- ( Effect Node ) ) [ makeElement ] cons Effect ;
 
 '' An element in a namespace. The namespace is under the tag.
-.elementNS ( Str Str -- ( Effect Node ) ) [
-  [ makeElementNS ] cons cons Effect
-] ::
+..def elementNS ( Str Str -- ( Effect Node ) ) [ makeElementNS ] cons cons Effect ;
 
 '' A text node. The string is its data.
-.text ( Str -- ( Effect Node ) ) [
-  [ makeText ] cons Effect
-] ::
+..def text ( Str -- ( Effect Node ) ) [ makeText ] cons Effect ;

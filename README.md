@@ -11,113 +11,113 @@ Reactive DOM components: SSR rendering, hydration, event streams, and HTML build
 
 ### Types
 
-#### `.Event () *`
+#### `.foreign Event ;`
 
 A DOM event.
 
-#### `.Html ( v. Html .out v .tree VNode ) ;`
+#### `.data Html v .out v .tree VNode ;`
 
 An HTML or SVG element paired with its carried output value and VNode tree.
 
-#### `.Component ( o. Component .out o .tree VNode ) ;`
+#### `.data Component o .out o .tree VNode ;`
 
 A mounted-capable reactive component publishing an output value alongside its VNode tree.
 
-#### `.EventSource ( EventSource ( Ref ElementEvents ) ) ;`
+#### `.data EventSource | EventSource ( Ref ElementEvents ) ;`
 
 Wrapper around an element's mutable ElementEvents reference.
 
-#### `.Point ( Point .x Num .y Num ) ;`
+#### `.data Point .x Num .y Num ;`
 
 2D coordinate pair (x, y) in document pixels.
 
 ### Words
 
-#### `.text ( ( Html v ) Str -- ( Html v ) ) ::`
+#### `.def text ( ( Html v ) Str -- ( Html v ) ) ;`
 
 Appends a static text node child to an Html element.
 
-#### `.liveText ( ( Html v ) ( Behavior Str ) -- ( Html v ) ) ::`
+#### `.def liveText ( ( Html v ) ( Behavior Str ) -- ( Html v ) ) ;`
 
 Appends a reactive text node driven by a string Behavior to an Html element.
 
-#### `.liveAttr ( ( Html v ) Str ( Behavior Str ) -- ( Html v ) ) ::`
+#### `.def liveAttr ( ( Html v ) Str ( Behavior Str ) -- ( Html v ) ) ;`
 
 Binds a named HTML attribute on an Html element to a string Behavior.
 
-#### `.liveValue ( ( Html v ) ( Behavior Str ) -- ( Html v ) ) ::`
+#### `.def liveValue ( ( Html v ) ( Behavior Str ) -- ( Html v ) ) ;`
 
 Binds an Html element's value property and attribute to a string Behavior.
 
-#### `.liveChecked ( ( Html v ) ( Behavior Bool ) -- ( Html v ) ) ::`
+#### `.def liveChecked ( ( Html v ) ( Behavior Bool ) -- ( Html v ) ) ;`
 
 Binds an Html element's checked property and attribute to a boolean Behavior.
 
-#### `.liveBoolAttr ( ( Html v ) Str ( Behavior Bool ) -- ( Html v ) ) ::`
+#### `.def liveBoolAttr ( ( Html v ) Str ( Behavior Bool ) -- ( Html v ) ) ;`
 
 Binds a named boolean HTML attribute on an Html element to a boolean Behavior.
 
-#### `.liveClass ( ( Html v ) Str ( Behavior Bool ) -- ( Html v ) ) ::`
+#### `.def liveClass ( ( Html v ) Str ( Behavior Bool ) -- ( Html v ) ) ;`
 
 Toggles a named CSS class on an Html element according to a boolean Behavior.
 
-#### `.liveStyle ( ( Html v ) Str ( Behavior Str ) -- ( Html v ) ) ::`
+#### `.def liveStyle ( ( Html v ) Str ( Behavior Str ) -- ( Html v ) ) ;`
 
 Binds a named inline CSS style property on an Html element to a string Behavior.
 
-#### `.setValueOn ( ( Html v ) ( Stream Str ) -- ( Html v ) ) ::`
+#### `.def setValueOn ( ( Html v ) ( Stream Str ) -- ( Html v ) ) ;`
 
 Imperatively writes an Html element's value whenever the string Stream fires.
 
-#### `.focusOn ( ( Html v ) ( Stream Event ) -- ( Html v ) ) ::`
+#### `.def focusOn ( ( Html v ) ( Stream Event ) -- ( Html v ) ) ;`
 
 Focuses an Html element whenever the Event Stream fires.
 
-#### `.onMount ( ( Html v ) ( Node -- ( Effect Unit ) ) -- ( Html v ) ) ::`
+#### `.def onMount ( ( Html v ) ( Node -- ( Effect Unit ) ) -- ( Html v ) ) ;`
 
 Runs the quotation when this element is mounted; its returned effect runs on unmount.
 
-#### `.onUnmount ( ( Html v ) ( Effect Unit ) -- ( Html v ) ) ::`
+#### `.def onUnmount ( ( Html v ) ( Effect Unit ) -- ( Html v ) ) ;`
 
 Runs the cleanup effect before unmounting the element. A second unmount is a no-op.
 
-#### `.events ( ( Html v ) -- EventSource ) ::`
+#### `.def events ( ( Html v ) -- EventSource ) ;`
 
 Returns the EventSource for an Html element's root node.
 
-#### `.output ( ( Component o ) -- o ) ::`
+#### `.def output ( ( Component o ) -- o ) ;`
 
 Extracts the published output value of a Component.
 
-#### `.findByAttr ( ( Html v ) Str Str -- ( Maybe ( Html Unit ) ) ) ::`
+#### `.def findByAttr ( ( Html v ) Str Str -- ( Maybe ( Html Unit ) ) ) ;`
 
 Finds the first element with the given static attribute, searching parents before children.
 
-#### `.collectClasses ( ( Html v ) -- ( Array Str ) ) ::`
+#### `.def collectClasses ( ( Html v ) -- ( Array Str ) ) ;`
 
 Collects all static and toggleable CSS class names present in an Html tree.
 
-#### `.event ( EventSource Str -- ( Stream Event ) ) ::`
+#### `.def event ( EventSource Str -- ( Stream Event ) ) ;`
 
 Returns the memoized raw DOM Event Stream for the given event name.
 
-#### `.pageCoords ( Event -- Point ) ::`
+#### `.def pageCoords ( Event -- Point ) ;`
 
 Reads the document-relative (pageX, pageY) coordinates of a DOM Event as a Point.
 
-#### `.eventKey ( Event -- Str ) **`
+#### `.foreign eventKey ( Event -- Str ) ;`
 
 The key of a keyboard event.
 
-#### `.targetValue ( Event -- Str ) **`
+#### `.foreign targetValue ( Event -- Str ) ;`
 
 The value string of the event target, or empty string if absent.
 
-#### `.targetChecked ( Event -- Bool ) **`
+#### `.foreign targetChecked ( Event -- Bool ) ;`
 
 True when the event target is checked.
 
-#### `.windowMouseMoves ( -- ( Stream Event ) ) ::`
+#### `.def windowMouseMoves ( -- ( Stream Event ) ) ;`
 
 Global Stream of window mousemove DOM events.
 
@@ -136,287 +136,287 @@ Polymorphic over HasAttr: works identically on Html, View, and Component.
 
 ### Words
 
-#### `.idAttr ( a. HasAttr a => a Str -- a ) ::`
+#### `.def idAttr ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML id attribute.
 
-#### `.classAttr ( a. HasAttr a => a Str -- a ) ::`
+#### `.def classAttr ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML class attribute.
 
-#### `.name ( a. HasAttr a => a Str -- a ) ::`
+#### `.def name ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML name attribute.
 
-#### `.valueAttr ( a. HasAttr a => a Str -- a ) ::`
+#### `.def valueAttr ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML value attribute.
 
-#### `.placeholder ( a. HasAttr a => a Str -- a ) ::`
+#### `.def placeholder ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML placeholder attribute.
 
-#### `.forAttr ( a. HasAttr a => a Str -- a ) ::`
+#### `.def forAttr ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML for attribute.
 
-#### `.titleAttr ( a. HasAttr a => a Str -- a ) ::`
+#### `.def titleAttr ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML title attribute.
 
-#### `.langAttr ( a. HasAttr a => a Str -- a ) ::`
+#### `.def langAttr ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML lang attribute.
 
-#### `.dirAttr ( a. HasAttr a => a Str -- a ) ::`
+#### `.def dirAttr ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML dir attribute.
 
-#### `.tabIndex ( a. HasAttr a => a Num -- a ) ::`
+#### `.def tabIndex ( a. HasAttr a => a Num -- a ) ;`
 
 Sets the HTML tabindex attribute.
 
-#### `.href ( a. HasAttr a => a Str -- a ) ::`
+#### `.def href ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML href attribute.
 
-#### `.src ( a. HasAttr a => a Str -- a ) ::`
+#### `.def src ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML src attribute.
 
-#### `.alt ( a. HasAttr a => a Str -- a ) ::`
+#### `.def alt ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML alt attribute.
 
-#### `.rel ( a. HasAttr a => a Str -- a ) ::`
+#### `.def rel ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML rel attribute.
 
-#### `.target ( a. HasAttr a => a Str -- a ) ::`
+#### `.def target ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML target attribute.
 
-#### `.targetBlank ( a. HasAttr a => a -- a ) ::`
+#### `.def targetBlank ( a. HasAttr a => a -- a ) ;`
 
 Sets target="_blank" and rel="noopener noreferrer".
 
-#### `.action ( a. HasAttr a => a Str -- a ) ::`
+#### `.def action ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML action attribute.
 
-#### `.method ( a. HasAttr a => a Str -- a ) ::`
+#### `.def method ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML method attribute.
 
-#### `.methodPost ( a. HasAttr a => a -- a ) ::`
+#### `.def methodPost ( a. HasAttr a => a -- a ) ;`
 
 Sets method="post".
 
-#### `.methodGet ( a. HasAttr a => a -- a ) ::`
+#### `.def methodGet ( a. HasAttr a => a -- a ) ;`
 
 Sets method="get".
 
-#### `.typeAttr ( a. HasAttr a => a Str -- a ) ::`
+#### `.def typeAttr ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML type attribute.
 
-#### `.typeText ( a. HasAttr a => a -- a ) ::`
+#### `.def typeText ( a. HasAttr a => a -- a ) ;`
 
 Sets type="text".
 
-#### `.typeSearch ( a. HasAttr a => a -- a ) ::`
+#### `.def typeSearch ( a. HasAttr a => a -- a ) ;`
 
 Sets type="search".
 
-#### `.typePassword ( a. HasAttr a => a -- a ) ::`
+#### `.def typePassword ( a. HasAttr a => a -- a ) ;`
 
 Sets type="password".
 
-#### `.typeEmail ( a. HasAttr a => a -- a ) ::`
+#### `.def typeEmail ( a. HasAttr a => a -- a ) ;`
 
 Sets type="email".
 
-#### `.typeNumber ( a. HasAttr a => a -- a ) ::`
+#### `.def typeNumber ( a. HasAttr a => a -- a ) ;`
 
 Sets type="number".
 
-#### `.typeHidden ( a. HasAttr a => a -- a ) ::`
+#### `.def typeHidden ( a. HasAttr a => a -- a ) ;`
 
 Sets type="hidden".
 
-#### `.typeCheckbox ( a. HasAttr a => a -- a ) ::`
+#### `.def typeCheckbox ( a. HasAttr a => a -- a ) ;`
 
 Sets type="checkbox".
 
-#### `.typeRadio ( a. HasAttr a => a -- a ) ::`
+#### `.def typeRadio ( a. HasAttr a => a -- a ) ;`
 
 Sets type="radio".
 
-#### `.typeButton ( a. HasAttr a => a -- a ) ::`
+#### `.def typeButton ( a. HasAttr a => a -- a ) ;`
 
 Sets type="button".
 
-#### `.typeSubmit ( a. HasAttr a => a -- a ) ::`
+#### `.def typeSubmit ( a. HasAttr a => a -- a ) ;`
 
 Sets type="submit".
 
-#### `.typeReset ( a. HasAttr a => a -- a ) ::`
+#### `.def typeReset ( a. HasAttr a => a -- a ) ;`
 
 Sets type="reset".
 
-#### `.maxLength ( a. HasAttr a => a Num -- a ) ::`
+#### `.def maxLength ( a. HasAttr a => a Num -- a ) ;`
 
 Sets the HTML maxlength attribute.
 
-#### `.minLength ( a. HasAttr a => a Num -- a ) ::`
+#### `.def minLength ( a. HasAttr a => a Num -- a ) ;`
 
 Sets the HTML minlength attribute.
 
-#### `.rowsAttr ( a. HasAttr a => a Num -- a ) ::`
+#### `.def rowsAttr ( a. HasAttr a => a Num -- a ) ;`
 
 Sets the HTML rows attribute.
 
-#### `.colsAttr ( a. HasAttr a => a Num -- a ) ::`
+#### `.def colsAttr ( a. HasAttr a => a Num -- a ) ;`
 
 Sets the HTML cols attribute.
 
-#### `.minAttr ( a. HasAttr a => a Num -- a ) ::`
+#### `.def minAttr ( a. HasAttr a => a Num -- a ) ;`
 
 Sets the HTML min attribute.
 
-#### `.maxAttr ( a. HasAttr a => a Num -- a ) ::`
+#### `.def maxAttr ( a. HasAttr a => a Num -- a ) ;`
 
 Sets the HTML max attribute.
 
-#### `.stepAttr ( a. HasAttr a => a Str -- a ) ::`
+#### `.def stepAttr ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML step attribute.
 
-#### `.inputMode ( a. HasAttr a => a Str -- a ) ::`
+#### `.def inputMode ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML inputmode attribute.
 
-#### `.patternAttr ( a. HasAttr a => a Str -- a ) ::`
+#### `.def patternAttr ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML pattern attribute.
 
-#### `.autocomplete ( a. HasAttr a => a Str -- a ) ::`
+#### `.def autocomplete ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML autocomplete attribute.
 
-#### `.autocompleteOff ( a. HasAttr a => a -- a ) ::`
+#### `.def autocompleteOff ( a. HasAttr a => a -- a ) ;`
 
 Sets autocomplete="off".
 
-#### `.autocapitalize ( a. HasAttr a => a Str -- a ) ::`
+#### `.def autocapitalize ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML autocapitalize attribute.
 
-#### `.autocapitalizeOff ( a. HasAttr a => a -- a ) ::`
+#### `.def autocapitalizeOff ( a. HasAttr a => a -- a ) ;`
 
 Sets autocapitalize="off".
 
-#### `.spellcheck ( a. HasAttr a => a Bool -- a ) ::`
+#### `.def spellcheck ( a. HasAttr a => a Bool -- a ) ;`
 
 Sets the HTML spellcheck attribute to "true" or "false".
 
-#### `.spellcheckFalse ( a. HasAttr a => a -- a ) ::`
+#### `.def spellcheckFalse ( a. HasAttr a => a -- a ) ;`
 
 Sets spellcheck="false".
 
-#### `.autofocus ( a. HasAttr a => a -- a ) ::`
+#### `.def autofocus ( a. HasAttr a => a -- a ) ;`
 
 Sets the HTML autofocus boolean attribute.
 
-#### `.disabledAttr ( a. HasAttr a => a -- a ) ::`
+#### `.def disabledAttr ( a. HasAttr a => a -- a ) ;`
 
 Sets the HTML disabled boolean attribute.
 
-#### `.hiddenAttr ( a. HasAttr a => a -- a ) ::`
+#### `.def hiddenAttr ( a. HasAttr a => a -- a ) ;`
 
 Sets the HTML hidden boolean attribute.
 
-#### `.checkedAttr ( a. HasAttr a => a -- a ) ::`
+#### `.def checkedAttr ( a. HasAttr a => a -- a ) ;`
 
 Sets the HTML checked boolean attribute.
 
-#### `.requiredAttr ( a. HasAttr a => a -- a ) ::`
+#### `.def requiredAttr ( a. HasAttr a => a -- a ) ;`
 
 Sets the HTML required boolean attribute.
 
-#### `.readonlyAttr ( a. HasAttr a => a -- a ) ::`
+#### `.def readonlyAttr ( a. HasAttr a => a -- a ) ;`
 
 Sets the HTML readonly boolean attribute.
 
-#### `.selectedAttr ( a. HasAttr a => a -- a ) ::`
+#### `.def selectedAttr ( a. HasAttr a => a -- a ) ;`
 
 Sets the HTML selected boolean attribute.
 
-#### `.role ( a. HasAttr a => a Str -- a ) ::`
+#### `.def role ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the ARIA role attribute.
 
-#### `.roleCombobox ( a. HasAttr a => a -- a ) ::`
+#### `.def roleCombobox ( a. HasAttr a => a -- a ) ;`
 
 Sets role="combobox".
 
-#### `.roleListbox ( a. HasAttr a => a -- a ) ::`
+#### `.def roleListbox ( a. HasAttr a => a -- a ) ;`
 
 Sets role="listbox".
 
-#### `.roleOption ( a. HasAttr a => a -- a ) ::`
+#### `.def roleOption ( a. HasAttr a => a -- a ) ;`
 
 Sets role="option".
 
-#### `.roleDialog ( a. HasAttr a => a -- a ) ::`
+#### `.def roleDialog ( a. HasAttr a => a -- a ) ;`
 
 Sets role="dialog".
 
-#### `.roleAlert ( a. HasAttr a => a -- a ) ::`
+#### `.def roleAlert ( a. HasAttr a => a -- a ) ;`
 
 Sets role="alert".
 
-#### `.roleStatus ( a. HasAttr a => a -- a ) ::`
+#### `.def roleStatus ( a. HasAttr a => a -- a ) ;`
 
 Sets role="status".
 
-#### `.ariaLabel ( a. HasAttr a => a Str -- a ) ::`
+#### `.def ariaLabel ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the aria-label attribute.
 
-#### `.ariaLabelledBy ( a. HasAttr a => a Str -- a ) ::`
+#### `.def ariaLabelledBy ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the aria-labelledby attribute.
 
-#### `.ariaDescribedBy ( a. HasAttr a => a Str -- a ) ::`
+#### `.def ariaDescribedBy ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the aria-describedby attribute.
 
-#### `.ariaControls ( a. HasAttr a => a Str -- a ) ::`
+#### `.def ariaControls ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the aria-controls attribute.
 
-#### `.ariaExpanded ( a. HasAttr a => a Bool -- a ) ::`
+#### `.def ariaExpanded ( a. HasAttr a => a Bool -- a ) ;`
 
 Sets the aria-expanded attribute to "true" or "false".
 
-#### `.ariaSelected ( a. HasAttr a => a Bool -- a ) ::`
+#### `.def ariaSelected ( a. HasAttr a => a Bool -- a ) ;`
 
 Sets the aria-selected attribute to "true" or "false".
 
-#### `.ariaActiveDescendant ( a. HasAttr a => a Str -- a ) ::`
+#### `.def ariaActiveDescendant ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the aria-activedescendant attribute.
 
-#### `.ariaAutocomplete ( a. HasAttr a => a Str -- a ) ::`
+#### `.def ariaAutocomplete ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the aria-autocomplete attribute.
 
-#### `.ariaCurrent ( a. HasAttr a => a Str -- a ) ::`
+#### `.def ariaCurrent ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the aria-current attribute.
 
-#### `.ariaCurrentPage ( a. HasAttr a => a -- a ) ::`
+#### `.def ariaCurrentPage ( a. HasAttr a => a -- a ) ;`
 
 Sets aria-current="page".
 
@@ -424,19 +424,19 @@ Sets aria-current="page".
 a "/home" href ariaCurrentPage "Home" text render  ' => "<a href=\"/home\" aria-current=\"page\">Home</a>"
 ```
 
-#### `.ariaHidden ( a. HasAttr a => a Bool -- a ) ::`
+#### `.def ariaHidden ( a. HasAttr a => a Bool -- a ) ;`
 
 Sets the aria-hidden attribute to "true" or "false".
 
-#### `.ariaHiddenTrue ( a. HasAttr a => a -- a ) ::`
+#### `.def ariaHiddenTrue ( a. HasAttr a => a -- a ) ;`
 
 Sets aria-hidden="true".
 
-#### `.ariaLive ( a. HasAttr a => a Str -- a ) ::`
+#### `.def ariaLive ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the aria-live attribute.
 
-#### `.dataAttr ( a. HasAttr a => a Str Str -- a ) ::`
+#### `.def dataAttr ( a. HasAttr a => a Str Str -- a ) ;`
 
 Sets a data-* attribute with the given suffix and value.
 
@@ -444,7 +444,7 @@ Sets a data-* attribute with the given suffix and value.
 input typeText "title" name 80 maxLength autocompleteOff spellcheckFalse "field" "main" dataAttr render  ' => "<input type=\"text\" name=\"title\" maxlength=\"80\" autocomplete=\"off\" spellcheck=\"false\" data-field=\"main\">"
 ```
 
-#### `.dataFlag ( a. HasAttr a => a Str -- a ) ::`
+#### `.def dataFlag ( a. HasAttr a => a Str -- a ) ;`
 
 Sets a boolean data-* attribute with an empty string value.
 
@@ -460,61 +460,61 @@ Browser DOM and event helpers for client-side islands and event handlers.
 
 ### Types
 
-#### `.Node () *`
+#### `.foreign Node ;`
 
 A DOM node.
 
-#### `.Event () *`
+#### `.foreign Event ;`
 
 A DOM event.
 
 ### Words
 
-#### `.targetValue ( Event -- Str ) **`
+#### `.foreign targetValue ( Event -- Str ) ;`
 
 The value string of the event target, or empty string if absent.
 
-#### `.targetChecked ( Event -- Bool ) **`
+#### `.foreign targetChecked ( Event -- Bool ) ;`
 
 True when the event target is checked.
 
-#### `.eventKey ( Event -- Str ) **`
+#### `.foreign eventKey ( Event -- Str ) ;`
 
 The key of a keyboard event.
 
-#### `.preventDefault ( Event -- ) **`
+#### `.foreign preventDefault ( Event -- ) ;`
 
 Prevents the browser default action for an event.
 
-#### `.isComposing ( Event -- Bool ) **`
+#### `.foreign isComposing ( Event -- Bool ) ;`
 
 True while an IME composition is active on the event.
 
-#### `.cursorOf ( Node -- Num ) **`
+#### `.foreign cursorOf ( Node -- Num ) ;`
 
 Current text selection cursor position on an input node.
 
-#### `.setInputValue ( Node Str Num -- ) **`
+#### `.foreign setInputValue ( Node Str Num -- ) ;`
 
 Updates an input node's value and caret position.
 
-#### `.scrollIntoView ( Node -- ) **`
+#### `.foreign scrollIntoView ( Node -- ) ;`
 
 Scrolls a DOM element into view if needed (block: nearest).
 
-#### `.formField ( Node Str -- Str ) **`
+#### `.foreign formField ( Node Str -- Str ) ;`
 
 Reads the value of a named field in the nearest enclosing form, or empty string.
 
-#### `.addEventListener ( Node Str ( Event -- ) -- ( -- Unit ) ) **`
+#### `.foreign addEventListener ( Node Str ( Event -- ) -- ( -- Unit ) ) ;`
 
 Attaches an event listener to a node; the returned quotation removes it.
 
-#### `.onAnimationFrame ( ( Num -- ) -- ( -- Unit ) ) **`
+#### `.foreign onAnimationFrame ( ( Num -- ) -- ( -- Unit ) ) ;`
 
 Calls the quotation with elapsed milliseconds each animation frame. Returns a stop quotation.
 
-#### `.isBrowser ( -- Bool ) **`
+#### `.foreign isBrowser ( -- Bool ) ;`
 
 True when running in a browser document environment (false during SSR).
 
@@ -527,399 +527,399 @@ text, attr, and child keep the parent element underneath the value they add.
 
 ### Words
 
-#### `.div ( -- ( Html Unit ) ) ::`
+#### `.def div ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<div>` element.
 
-#### `.span ( -- ( Html Unit ) ) ::`
+#### `.def span ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<span>` element.
 
-#### `.ul ( -- ( Html Unit ) ) ::`
+#### `.def ul ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<ul>` element.
 
-#### `.li ( -- ( Html Unit ) ) ::`
+#### `.def li ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<li>` element.
 
-#### `.ol ( -- ( Html Unit ) ) ::`
+#### `.def ol ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<ol>` element.
 
-#### `.dl ( -- ( Html Unit ) ) ::`
+#### `.def dl ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<dl>` element.
 
-#### `.dt ( -- ( Html Unit ) ) ::`
+#### `.def dt ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<dt>` element.
 
-#### `.dd ( -- ( Html Unit ) ) ::`
+#### `.def dd ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<dd>` element.
 
-#### `.main_ ( -- ( Html Unit ) ) ::`
+#### `.def main_ ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<main>` element.
 
-#### `.header ( -- ( Html Unit ) ) ::`
+#### `.def header ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<header>` element.
 
-#### `.footer ( -- ( Html Unit ) ) ::`
+#### `.def footer ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<footer>` element.
 
-#### `.section ( -- ( Html Unit ) ) ::`
+#### `.def section ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<section>` element.
 
-#### `.article ( -- ( Html Unit ) ) ::`
+#### `.def article ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<article>` element.
 
-#### `.aside ( -- ( Html Unit ) ) ::`
+#### `.def aside ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<aside>` element.
 
-#### `.nav ( -- ( Html Unit ) ) ::`
+#### `.def nav ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<nav>` element.
 
-#### `.details ( -- ( Html Unit ) ) ::`
+#### `.def details ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<details>` element.
 
-#### `.summary ( -- ( Html Unit ) ) ::`
+#### `.def summary ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<summary>` element.
 
-#### `.a ( -- ( Html Unit ) ) ::`
+#### `.def a ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<a>` element.
 
-#### `.button ( -- ( Html Unit ) ) ::`
+#### `.def button ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<button>` element.
 
-#### `.input ( -- ( Html Unit ) ) ::`
+#### `.def input ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<input>` element.
 
-#### `.output_ ( -- ( Html Unit ) ) ::`
+#### `.def output_ ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<output>` element.
 
-#### `.textarea ( -- ( Html Unit ) ) ::`
+#### `.def textarea ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<textarea>` element.
 
-#### `.select ( -- ( Html Unit ) ) ::`
+#### `.def select ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<select>` element.
 
-#### `.option ( -- ( Html Unit ) ) ::`
+#### `.def option ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<option>` element.
 
-#### `.optgroup ( -- ( Html Unit ) ) ::`
+#### `.def optgroup ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<optgroup>` element.
 
-#### `.label ( -- ( Html Unit ) ) ::`
+#### `.def label ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<label>` element.
 
-#### `.form ( -- ( Html Unit ) ) ::`
+#### `.def form ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<form>` element.
 
-#### `.progress ( -- ( Html Unit ) ) ::`
+#### `.def progress ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<progress>` element.
 
-#### `.meter ( -- ( Html Unit ) ) ::`
+#### `.def meter ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<meter>` element.
 
-#### `.fieldset ( -- ( Html Unit ) ) ::`
+#### `.def fieldset ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<fieldset>` element.
 
-#### `.legend ( -- ( Html Unit ) ) ::`
+#### `.def legend ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<legend>` element.
 
-#### `.datalist ( -- ( Html Unit ) ) ::`
+#### `.def datalist ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<datalist>` element.
 
-#### `.figure ( -- ( Html Unit ) ) ::`
+#### `.def figure ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<figure>` element.
 
-#### `.figcaption ( -- ( Html Unit ) ) ::`
+#### `.def figcaption ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<figcaption>` element.
 
-#### `.img ( -- ( Html Unit ) ) ::`
+#### `.def img ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<img>` element.
 
-#### `.picture ( -- ( Html Unit ) ) ::`
+#### `.def picture ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<picture>` element.
 
-#### `.source ( -- ( Html Unit ) ) ::`
+#### `.def source ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<source>` element.
 
-#### `.video ( -- ( Html Unit ) ) ::`
+#### `.def video ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<video>` element.
 
-#### `.audio ( -- ( Html Unit ) ) ::`
+#### `.def audio ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<audio>` element.
 
-#### `.iframe ( -- ( Html Unit ) ) ::`
+#### `.def iframe ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<iframe>` element.
 
-#### `.embed ( -- ( Html Unit ) ) ::`
+#### `.def embed ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<embed>` element.
 
-#### `.time ( -- ( Html Unit ) ) ::`
+#### `.def time ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<time>` element.
 
-#### `.mark ( -- ( Html Unit ) ) ::`
+#### `.def mark ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<mark>` element.
 
-#### `.p ( -- ( Html Unit ) ) ::`
+#### `.def p ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<p>` element.
 
-#### `.h1 ( -- ( Html Unit ) ) ::`
+#### `.def h1 ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<h1>` element.
 
-#### `.h2 ( -- ( Html Unit ) ) ::`
+#### `.def h2 ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<h2>` element.
 
-#### `.h3 ( -- ( Html Unit ) ) ::`
+#### `.def h3 ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<h3>` element.
 
-#### `.h4 ( -- ( Html Unit ) ) ::`
+#### `.def h4 ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<h4>` element.
 
-#### `.h5 ( -- ( Html Unit ) ) ::`
+#### `.def h5 ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<h5>` element.
 
-#### `.h6 ( -- ( Html Unit ) ) ::`
+#### `.def h6 ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<h6>` element.
 
-#### `.code ( -- ( Html Unit ) ) ::`
+#### `.def code ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<code>` element.
 
-#### `.pre ( -- ( Html Unit ) ) ::`
+#### `.def pre ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<pre>` element.
 
-#### `.blockquote ( -- ( Html Unit ) ) ::`
+#### `.def blockquote ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<blockquote>` element.
 
-#### `.var_ ( -- ( Html Unit ) ) ::`
+#### `.def var_ ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<var>` element.
 
-#### `.kbd ( -- ( Html Unit ) ) ::`
+#### `.def kbd ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<kbd>` element.
 
-#### `.samp ( -- ( Html Unit ) ) ::`
+#### `.def samp ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<samp>` element.
 
-#### `.cite ( -- ( Html Unit ) ) ::`
+#### `.def cite ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<cite>` element.
 
-#### `.dfn ( -- ( Html Unit ) ) ::`
+#### `.def dfn ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<dfn>` element.
 
-#### `.abbr ( -- ( Html Unit ) ) ::`
+#### `.def abbr ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<abbr>` element.
 
-#### `.small ( -- ( Html Unit ) ) ::`
+#### `.def small ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<small>` element.
 
-#### `.strong ( -- ( Html Unit ) ) ::`
+#### `.def strong ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<strong>` element.
 
-#### `.em ( -- ( Html Unit ) ) ::`
+#### `.def em ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<em>` element.
 
-#### `.br ( -- ( Html Unit ) ) ::`
+#### `.def br ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<br>` element.
 
-#### `.hr ( -- ( Html Unit ) ) ::`
+#### `.def hr ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<hr>` element.
 
-#### `.table ( -- ( Html Unit ) ) ::`
+#### `.def table ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<table>` element.
 
-#### `.caption ( -- ( Html Unit ) ) ::`
+#### `.def caption ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<caption>` element.
 
-#### `.colgroup ( -- ( Html Unit ) ) ::`
+#### `.def colgroup ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<colgroup>` element.
 
-#### `.col ( -- ( Html Unit ) ) ::`
+#### `.def col ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<col>` element.
 
-#### `.tbody ( -- ( Html Unit ) ) ::`
+#### `.def tbody ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<tbody>` element.
 
-#### `.thead ( -- ( Html Unit ) ) ::`
+#### `.def thead ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<thead>` element.
 
-#### `.tfoot ( -- ( Html Unit ) ) ::`
+#### `.def tfoot ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<tfoot>` element.
 
-#### `.tr ( -- ( Html Unit ) ) ::`
+#### `.def tr ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<tr>` element.
 
-#### `.td ( -- ( Html Unit ) ) ::`
+#### `.def td ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<td>` element.
 
-#### `.th ( -- ( Html Unit ) ) ::`
+#### `.def th ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<th>` element.
 
-#### `.style ( -- ( Html Unit ) ) ::`
+#### `.def style ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<style>` element.
 
-#### `.script ( -- ( Html Unit ) ) ::`
+#### `.def script ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<script>` element.
 
-#### `.noscript ( -- ( Html Unit ) ) ::`
+#### `.def noscript ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<noscript>` element.
 
-#### `.template ( -- ( Html Unit ) ) ::`
+#### `.def template ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<template>` element.
 
-#### `.slot ( -- ( Html Unit ) ) ::`
+#### `.def slot ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<slot>` element.
 
-#### `.svg ( -- ( Html Unit ) ) ::`
+#### `.def svg ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<svg>` element.
 
-#### `.g ( -- ( Html Unit ) ) ::`
+#### `.def g ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<g>` element.
 
-#### `.path ( -- ( Html Unit ) ) ::`
+#### `.def path ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<path>` element.
 
-#### `.circle ( -- ( Html Unit ) ) ::`
+#### `.def circle ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<circle>` element.
 
-#### `.rect ( -- ( Html Unit ) ) ::`
+#### `.def rect ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<rect>` element.
 
-#### `.line ( -- ( Html Unit ) ) ::`
+#### `.def line ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<line>` element.
 
-#### `.polyline ( -- ( Html Unit ) ) ::`
+#### `.def polyline ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<polyline>` element.
 
-#### `.polygon ( -- ( Html Unit ) ) ::`
+#### `.def polygon ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<polygon>` element.
 
-#### `.ellipse ( -- ( Html Unit ) ) ::`
+#### `.def ellipse ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<ellipse>` element.
 
-#### `.defs ( -- ( Html Unit ) ) ::`
+#### `.def defs ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<defs>` element.
 
-#### `.clipPath ( -- ( Html Unit ) ) ::`
+#### `.def clipPath ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<clipPath>` element.
 
-#### `.mask ( -- ( Html Unit ) ) ::`
+#### `.def mask ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<mask>` element.
 
-#### `.pattern ( -- ( Html Unit ) ) ::`
+#### `.def pattern ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<pattern>` element.
 
-#### `.linearGradient ( -- ( Html Unit ) ) ::`
+#### `.def linearGradient ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<linearGradient>` element.
 
-#### `.radialGradient ( -- ( Html Unit ) ) ::`
+#### `.def radialGradient ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<radialGradient>` element.
 
-#### `.stop ( -- ( Html Unit ) ) ::`
+#### `.def stop ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<stop>` element.
 
-#### `.use_ ( -- ( Html Unit ) ) ::`
+#### `.def use_ ( -- ( Html Unit ) ) ;`
 
 Creates an SVG `<use>` element.
 
-#### `.text ( ( Html v ) Str -- ( Html v ) ) ::`
+#### `.def text ( ( Html v ) Str -- ( Html v ) ) ;`
 
 Appends a static text node child to an Html element.
 
-#### `.liveText ( ( Html v ) ( Behavior Str ) -- ( Html v ) ) ::`
+#### `.def liveText ( ( Html v ) ( Behavior Str ) -- ( Html v ) ) ;`
 
 Appends a reactive text node driven by a string Behavior to an Html element.
 
-#### `.liveAttr ( ( Html v ) Str ( Behavior Str ) -- ( Html v ) ) ::`
+#### `.def liveAttr ( ( Html v ) Str ( Behavior Str ) -- ( Html v ) ) ;`
 
 Binds a named HTML attribute on an Html element to a string Behavior.
 
@@ -937,7 +937,7 @@ Element builders compose point-free on the stack.
 
 ### Types
 
-#### `.View ( a. View ( Html ( Stream a ) ) ) ==`
+#### `.newtype View a = ( Html ( Stream a ) ) ;`
 
 A reactive DOM element whose output is a Stream of messages.
 
@@ -954,23 +954,23 @@ A reactive DOM element whose output is a Stream of messages.
 
 ### Words
 
-#### `.viewStream ( ( View a ) -- ( Stream a ) ) ::`
+#### `.def viewStream ( ( View a ) -- ( Stream a ) ) ;`
 
 Extracts the message stream flowing up from a View.
 
-#### `.viewTree ( ( View a ) -- VNode ) ::`
+#### `.def viewTree ( ( View a ) -- VNode ) ;`
 
 Extracts the underlying VNode of a View.
 
-#### `.toComponent ( ( View a ) -- ( Component ( Stream a ) ) ) ::`
+#### `.def toComponent ( ( View a ) -- ( Component ( Stream a ) ) ) ;`
 
 Converts a View into a Component publishing its message Stream.
 
-#### `.discardOutput ( ( Component a ) -- ( Component Unit ) ) ::`
+#### `.def discardOutput ( ( Component a ) -- ( Component Unit ) ) ;`
 
 Discards a Component's outward value, producing Component Unit.
 
-#### `.children ( ( View a ) ( Array ( View a ) ) -- ( View a ) ) ::`
+#### `.def children ( ( View a ) ( Array ( View a ) ) -- ( View a ) ) ;`
 
 Nests an array of child Views inside a parent View, merging all message Streams.
 
@@ -978,271 +978,271 @@ Nests an array of child Views inside a parent View, merging all message Streams.
 div < span "a" text span "b" text > children [ drop 1 ] onClick render  ' => "<div><span>a</span><span>b</span></div>"
 ```
 
-#### `.el ( Str -- ( View a ) ) ::`
+#### `.def el ( Str -- ( View a ) ) ;`
 
 Creates an HTML element with an empty message stream.
 
-#### `.div ( -- ( View a ) ) ::`
+#### `.def div ( -- ( View a ) ) ;`
 
 Creates a reactive `<div>` View element.
 
-#### `.span ( -- ( View a ) ) ::`
+#### `.def span ( -- ( View a ) ) ;`
 
 Creates a reactive `<span>` View element.
 
-#### `.ul ( -- ( View a ) ) ::`
+#### `.def ul ( -- ( View a ) ) ;`
 
 Creates a reactive `<ul>` View element.
 
-#### `.li ( -- ( View a ) ) ::`
+#### `.def li ( -- ( View a ) ) ;`
 
 Creates a reactive `<li>` View element.
 
-#### `.p ( -- ( View a ) ) ::`
+#### `.def p ( -- ( View a ) ) ;`
 
 Creates a reactive `<p>` View element.
 
-#### `.input ( -- ( View a ) ) ::`
+#### `.def input ( -- ( View a ) ) ;`
 
 Creates a reactive `<input>` View element.
 
-#### `.button ( -- ( View a ) ) ::`
+#### `.def button ( -- ( View a ) ) ;`
 
 Creates a reactive `<button>` View element.
 
-#### `.section ( -- ( View a ) ) ::`
+#### `.def section ( -- ( View a ) ) ;`
 
 Creates a reactive `<section>` View element.
 
-#### `.header ( -- ( View a ) ) ::`
+#### `.def header ( -- ( View a ) ) ;`
 
 Creates a reactive `<header>` View element.
 
-#### `.footer ( -- ( View a ) ) ::`
+#### `.def footer ( -- ( View a ) ) ;`
 
 Creates a reactive `<footer>` View element.
 
-#### `.main_ ( -- ( View a ) ) ::`
+#### `.def main_ ( -- ( View a ) ) ;`
 
 Creates a reactive `<main>` View element.
 
-#### `.nav ( -- ( View a ) ) ::`
+#### `.def nav ( -- ( View a ) ) ;`
 
 Creates a reactive `<nav>` View element.
 
-#### `.a ( -- ( View a ) ) ::`
+#### `.def a ( -- ( View a ) ) ;`
 
 Creates a reactive `<a>` View element.
 
-#### `.label ( -- ( View a ) ) ::`
+#### `.def label ( -- ( View a ) ) ;`
 
 Creates a reactive `<label>` View element.
 
-#### `.form ( -- ( View a ) ) ::`
+#### `.def form ( -- ( View a ) ) ;`
 
 Creates a reactive `<form>` View element.
 
-#### `.article ( -- ( View a ) ) ::`
+#### `.def article ( -- ( View a ) ) ;`
 
 Creates a reactive `<article>` View element.
 
-#### `.h1 ( -- ( View a ) ) ::`
+#### `.def h1 ( -- ( View a ) ) ;`
 
 Creates a reactive `<h1>` View element.
 
-#### `.h2 ( -- ( View a ) ) ::`
+#### `.def h2 ( -- ( View a ) ) ;`
 
 Creates a reactive `<h2>` View element.
 
-#### `.h3 ( -- ( View a ) ) ::`
+#### `.def h3 ( -- ( View a ) ) ;`
 
 Creates a reactive `<h3>` View element.
 
-#### `.h4 ( -- ( View a ) ) ::`
+#### `.def h4 ( -- ( View a ) ) ;`
 
 Creates a reactive `<h4>` View element.
 
-#### `.strong ( -- ( View a ) ) ::`
+#### `.def strong ( -- ( View a ) ) ;`
 
 Creates a reactive `<strong>` View element.
 
-#### `.em ( -- ( View a ) ) ::`
+#### `.def em ( -- ( View a ) ) ;`
 
 Creates a reactive `<em>` View element.
 
-#### `.code ( -- ( View a ) ) ::`
+#### `.def code ( -- ( View a ) ) ;`
 
 Creates a reactive `<code>` View element.
 
-#### `.pre ( -- ( View a ) ) ::`
+#### `.def pre ( -- ( View a ) ) ;`
 
 Creates a reactive `<pre>` View element.
 
-#### `.textarea ( -- ( View a ) ) ::`
+#### `.def textarea ( -- ( View a ) ) ;`
 
 Creates a reactive `<textarea>` View element.
 
-#### `.text ( ( View a ) Str -- ( View a ) ) ::`
+#### `.def text ( ( View a ) Str -- ( View a ) ) ;`
 
 Appends a static text child to the View.
 
-#### `.liveText ( ( View a ) ( Behavior Str ) -- ( View a ) ) ::`
+#### `.def liveText ( ( View a ) ( Behavior Str ) -- ( View a ) ) ;`
 
 Appends a reactive text child driven by a string Behavior.
 
-#### `.liveAttr ( ( View a ) ( Behavior Str ) Str -- ( View a ) ) ::`
+#### `.def liveAttr ( ( View a ) ( Behavior Str ) Str -- ( View a ) ) ;`
 
 Binds a named HTML attribute on the View to a string Behavior.
 
-#### `.liveBoolAttr ( ( View a ) ( Behavior Bool ) Str -- ( View a ) ) ::`
+#### `.def liveBoolAttr ( ( View a ) ( Behavior Bool ) Str -- ( View a ) ) ;`
 
 Binds a named boolean HTML attribute on the View to a boolean Behavior.
 
-#### `.liveValue ( ( View a ) ( Behavior Str ) -- ( View a ) ) ::`
+#### `.def liveValue ( ( View a ) ( Behavior Str ) -- ( View a ) ) ;`
 
 Binds the View element's value property and attribute to a string Behavior.
 
-#### `.setValueOn ( ( View a ) ( Stream Str ) -- ( View a ) ) ::`
+#### `.def setValueOn ( ( View a ) ( Stream Str ) -- ( View a ) ) ;`
 
 Imperatively sets the View element's value whenever the string Stream fires.
 
-#### `.liveClass ( ( View a ) ( Behavior Bool ) Str -- ( View a ) ) ::`
+#### `.def liveClass ( ( View a ) ( Behavior Bool ) Str -- ( View a ) ) ;`
 
 Toggles a named CSS class on the View according to a boolean Behavior.
 
-#### `.liveStyle ( ( View a ) ( Behavior Str ) Str -- ( View a ) ) ::`
+#### `.def liveStyle ( ( View a ) ( Behavior Str ) Str -- ( View a ) ) ;`
 
 Binds a named inline CSS style property on the View to a string Behavior.
 
-#### `.focusOn ( ( View a ) ( Stream Event ) -- ( View a ) ) ::`
+#### `.def focusOn ( ( View a ) ( Stream Event ) -- ( View a ) ) ;`
 
 Focuses the View element whenever the Event Stream fires.
 
-#### `.onMount ( ( View a ) ( Node -- ( Effect Unit ) ) -- ( View a ) ) ::`
+#### `.def onMount ( ( View a ) ( Node -- ( Effect Unit ) ) -- ( View a ) ) ;`
 
 Runs a callback with the mounted DOM node; its returned effect runs on unmount.
 
-#### `.onUnmount ( ( View a ) ( Effect Unit ) -- ( View a ) ) ::`
+#### `.def onUnmount ( ( View a ) ( Effect Unit ) -- ( View a ) ) ;`
 
 Runs a cleanup effect when the View unmounts.
 
-#### `.emit ( ( View a ) ( Stream a ) -- ( View a ) ) ::`
+#### `.def emit ( ( View a ) ( Stream a ) -- ( View a ) ) ;`
 
 Merges an external message Stream into the View's output stream.
 
-#### `.onEvent ( ( View a ) Str ( Event -- a ) -- ( View a ) ) ::`
+#### `.def onEvent ( ( View a ) Str ( Event -- a ) -- ( View a ) ) ;`
 
 Listens for a DOM event on this element and emits mapped messages into its Stream.
 
-#### `.onEventMaybe ( ( View a ) Str ( Event -- ( Maybe a ) ) -- ( View a ) ) ::`
+#### `.def onEventMaybe ( ( View a ) Str ( Event -- ( Maybe a ) ) -- ( View a ) ) ;`
 
 Listens for a DOM event and emits only Just messages into the View's Stream.
 
-#### `.onSample ( ( View a ) ( Behavior b ) Str ( Event b -- a ) -- ( View a ) ) ::`
+#### `.def onSample ( ( View a ) ( Behavior b ) Str ( Event b -- a ) -- ( View a ) ) ;`
 
 Samples a Behavior when a DOM event fires, emitting the combined message into the View's Stream.
 
-#### `.onSampleMaybe ( ( View a ) ( Behavior b ) Str ( Event b -- ( Maybe a ) ) -- ( View a ) ) ::`
+#### `.def onSampleMaybe ( ( View a ) ( Behavior b ) Str ( Event b -- ( Maybe a ) ) -- ( View a ) ) ;`
 
 Samples a Behavior when a DOM event fires, emitting only Just messages into the View's Stream.
 
-#### `.onClick ( ( View a ) ( Event -- a ) -- ( View a ) ) ::`
+#### `.def onClick ( ( View a ) ( Event -- a ) -- ( View a ) ) ;`
 
 Listens for click events on the View and emits mapped messages.
 
-#### `.onInput ( ( View a ) ( Event -- a ) -- ( View a ) ) ::`
+#### `.def onInput ( ( View a ) ( Event -- a ) -- ( View a ) ) ;`
 
 Listens for input events on the View and emits mapped messages.
 
-#### `.onChange ( ( View a ) ( Event -- a ) -- ( View a ) ) ::`
+#### `.def onChange ( ( View a ) ( Event -- a ) -- ( View a ) ) ;`
 
 Listens for change events on the View and emits mapped messages.
 
-#### `.onSubmit ( ( View a ) ( Event -- a ) -- ( View a ) ) ::`
+#### `.def onSubmit ( ( View a ) ( Event -- a ) -- ( View a ) ) ;`
 
 Listens for submit events on the View and emits mapped messages.
 
-#### `.onFocus ( ( View a ) ( Event -- a ) -- ( View a ) ) ::`
+#### `.def onFocus ( ( View a ) ( Event -- a ) -- ( View a ) ) ;`
 
 Listens for focus events on the View and emits mapped messages.
 
-#### `.onBlur ( ( View a ) ( Event -- a ) -- ( View a ) ) ::`
+#### `.def onBlur ( ( View a ) ( Event -- a ) -- ( View a ) ) ;`
 
 Listens for blur events on the View and emits mapped messages.
 
-#### `.onKeyDown ( ( View a ) ( Event -- a ) -- ( View a ) ) ::`
+#### `.def onKeyDown ( ( View a ) ( Event -- a ) -- ( View a ) ) ;`
 
 Listens for keydown events on the View and emits mapped messages.
 
-#### `.onKeyDownMaybe ( ( View a ) ( Event -- ( Maybe a ) ) -- ( View a ) ) ::`
+#### `.def onKeyDownMaybe ( ( View a ) ( Event -- ( Maybe a ) ) -- ( View a ) ) ;`
 
 Listens for keydown events on the View and emits only Just messages.
 
-#### `.onMouseDown ( ( View a ) ( Event -- a ) -- ( View a ) ) ::`
+#### `.def onMouseDown ( ( View a ) ( Event -- a ) -- ( View a ) ) ;`
 
 Listens for mousedown events on the View and emits mapped messages.
 
-#### `.onClickSample ( ( Behavior b ) ( View a ) ( Event b -- a ) -- ( Behavior b ) ( View a ) ) ::`
+#### `.def onClickSample ( ( Behavior b ) ( View a ) ( Event b -- a ) -- ( Behavior b ) ( View a ) ) ;`
 
 Samples the Behavior sitting directly under the View on click/mousedown/keydown.
 
-#### `.onMouseDownSample ( ( Behavior b ) ( View a ) ( Event b -- a ) -- ( Behavior b ) ( View a ) ) ::`
+#### `.def onMouseDownSample ( ( Behavior b ) ( View a ) ( Event b -- a ) -- ( Behavior b ) ( View a ) ) ;`
 
 Samples the Behavior sitting directly under the View on mousedown and emits mapped messages.
 
-#### `.onKeyDownSampleMaybe ( ( Behavior b ) ( View a ) ( Event b -- ( Maybe a ) ) -- ( Behavior b ) ( View a ) ) ::`
+#### `.def onKeyDownSampleMaybe ( ( Behavior b ) ( View a ) ( Event b -- ( Maybe a ) ) -- ( Behavior b ) ( View a ) ) ;`
 
 Samples the Behavior sitting directly under the View on keydown and emits only Just messages.
 
-#### `.bindText ( ( Behavior s ) ( View a ) ( s -- Str ) -- ( Behavior s ) ( View a ) ) ::`
+#### `.def bindText ( ( Behavior s ) ( View a ) ( s -- Str ) -- ( Behavior s ) ( View a ) ) ;`
 
 Projects text from the Behavior underneath the View and binds it as live text.
 
-#### `.bindAttr ( ( Behavior s ) ( View a ) ( s -- Str ) Str -- ( Behavior s ) ( View a ) ) ::`
+#### `.def bindAttr ( ( Behavior s ) ( View a ) ( s -- Str ) Str -- ( Behavior s ) ( View a ) ) ;`
 
 Projects a string from the Behavior underneath the View and binds it to a named attribute.
 
-#### `.bindBoolAttr ( ( Behavior s ) ( View a ) ( s -- Bool ) Str -- ( Behavior s ) ( View a ) ) ::`
+#### `.def bindBoolAttr ( ( Behavior s ) ( View a ) ( s -- Bool ) Str -- ( Behavior s ) ( View a ) ) ;`
 
 Projects a boolean from the Behavior underneath the View and binds it to a named boolean attribute.
 
-#### `.bindClass ( ( Behavior s ) ( View a ) ( s -- Bool ) Str -- ( Behavior s ) ( View a ) ) ::`
+#### `.def bindClass ( ( Behavior s ) ( View a ) ( s -- Bool ) Str -- ( Behavior s ) ( View a ) ) ;`
 
 Projects a boolean from the Behavior underneath the View and toggles a named CSS class.
 
-#### `.bindStyle ( ( Behavior s ) ( View a ) ( s -- Str ) Str -- ( Behavior s ) ( View a ) ) ::`
+#### `.def bindStyle ( ( Behavior s ) ( View a ) ( s -- Str ) Str -- ( Behavior s ) ( View a ) ) ;`
 
 Projects a string from the Behavior underneath the View and binds it to an inline CSS property.
 
-#### `.bindValue ( ( Behavior s ) ( View a ) ( s -- Str ) -- ( Behavior s ) ( View a ) ) ::`
+#### `.def bindValue ( ( Behavior s ) ( View a ) ( s -- Str ) -- ( Behavior s ) ( View a ) ) ;`
 
 Projects a string from the Behavior underneath the View and binds it to the element's value.
 
-#### `.bindScroll ( ( Behavior s ) ( View a ) ( s -- Bool ) -- ( Behavior s ) ( View a ) ) ::`
+#### `.def bindScroll ( ( Behavior s ) ( View a ) ( s -- Bool ) -- ( Behavior s ) ( View a ) ) ;`
 
 Projects a boolean from the Behavior underneath the View and scrolls into view when true.
 
-#### `.bindChild ( ( Behavior s ) ( View a ) ( ( Behavior s ) -- ( View a ) ) -- ( Behavior s ) ( View a ) ) ::`
+#### `.def bindChild ( ( Behavior s ) ( View a ) ( ( Behavior s ) -- ( View a ) ) -- ( Behavior s ) ( View a ) ) ;`
 
 Builds a child View from the Behavior underneath and appends it to the parent View.
 
-#### `.bindEach ( Ord k => ( Behavior s ) ( View a ) ( s -- ( Array b ) ) ( b -- k ) ( ( Behavior b ) -- ( View a ) ) -- ( Behavior s ) ( View a ) ) ::`
+#### `.def bindEach ( Ord k => ( Behavior s ) ( View a ) ( s -- ( Array b ) ) ( b -- k ) ( ( Behavior b ) -- ( View a ) ) -- ( Behavior s ) ( View a ) ) ;`
 
 Projects an array from the Behavior underneath and renders a keyed reactive list of child Views.
 
-#### `.each ( Ord k => ( View a ) ( Behavior ( Array b ) ) ( b -- k ) ( ( Behavior b ) -- ( View a ) ) -- ( View a ) ) ::`
+#### `.def each ( Ord k => ( View a ) ( Behavior ( Array b ) ) ( b -- k ) ( ( Behavior b ) -- ( View a ) ) -- ( View a ) ) ;`
 
 Renders a keyed reactive list of child Views, merging all row streams into the parent View.
 
-#### `.scrollWhen ( ( View a ) ( Behavior Bool ) -- ( View a ) ) ::`
+#### `.def scrollWhen ( ( View a ) ( Behavior Bool ) -- ( View a ) ) ;`
 
 Scrolls this element into view whenever the Behavior becomes true.
 
-#### `.captureNode ( ( View a ) ( Ref ( Maybe Node ) ) -- ( View a ) ) ::`
+#### `.def captureNode ( ( View a ) ( Ref ( Maybe Node ) ) -- ( View a ) ) ;`
 
 Stores this element's mounted DOM Node in the Ref and clears it on unmount.
 
-#### `.loopView ( s ( s a -- s ) ( ( Behavior s ) -- ( View a ) ) -- ( Component ( Behavior s ) ) ) ::`
+#### `.def loopView ( s ( s a -- s ) ( ( Behavior s ) -- ( View a ) ) -- ( Component ( Behavior s ) ) ) ;`
 
 Ties a pure FRP feedback loop: state Behavior flows down into view,
 message Stream flows up into accum with the reducer ( state msg -- state ).
@@ -1262,37 +1262,37 @@ Core DOM typeclasses, component constructors, event wiring, and SSR/hydration en
 
 ### Classes
 
-#### `.Connectable ( a. ) &`
+#### `.class Connectable a ;`
 
 Connects a source stream into an open stream of the same type.
 
 - `.connect ( Connectable a => a a -- )` — Connects the source stream into the open target stream.
 
-#### `.BindOutput ( c o a b. ) &`
+#### `.class BindOutput c o a b ;`
 
 Connects one field of a child component's output into an open stream underneath.
 
 - `.bindOutput ( BindOutput c o a b => a ( c o ) ( o -- b ) -- a ( c o ) )` — Projects an output field from a component and connects it into the stream underneath.
 
-#### `.Container ( p c. ) &`
+#### `.class Container p c ;`
 
 Nests a child inside a parent, keeping the parent on the stack.
 
 - `.child ( Container p c => p c -- p )` — Appends a child inside the parent container.
 
-#### `.HasAttr ( a. ) &`
+#### `.class HasAttr a ;`
 
 Types that accept static HTML attributes.
 
 - `.attr ( HasAttr a => a Str Str -- a )` — Adds a static HTML attribute with the given name and value.
 
-#### `.Conditional ( a. ) &`
+#### `.class Conditional a ;`
 
 Elements or components that mount conditionally based on a boolean Behavior.
 
 - `.showWhen ( Conditional a => a ( Behavior Bool ) -- a )` — Mounts the element or component only while the boolean Behavior is true.
 
-#### `.Renderable ( a. ) &`
+#### `.class Renderable a ;`
 
 DOM trees that can be rendered to HTML strings and hydrated onto live DOM nodes.
 
@@ -1317,87 +1317,87 @@ DOM trees that can be rendered to HTML strings and hydrated onto live DOM nodes.
 
 ### Words
 
-#### `.wireEvent ( b ( Html a ) Str ( b -- ( Stream Event ) ) -- b ( Html b ) ) ::`
+#### `.def wireEvent ( b ( Html a ) Str ( b -- ( Stream Event ) ) -- b ( Html b ) ) ;`
 
 Connects a DOM event on the element into the named stream field of the record underneath.
 
-#### `.clicked ( ( Html v ) -- ( Stream Unit ) ) ::`
+#### `.def clicked ( ( Html v ) -- ( Stream Unit ) ) ;`
 
 Returns the click event Stream for an Html element.
 
-#### `.inputValues ( ( Html v ) -- ( Stream Str ) ) ::`
+#### `.def inputValues ( ( Html v ) -- ( Stream Str ) ) ;`
 
 Returns the input event value Stream for an Html element.
 
-#### `.changed ( ( Html v ) -- ( Stream Str ) ) ::`
+#### `.def changed ( ( Html v ) -- ( Stream Str ) ) ;`
 
 Returns the change event value Stream for an Html element.
 
-#### `.submitted ( ( Html v ) -- ( Stream Unit ) ) ::`
+#### `.def submitted ( ( Html v ) -- ( Stream Unit ) ) ;`
 
 Returns the form submit event Stream for an Html element.
 
-#### `.keyDowns ( ( Html v ) -- ( Stream Str ) ) ::`
+#### `.def keyDowns ( ( Html v ) -- ( Stream Str ) ) ;`
 
 Returns the keydown key-name Stream for an Html element.
 
-#### `.valueBehavior ( ( Html v ) -- ( Behavior Str ) ) ::`
+#### `.def valueBehavior ( ( Html v ) -- ( Behavior Str ) ) ;`
 
 Returns a Behavior tracking the input value of an Html element.
 
-#### `.checkedBehavior ( ( Html v ) -- ( Behavior Bool ) ) ::`
+#### `.def checkedBehavior ( ( Html v ) -- ( Behavior Bool ) ) ;`
 
 Returns a Behavior tracking the checked state of an Html element.
 
-#### `.childHtml ( ( Html v ) ( Html w ) -- ( Html v ) ) ::`
+#### `.def childHtml ( ( Html v ) ( Html w ) -- ( Html v ) ) ;`
 
 Appends a child Html element inside a parent Html element.
 
-#### `.childComponentInHtml ( ( Html v ) ( Component o ) -- ( Html v ) ) ::`
+#### `.def childComponentInHtml ( ( Html v ) ( Component o ) -- ( Html v ) ) ;`
 
 Appends a child Component inside a parent Html element.
 
-#### `.childComponent ( Semigroup o => ( Component o ) ( Component o ) -- ( Component o ) ) ::`
+#### `.def childComponent ( Semigroup o => ( Component o ) ( Component o ) -- ( Component o ) ) ;`
 
 Appends a child Component inside a parent Component and combines their outputs with concat.
 
-#### `.children ( Container p c => p ( Array c ) -- p ) ::`
+#### `.def children ( Container p c => p ( Array c ) -- p ) ;`
 
 Appends an array of children inside a parent container in order.
 
-#### `.component ( Monoid v, Semigroup v => m ( m v -- o ( Html w ) ) -- ( Component o ) ) ::`
+#### `.def component ( Monoid v, Semigroup v => m ( m v -- o ( Html w ) ) -- ( Component o ) ) ;`
 
 Builds a Component from initial state and a view builder receiving empty event slots.
 
-#### `.withState ( m ( v m -- m ) ( m -- ( Component v ) ) -- ( Component m ) ) ::`
+#### `.def withState ( m ( v m -- m ) ( m -- ( Component v ) ) -- ( Component m ) ) ;`
 
 Builds a Component from a seed model, updating the model output from the inner component's output.
 
-#### `.mapOutput ( ( Component a ) ( a -- b ) -- ( Component b ) ) ::`
+#### `.def mapOutput ( ( Component a ) ( a -- b ) -- ( Component b ) ) ;`
 
 Transforms a Component's output value using the given quotation.
 
-#### `.attrHtml ( ( Html v ) Str Str -- ( Html v ) ) ::`
+#### `.def attrHtml ( ( Html v ) Str Str -- ( Html v ) ) ;`
 
 Adds a static HTML attribute to an Html element.
 
-#### `.attrComponent ( ( Component o ) Str Str -- ( Component o ) ) ::`
+#### `.def attrComponent ( ( Component o ) Str Str -- ( Component o ) ) ;`
 
 Adds a static HTML attribute to a Component's root element.
 
-#### `.renderHtml ( ( Html v ) -- Str ) ::`
+#### `.def renderHtml ( ( Html v ) -- Str ) ;`
 
 Renders an Html tree to an HTML string.
 
-#### `.renderComponent ( ( Component o ) -- Str ) ::`
+#### `.def renderComponent ( ( Component o ) -- Str ) ;`
 
 Renders a Component tree to an HTML string.
 
-#### `.hydrateHtml ( Node ( Html v ) -- ( Effect ( Effect Unit ) ) ) ::`
+#### `.def hydrateHtml ( Node ( Html v ) -- ( Effect ( Effect Unit ) ) ) ;`
 
 Hydrates an Html tree onto a DOM node and returns an unmount effect.
 
-#### `.hydrateComponent ( Node ( Component o ) -- ( Effect ( Effect Unit ) ) ) ::`
+#### `.def hydrateComponent ( Node ( Component o ) -- ( Effect ( Effect Unit ) ) ) ;`
 
 Hydrates a Component tree onto a DOM node and returns an unmount effect.
 
@@ -1409,13 +1409,13 @@ Dynamic DOM regions: keyed lists, reactive switches, and conditional mounting.
 
 ### Types
 
-#### `.OutputMux ( a. ( Ref ( Array ( a -- ( Effect Unit ) ) ) ) ) -`
+#### `.alias OutputMux a = ( Ref ( Array ( a -- ( Effect Unit ) ) ) ) ;`
 
 Multiplexer ref shared by a dynamic region and its output subscribers.
 
 ### Classes
 
-#### `.MergeOutputs ( a. ) &`
+#### `.class MergeOutputs a ;`
 
 Combines outputs from dynamically created child components into a single output value.
 
@@ -1428,31 +1428,31 @@ Combines outputs from dynamically created child components into a single output 
 
 ### Words
 
-#### `.keyedList ( Ord k => ( Behavior ( Array a ) ) ( a -- k ) ( ( Behavior a ) -- ( Component r ) ) -- ( Component ( Behavior ( Array r ) ) ) ) ::`
+#### `.def keyedList ( Ord k => ( Behavior ( Array a ) ) ( a -- k ) ( ( Behavior a ) -- ( Component r ) ) -- ( Component ( Behavior ( Array r ) ) ) ) ;`
 
 Renders a keyed reactive list of row components and exposes their outputs as an array Behavior.
 
-#### `.mergeStream ( ( OutputMux a ) ( a -- ( Stream b ) ) -- ( Stream b ) ) ::`
+#### `.def mergeStream ( ( OutputMux a ) ( a -- ( Stream b ) ) -- ( Stream b ) ) ;`
 
 Projects a stream from each dynamic child into a single merged stream.
 
-#### `.keyedListMerged ( MergeOutputs o, Ord k => ( Behavior ( Array a ) ) ( a -- k ) ( ( Behavior a ) -- ( Component o ) ) -- ( Component o ) ) ::`
+#### `.def keyedListMerged ( MergeOutputs o, Ord k => ( Behavior ( Array a ) ) ( a -- k ) ( ( Behavior a ) -- ( Component o ) ) -- ( Component o ) ) ;`
 
 Keyed list that merges every row's output into one combined output.
 
-#### `.switchComponent ( ( Behavior ( Component o ) ) -- ( Component ( Behavior o ) ) ) ::`
+#### `.def switchComponent ( ( Behavior ( Component o ) ) -- ( Component ( Behavior o ) ) ) ;`
 
 Dynamically switches between components driven by a Behavior, exposing the active output Behavior.
 
-#### `.whenHtml ( ( Html v ) ( Behavior Bool ) -- ( Html v ) ) ::`
+#### `.def whenHtml ( ( Html v ) ( Behavior Bool ) -- ( Html v ) ) ;`
 
 Conditionally mounts an Html element while the boolean Behavior is true.
 
-#### `.whenBuilt ( ( Component o ) ( Behavior Bool ) -- ( Component o ) ) ::`
+#### `.def whenBuilt ( ( Component o ) ( Behavior Bool ) -- ( Component o ) ) ;`
 
 Conditionally mounts a Component while the boolean Behavior is true.
 
-#### `.matchComponent ( MergeOutputs o => ( Behavior s ) ( s -- ( Component o ) ) -- ( Component o ) ) ::`
+#### `.def matchComponent ( MergeOutputs o => ( Behavior s ) ( s -- ( Component o ) ) -- ( Component o ) ) ;`
 
 Builds a component for the current behavior value while maintaining one stable merged output.
 
