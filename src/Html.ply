@@ -195,6 +195,15 @@
 '' Creates an HTML `<em>` element.
 ..def em ( -- ( Html Unit ) ) unit "em" html ;
 
+'' Creates an HTML `<ruby>` element.
+..def ruby ( -- ( Html Unit ) ) unit "ruby" html ;
+
+'' Creates an HTML `<rt>` element.
+..def rt ( -- ( Html Unit ) ) unit "rt" html ;
+
+'' Creates an HTML `<rp>` element.
+..def rp ( -- ( Html Unit ) ) unit "rp" html ;
+
 '' Creates an HTML `<br>` element.
 ..def br ( -- ( Html Unit ) ) unit "br" html ;
 

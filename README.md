@@ -775,6 +775,18 @@ Creates an HTML `<strong>` element.
 
 Creates an HTML `<em>` element.
 
+#### `.def ruby ( -- ( Html Unit ) ) ;`
+
+Creates an HTML `<ruby>` element.
+
+#### `.def rt ( -- ( Html Unit ) ) ;`
+
+Creates an HTML `<rt>` element.
+
+#### `.def rp ( -- ( Html Unit ) ) ;`
+
+Creates an HTML `<rp>` element.
+
 #### `.def br ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<br>` element.
