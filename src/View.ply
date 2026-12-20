@@ -226,6 +226,21 @@
 '' Creates a reactive `<em>` View element.
 ..def em ( -- ( View a ) ) "em" el ;
 
+'' Creates a reactive `<del>` View element.
+..def del ( -- ( View a ) ) "del" el ;
+
+'' Creates a reactive `<s>` View element.
+..def s ( -- ( View a ) ) "s" el ;
+
+'' Creates a reactive `<ins>` View element.
+..def ins ( -- ( View a ) ) "ins" el ;
+
+'' Creates a reactive `<sup>` View element.
+..def sup ( -- ( View a ) ) "sup" el ;
+
+'' Creates a reactive `<sub>` View element.
+..def sub_ ( -- ( View a ) ) "sub" el ;
+
 '' Creates a reactive `<code>` View element.
 ..def code ( -- ( View a ) ) "code" el ;
 

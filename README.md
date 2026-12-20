@@ -900,6 +900,26 @@ Creates an HTML `<strong>` element.
 
 Creates an HTML `<em>` element.
 
+#### `.def del ( -- ( Html Unit ) ) ;`
+
+Creates an HTML `<del>` element.
+
+#### `.def s ( -- ( Html Unit ) ) ;`
+
+Creates an HTML `<s>` element.
+
+#### `.def ins ( -- ( Html Unit ) ) ;`
+
+Creates an HTML `<ins>` element.
+
+#### `.def sup ( -- ( Html Unit ) ) ;`
+
+Creates an HTML `<sup>` element.
+
+#### `.def sub_ ( -- ( Html Unit ) ) ;`
+
+Creates an HTML `<sub>` element.
+
 #### `.def ruby ( -- ( Html Unit ) ) ;`
 
 Creates an HTML `<ruby>` element.
@@ -1262,6 +1282,26 @@ Creates a reactive `<strong>` View element.
 #### `.def em ( -- ( View a ) ) ;`
 
 Creates a reactive `<em>` View element.
+
+#### `.def del ( -- ( View a ) ) ;`
+
+Creates a reactive `<del>` View element.
+
+#### `.def s ( -- ( View a ) ) ;`
+
+Creates a reactive `<s>` View element.
+
+#### `.def ins ( -- ( View a ) ) ;`
+
+Creates a reactive `<ins>` View element.
+
+#### `.def sup ( -- ( View a ) ) ;`
+
+Creates a reactive `<sup>` View element.
+
+#### `.def sub_ ( -- ( View a ) ) ;`
+
+Creates a reactive `<sub>` View element.
 
 #### `.def code ( -- ( View a ) ) ;`
 
