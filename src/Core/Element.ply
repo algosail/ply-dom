@@ -7,13 +7,14 @@
 .use "@plylang/reactive" Behavior Stream clock ;
 .use "Host" Event Node ;
 .use "Internal/Binding"
-  AttrBinding DynamicAttr ValueBinding CheckedBinding SetValueStream FocusStream BoolAttrBinding
-  ClassToggle StyleBinding
+  AttrBinding DynamicAttr OptionalAttr ValueBinding CheckedBinding SetValueStream FocusStream
+  BoolAttrBinding ClassToggle StyleBinding OptionalStyle
 ;
 .use "Internal/EventRegistry" EventSource newEventSource ;
+..use "Internal/VNode" Namespace HtmlNs SvgNs CustomNs ;
 .use "Internal/VNode"
-  VNode ElBox MountHookBox El Cleanup MountHook pushChild pushBinding StaticText DynamicText
-  collectClasses .vnodeCollectClasses findByAttr .vnodeFindByAttr
+  VNode ElBox MountHookBox El Fragment Cleanup MountHook pushChild pushBinding StaticText
+  DynamicText collectClasses .vnodeCollectClasses findByAttr .vnodeFindByAttr
 ;
 .use "Runtime/Hydrate" startFrame unmount bothStop rooted hydrateNode ;
 
@@ -23,8 +24,19 @@
 '' A mounted-capable reactive component publishing an output value alongside its VNode tree.
 ..data Component o .out o .tree VNode ;
 
-'' Creates an element in the given namespace. An empty namespace is HTML.
-..def tag ( v Str Str -- ( Html v ) ) swap <> <> newEventSource ElBox El Html ;
+'' Creates an element in the given Namespace (HtmlNs, SvgNs, or CustomNs).
+..def tag ( v Namespace Str -- ( Html v ) ) swap <> <> newEventSource ElBox El Html ;
+
+'' Creates an empty Html Fragment that accepts children without rendering a wrapper DOM element.
+..def frag ( -- ( Html Unit ) ) unit <> Fragment Html ;
+
+'' Groups multiple Html nodes into a single Fragment without adding a wrapper DOM element.
+..def fragment ( ( Array ( Html Unit ) ) -- ( Html Unit ) )
+  [ tree>> ] map Fragment unit swap Html
+;
+
+'' Promotes an Html element (e.g. static markup with onMount) directly into a Component.
+..def fromHtml ( ( Html v ) -- ( Component v ) ) [ out>> ] [ tree>> ] bi Component ;
 
 '' Runs the cleanup effect before unmounting the element. A second unmount is a no-op.
 ..def onUnmount ( ( Html v ) ( Effect Unit ) -- ( Html v ) )
@@ -55,6 +67,12 @@
 '' Appends a static text node child to an Html element.
 ..def text ( ( Html v ) Str -- ( Html v ) ) Nothing new StaticText addChild ;
 
+'' Appends a static text node when Just, or leaves the Html element unchanged when Nothing.
+..def maybeText ( ( Html v ) ( Maybe Str ) -- ( Html v ) )
+  [ Just -> Just>> text,
+    Nothing -> drop ] call
+;
+
 '' Appends a reactive text node driven by a string Behavior to an Html element.
 ..def liveText ( ( Html v ) ( Behavior Str ) -- ( Html v ) )
   Nothing new DynamicText addChild
@@ -62,6 +80,11 @@
 
 '' Binds a named HTML attribute on an Html element to a string Behavior.
 ..def liveAttr ( ( Html v ) Str ( Behavior Str ) -- ( Html v ) ) DynamicAttr addBinding ;
+
+'' Binds a named HTML attribute to a Maybe Str Behavior (removes the attribute when Nothing).
+..def liveMaybeAttr ( ( Html v ) Str ( Behavior ( Maybe Str ) ) -- ( Html v ) )
+  OptionalAttr addBinding
+;
 
 '' Binds an Html element's value property and attribute to a string Behavior.
 ..def liveValue ( ( Html v ) ( Behavior Str ) -- ( Html v ) ) ValueBinding addBinding ;
@@ -85,6 +108,11 @@
 
 '' Binds a named inline CSS style property on an Html element to a string Behavior.
 ..def liveStyle ( ( Html v ) Str ( Behavior Str ) -- ( Html v ) ) StyleBinding addBinding ;
+
+'' Binds a named inline CSS style property to a Maybe Str Behavior (removes the property when Nothing).
+..def liveMaybeStyle ( ( Html v ) Str ( Behavior ( Maybe Str ) ) -- ( Html v ) )
+  OptionalStyle addBinding
+;
 
 '' Appends a child VNode to a Component's root element.
 ..def addComponentChild ( ( Component o ) VNode -- ( Component o ) )

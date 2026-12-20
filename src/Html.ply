@@ -1,13 +1,13 @@
 '' HTML and SVG element constructors returning Html Unit.
 '' text, attr, and child keep the parent element underneath the value they add.
 
-..use "Core/Element" text liveText liveAttr ;
-..use "Core/Component" attr child children bindOutput ;
-.use "Core/Element" Html tag ;
+..use "Core/Element" frag fragment fromHtml text maybeText liveText liveAttr liveMaybeAttr liveMaybeStyle ;
+..use "Core/Component" attr maybeAttr boolAttr child maybeChild children childMap when withMaybe bindOutput ;
+.use "Core/Element" Html Namespace HtmlNs SvgNs tag ;
 
-.def html ( v Str -- ( Html v ) ) "" swap tag ;
+.def html ( v Str -- ( Html v ) ) HtmlNs swap tag ;
 
-.def svgTag ( v Str -- ( Html v ) ) "http://www.w3.org/2000/svg" swap tag ;
+.def svgTag ( v Str -- ( Html v ) ) SvgNs swap tag ;
 
 '' Creates an HTML `<div>` element.
 ..def div ( -- ( Html Unit ) ) unit "div" html ;

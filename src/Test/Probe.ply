@@ -1,13 +1,14 @@
 '' Components hydrated by the host test suite: raw events, cleared fields,
 '' keyed lists beside static siblings, switches, animation frames, gates, branches, and lifecycle hooks.
 
-.use "@plylang/prelude" filter falsity map show id equal ;
+.use "@plylang/prelude" filter falsity map show id equal inc concat append ;
 .use "@plylang/maybe" Maybe Just Nothing ;
-.use "@plylang/refs" Ref new write ;
-.use "@plylang/effect" Effect ;
-.use "@plylang/reactive/Stream" listenAt ;
+.use "@plylang/refs" Ref new read write modify_ ;
+.use "@plylang/effect" Effect perform ;
+.use "@plylang/reactive/Stream" LiveStream occurrences listenAt ;
 .use "@plylang/reactive"
   Behavior BehaviorSink behaviorSink time Stream clock sampleAt StreamSink streamSink
+  filterMap snapshot switchMap runNow
 ;
 .use "Host" Node ;
 .use "Internal/EventRegistry" event keyOf ;
@@ -20,6 +21,8 @@
   keyDowns render
 ;
 .use "Html" div button input form span text child attr ;
+.use "View" View ;
+.use "View" .V ;
 
 '' Test fixture pairing a keyed-list view with a push callback for updating items.
 ..data Shelf .view (Html Unit) .push ((Array Str) --) ;
@@ -279,6 +282,214 @@
   Nothing new streamSink packAim
   [ actedView ] component
   Acted
+;
+
+..data DemoMode | DemoIdle | DemoActive Str ;
+
+.data DemoMsg | Toggle | Bump | SetText Str | SetFlag Bool | Submit ;
+
+..data DemoState .mode DemoMode .note (Maybe Str) .hits Num .typed Str .flag Bool .submits Num ;
+
+.def demoStep ( DemoState DemoMsg -- DemoState )
+  _ Toggle -> drop
+    dup mode>>
+    [ DemoIdle -> drop "on" DemoActive >>mode "ok" Just >>note,
+      DemoActive -> drop DemoIdle >>mode Nothing >>note ] call,
+  _ Bump -> drop dup hits>> inc >>hits,
+  _ SetText -> SetText>> >>typed,
+  _ SetFlag -> SetFlag>> >>flag,
+  _ Submit -> drop dup submits>> inc >>submits
+;
+
+.def demoModeView ( DemoMode -- ( View DemoMsg ) )
+  DemoIdle -> drop V/button "start" V/text Toggle V/onClickMsg,
+  DemoActive -> DemoActive>>
+    V/frag
+    swap V/dt swap V/text V/child
+    V/dd
+      V/button "bump" V/text Bump V/onClickMsg V/child
+      V/button "stop" V/text Toggle V/onClickMsg V/child
+    V/child
+;
+
+.def demoNoteView ( Str -- ( View DemoMsg ) )
+  V/p swap V/text
+  V/button "clear" V/text Toggle V/onClickMsg V/child
+;
+
+.def subBumpView ( ( Behavior Num ) -- ( View Num ) )
+  V/button "data-sub" "1" V/attr [ show ] V/bindText 1 V/onClickMsg nip
+;
+
+.def demoFormView ( ( Behavior DemoState ) -- ( View DemoMsg ) )
+  V/form Submit V/onSubmitMsg
+  V/input [ SetText ] V/onInputValue Submit V/onEnter V/child
+  V/input "type" "checkbox" V/attr [ SetFlag ] V/onChecked V/child
+  nip
+;
+
+.def demoRoot ( ( Behavior DemoState ) -- ( View DemoMsg ) )
+  V/div
+  [ note>> ] "data-note" V/bindMaybeAttr
+  [ note>> [ drop "red" ] map ] "color" V/bindMaybeStyle
+  [ mode>> ] [ demoModeView ] V/bindMatch
+  [ note>> ] [ demoNoteView ] V/bindMaybe
+  [ hits>> ] [ subBumpView ] [ drop Bump ] V/bindView
+  [ demoFormView ] V/bindChild
+  nip
+;
+
+'' Test fixture exercising Fragment in bindMatch, bindView, bindMaybeAttr, bindMaybeStyle, bindMaybe, and typed events.
+..def demoLoop ( -- ( Component ( Behavior DemoState ) ) )
+  DemoIdle Nothing 0 "" false 0 DemoState [ demoStep ] [ demoRoot ] V/loopView
+;
+
+.data AudioMsg | AudioPlay | AudioPick Str ;
+
+..data AudioFixture
+  .log (Ref (Array Str))
+  .view (Component (Behavior Str))
+;
+
+.def audioStep ( Str AudioMsg -- Str )
+  _ AudioPlay -> drop,
+  _ AudioPick -> nip AudioPick>>
+;
+
+.def logLine ( Str ( Ref ( Array Str ) ) -- ( Effect Unit ) )
+  [ swap [ append ] cons modify_ unit ] cons cons Effect
+;
+
+.def voicePicked ( AudioMsg -- ( Maybe Str ) )
+  AudioPick -> AudioPick>> Just,
+  AudioPlay -> drop Nothing
+;
+
+.def audioEffects ( ( Behavior Str ) ( Stream AudioMsg ) ( Ref ( Array Str ) ) -- ( Stream ( Effect Unit ) ) )
+  unrot
+  dup2 snapshot [ "play:" swap concat ] map
+  [ nip [ voicePicked ] filterMap [ "save:" swap concat ] map ] dip
+  swap concat
+  swap [ logLine ] cons map
+;
+
+.def audioView ( ( Behavior Str ) -- ( V/View AudioMsg ) )
+  V/div
+  [ V/span [ ] V/bindText nip ] V/bindChild
+  V/button "play" V/text AudioPlay V/onClickMsg V/child
+  V/button "male" V/text "m" AudioPick V/onClickMsg V/child
+  nip
+;
+
+'' Test fixture exercising loopEffect: pure step, impulse + post-step snapshot effects, SSR silence, unmount cleanup.
+..def audioEffectFixture ( -- AudioFixture )
+  <> new dup
+  [ audioEffects ] cons
+  "f" [ audioStep ] rot [ audioView ] V/loopEffect
+  AudioFixture
+;
+
+.data SearchMsg | Ask Str | Reply Str ;
+
+..data SearchState .query Str .result Str ;
+
+..data SearchFixture
+  .log (Ref (Array Str))
+  .cancels (Ref Num)
+  .pushA (Str --)
+  .pushB (Str --)
+  .view (Component (Behavior SearchState))
+;
+
+.def searchStep ( SearchState SearchMsg -- SearchState )
+  _ Ask -> Ask>> >>query,
+  _ Reply -> Reply>> >>result
+;
+
+.def runTwoEff ( ( Effect Unit ) ( Effect Unit ) -- Unit ) [ perform drop ] dip perform ;
+
+.def trackStreamSub ( ( a Num -- ( Effect Unit ) ) ( Stream a ) ( Ref Num ) -- ( Effect Unit ) )
+  [ listenAt ] dip
+  [ [ inc ] modify_ unit ] cons Effect
+  [ runTwoEff ] cons cons Effect
+;
+
+.def trackedStream ( ( Stream a ) ( Ref Num ) -- ( Stream a ) )
+  over [ occurrences ] cons
+  unrot [ trackStreamSub ] cons cons
+  LiveStream
+;
+
+.def askQuery ( SearchMsg -- ( Maybe Str ) )
+  Ask -> Ask>> Just,
+  Reply -> drop Nothing
+;
+
+.def replyText ( SearchMsg -- ( Maybe Str ) )
+  Reply -> Reply>> Just,
+  Ask -> drop Nothing
+;
+
+.def pickSearchSource ( Str ( Stream Str ) ( Stream Str ) -- ( Stream SearchMsg ) )
+  rot "a" equal
+  [ drop ]
+  [ nip ]
+  if
+  [ Reply ] map
+;
+
+.data SearchEnv
+  .log (Ref (Array Str))
+  .streamA (Stream Str)
+  .streamB (Stream Str)
+;
+
+.def searchWire ( ( Behavior SearchState ) ( Stream SearchMsg ) SearchEnv -- ( Stream SearchMsg ) ( Stream ( Effect Unit ) ) )
+  [ nip dup [ askQuery ] filterMap ] dip
+  dup [ streamA>> ] [ streamB>> ] bi [ pickSearchSource ] cons cons
+  [ swap ] dip switchMap runNow
+  unrot
+  [ [ replyText ] filterMap ] dip
+  log>> [ [ "got:" swap concat ] dip logLine ] cons map
+;
+
+.def searchView ( ( Behavior SearchState ) -- ( V/View SearchMsg ) )
+  V/div
+  V/input [ Ask ] V/onInputValue V/child
+  [ V/span [ result>> ] V/bindText nip ] V/bindChild
+  nip
+;
+
+.def pushSearchNow ( Str ( StreamSink Str ) -- ) clock inc dup .clock = swap push>> call ;
+
+.data SearchParts
+  .log (Ref (Array Str))
+  .cancels (Ref Num)
+  .sinkA (StreamSink Str)
+  .sinkB (StreamSink Str)
+;
+
+.def envFromParts ( SearchParts -- SearchEnv )
+  { dup log>> .log
+    dup [ sinkA>> stream>> ] [ cancels>> ] bi trackedStream .streamA
+    [ sinkB>> stream>> ] [ cancels>> ] bi trackedStream .streamB
+  } SearchEnv
+;
+
+.def searchLoopWith ( SearchEnv -- ( Component ( Behavior SearchState ) ) )
+  [ searchWire ] cons
+  "" "" SearchState [ searchStep ] rot [ searchView ] V/loopReact
+;
+
+'' Test fixture exercising loopReact: switchMap async feedback with inner cancellation + derived side effects.
+..def searchReactFixture ( -- SearchFixture )
+  <> new 0 new streamSink streamSink SearchParts
+  { dup log>> .log
+    dup cancels>> .cancels
+    dup sinkA>> [ pushSearchNow ] cons .pushA
+    dup sinkB>> [ pushSearchNow ] cons .pushB
+    envFromParts searchLoopWith .view
+  } SearchFixture
 ;
 
 '' Entry check so the test harness exercises compilation of Probe.

@@ -1,7 +1,7 @@
 '' Core DOM typeclasses, component constructors, event wiring, and SSR/hydration entrypoints.
 
 .use "@plylang/prelude" Semigroup Monoid empty concat map fold ;
-.use "@plylang/maybe" Maybe Just Nothing isJust fromMaybe ;
+.use "@plylang/maybe" Maybe Just Nothing isJust ;
 .use "@plylang/effect" Effect catch message ;
 .use "@plylang/reactive" Behavior constant Stream sealStream emptyStream clock ;
 .use "Host" Event Node refEqual ;
@@ -12,8 +12,9 @@
 .use "Internal/VNode" renderToString ;
 .use "Internal/Binding" StaticAttr ;
 .use "Core/Element"
-  Html Component tag text liveValue liveBoolAttr liveClass liveStyle addChild addComponentChild
-  addBinding addComponentBinding events adoptVNode findByAttr collectClasses withOut
+  Namespace HtmlNs Html Component fragment fromHtml tag text maybeText liveValue liveBoolAttr
+  liveClass liveStyle liveMaybeAttr liveMaybeStyle addChild addComponentChild addBinding
+  addComponentBinding events adoptVNode findByAttr collectClasses withOut
 ;
 .use "Core/Dynamic" whenHtml whenBuilt ;
 
@@ -108,8 +109,31 @@
   .child childComponent
 ;
 
+'' Appends an optional child inside a parent container when Just, leaving the parent unchanged when Nothing.
+..def maybeChild ( Container p c => p ( Maybe c ) -- p )
+  [ Just -> Just>> child,
+    Nothing -> drop ] call
+;
+
+.impl Container p c => Container p (Maybe c)
+  .child maybeChild
+;
+
 '' Appends an array of children inside a parent container in order.
 ..def children ( Container p c => p ( Array c ) -- p ) swap [ child ] fold ;
+
+'' Maps each item in an array to a child and appends them all inside the parent container.
+..def childMap ( Container p c => p ( Array a ) ( a -- c ) -- p ) map children ;
+
+'' Applies a builder quotation to a value when the condition is true; otherwise leaves it unchanged.
+..def when ( a Bool ( a -- a ) -- a ) swap [ call ] [ drop ] if ;
+
+'' Applies a builder quotation with the unwrapped value when Just; otherwise leaves the target unchanged.
+..def withMaybe ( a ( Maybe b ) ( a b -- a ) -- a )
+  swap
+  [ Just -> Just>> swap call,
+    Nothing -> drop2 ] call
+;
 
 '' Builds a Component from initial state and a view builder receiving empty event slots.
 ..def component ( Monoid v, Semigroup v => m ( m v -- o ( Html w ) ) -- ( Component o ) )
@@ -152,6 +176,19 @@
 
 .impl HasAttr (Component o)
   .attr attrComponent
+;
+
+'' Adds a static HTML attribute when Just, or leaves the element unchanged when Nothing.
+..def maybeAttr ( a. HasAttr a => a Str ( Maybe Str ) -- a )
+  [ Just -> Just>> attr,
+    Nothing -> drop2 ] call
+;
+
+'' Adds a boolean HTML attribute when true, or leaves the element unchanged when false.
+..def boolAttr ( a. HasAttr a => a Str Bool -- a )
+  [ "" attr ]
+  [ drop ]
+  if
 ;
 
 '' Elements or components that mount conditionally based on a boolean Behavior.
@@ -204,7 +241,7 @@
 
 ' --------------------------------------------------------------------------------------------------
 ' Checks
-.def unitTag ( Str -- ( Html Unit ) ) unit swap "" swap tag ;
+.def unitTag ( Str -- ( Html Unit ) ) unit HtmlNs rot tag ;
 
 .def restStr ( Str -- ( Behavior Str ) ) constant ;
 
@@ -306,11 +343,10 @@
 
 .test "line" < "<p>Hi</p>" > page render ;
 
-.test "foundPart" < "<p data-kit-part=\"note\">one</p>" >
+.test "foundPart" < "<p data-kit-part=\"note\">one</p>" Just >
   noted
   "data-kit-part" "note" findByAttr
   [ render ] map
-  "" fromMaybe
 ;
 
 .test "missedPart" < false >
@@ -319,19 +355,74 @@
   isJust
 ;
 
-.test "childPart" < "<p data-kit-part=\"note\">one</p>" >
+.test "childPart" < "<p data-kit-part=\"note\">one</p>" Just >
   "div" unitTag
   noted child
   "data-kit-part" "note" findByAttr
   [ render ] map
-  "" fromMaybe
 ;
 
-.test "outerPart" < "<div data-kit-part=\"note\"><p data-kit-part=\"note\">one</p></div>" >
+.test "outerPart" < "<div data-kit-part=\"note\"><p data-kit-part=\"note\">one</p></div>" Just >
   "div" unitTag
   "data-kit-part" "note" attr
   noted child
   "data-kit-part" "note" findByAttr
   [ render ] map
-  "" fromMaybe
+;
+
+.test "maybeChild and polymorphic child on Maybe" < "<div><p>Hi</p><p>Hi</p></div>" >
+  "div" unitTag
+  page Just maybeChild
+  Nothing [ "span" unitTag swap text ] map maybeChild
+  page Just child
+  render
+;
+
+.test "when and withMaybe modify element cleanly" < "<div id=\"a\" data-on=\"yes\">ok</div>" >
+  "div" unitTag
+  true [ "id" "a" attr ] when
+  false [ "id" "b" attr ] when
+  "yes" Just [ "data-on" swap attr ] withMaybe
+  Nothing [ "data-off" swap attr ] withMaybe
+  "ok" Just maybeText
+  Nothing maybeText
+  render
+;
+
+.test "maybeAttr and boolAttr" < "<button title=\"go\" disabled=\"\"></button>" >
+  "button" unitTag
+  "title" "go" Just maybeAttr
+  "aria-label" Nothing maybeAttr
+  "disabled" true boolAttr
+  "hidden" false boolAttr
+  render
+;
+
+.test "liveMaybeAttr and liveMaybeStyle SSR" < "<div data-a=\"1\" style=\"color:red\"></div>" >
+  "div" unitTag
+  "data-a" "1" Just constant liveMaybeAttr
+  "data-b" Nothing constant liveMaybeAttr
+  "color" "red" Just constant liveMaybeStyle
+  "display" Nothing constant liveMaybeStyle
+  render
+;
+
+.test "fragment renders siblings without wrapper and supports queries" < "<dl><dt class=\"k\">a</dt><dd>b</dd></dl>" >
+  "dl" unitTag
+  < "dt" unitTag "class" "k" attr "a" text "dd" unitTag "b" text > fragment child
+  render
+;
+
+.test "fragment collectClasses and findByAttr" < < "k" > >
+  < "dt" unitTag "class" "k" attr "a" text "dd" unitTag "b" text > fragment collectClasses
+;
+
+.test "childMap maps array into children" < "<ul><li>a</li><li>b</li></ul>" >
+  "ul" unitTag
+  < "a" "b" > [ "li" unitTag swap text ] childMap
+  render
+;
+
+.test "fromHtml lifts static Html into Component" < "<p>Hi</p>" >
+  page fromHtml render
 ;

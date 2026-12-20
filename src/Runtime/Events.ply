@@ -10,11 +10,11 @@
 ;
 .use "Host"
   Event trackPointer targetValue targetChecked Node addEventListener textData setData writeValue
-  focusNode writeAttr setBoolProp setBoolAttr writeClass writeCss
+  focusNode writeAttr removeAttribute setBoolProp setBoolAttr writeClass writeCss removeStyle
 ;
 .use "Internal/Binding"
-  AttrBinding StaticAttr DynamicAttr ValueBinding CheckedBinding BoolAttrBinding ClassToggle
-  StyleBinding SetValueStream FocusStream
+  AttrBinding StaticAttr DynamicAttr OptionalAttr ValueBinding CheckedBinding BoolAttrBinding
+  ClassToggle StyleBinding OptionalStyle SetValueStream FocusStream
 ;
 .use "Internal/EventRegistry" EventSource eventsRef ElementEvents EventChannel ;
 
@@ -154,15 +154,27 @@
   rot swap sampleAt [ swap ] dip
 ;
 
+.def writeOptionalAttr ( Node Str ( Maybe Str ) -- )
+  _ _ Just -> Just>> writeAttr,
+  _ _ Nothing -> drop removeAttribute
+;
+
+.def writeOptionalStyle ( Node Str ( Maybe Str ) -- )
+  _ _ Just -> Just>> writeCss,
+  _ _ Nothing -> drop removeStyle
+;
+
 '' Applies a single AttrBinding to a DOM node sampled at the given logical time.
 ..def writeBinding ( AttrBinding Node Num -- )
   StaticAttr _ _ -> drop [ StaticAttr>> ] dip unrot writeAttr,
   DynamicAttr _ _ -> [ DynamicAttr>> ] dip2 sampleNamed writeAttr,
+  OptionalAttr _ _ -> [ OptionalAttr>> ] dip2 sampleNamed writeOptionalAttr,
   ValueBinding _ _ -> [ ValueBinding>> ] dip2 swapd sampleAt writeValue,
   CheckedBinding _ _ -> [ CheckedBinding>> ] dip2 swapd sampleAt "checked" swap setBoolProp,
   BoolAttrBinding _ _ -> [ BoolAttrBinding>> ] dip2 sampleNamed setBoolAttr,
   ClassToggle _ _ -> [ ClassToggle>> ] dip2 sampleNamed writeClass,
   StyleBinding _ _ -> [ StyleBinding>> ] dip2 sampleNamed writeCss,
+  OptionalStyle _ _ -> [ OptionalStyle>> ] dip2 sampleNamed writeOptionalStyle,
   SetValueStream _ _ -> [ SetValueStream>> ] dip2 swapd atNow lastValue writeSetValue,
   FocusStream _ _ -> [ FocusStream>> ] dip2 swapd atNow writeFocus
 ;

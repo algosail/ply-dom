@@ -2,5 +2,6 @@
 
 ..use "Host"
   Node Event targetValue targetChecked eventKey preventDefault isComposing cursorOf
-  setInputValue scrollIntoView formField addEventListener onAnimationFrame isBrowser
+  setInputValue scrollIntoView formField lookupAttr lookupFormField addEventListener
+  onAnimationFrame isBrowser
 ;

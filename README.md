@@ -15,6 +15,10 @@ Reactive DOM components: SSR rendering, hydration, event streams, and HTML build
 
 A DOM event.
 
+#### `.data Namespace | HtmlNs | SvgNs | CustomNs Str ;`
+
+XML namespace of a DOM element.
+
 #### `.data Html v .out v .tree VNode ;`
 
 An HTML or SVG element paired with its carried output value and VNode tree.
@@ -33,9 +37,25 @@ Wrapper around an element's mutable ElementEvents reference.
 
 ### Words
 
+#### `.def frag ( -- ( Html Unit ) ) ;`
+
+Creates an empty Html Fragment that accepts children without rendering a wrapper DOM element.
+
+#### `.def fragment ( ( Array ( Html Unit ) ) -- ( Html Unit ) ) ;`
+
+Groups multiple Html nodes into a single Fragment without adding a wrapper DOM element.
+
+#### `.def fromHtml ( ( Html v ) -- ( Component v ) ) ;`
+
+Promotes an Html element (e.g. static markup with onMount) directly into a Component.
+
 #### `.def text ( ( Html v ) Str -- ( Html v ) ) ;`
 
 Appends a static text node child to an Html element.
+
+#### `.def maybeText ( ( Html v ) ( Maybe Str ) -- ( Html v ) ) ;`
+
+Appends a static text node when Just, or leaves the Html element unchanged when Nothing.
 
 #### `.def liveText ( ( Html v ) ( Behavior Str ) -- ( Html v ) ) ;`
 
@@ -44,6 +64,10 @@ Appends a reactive text node driven by a string Behavior to an Html element.
 #### `.def liveAttr ( ( Html v ) Str ( Behavior Str ) -- ( Html v ) ) ;`
 
 Binds a named HTML attribute on an Html element to a string Behavior.
+
+#### `.def liveMaybeAttr ( ( Html v ) Str ( Behavior ( Maybe Str ) ) -- ( Html v ) ) ;`
+
+Binds a named HTML attribute to a Maybe Str Behavior (removes the attribute when Nothing).
 
 #### `.def liveValue ( ( Html v ) ( Behavior Str ) -- ( Html v ) ) ;`
 
@@ -64,6 +88,10 @@ Toggles a named CSS class on an Html element according to a boolean Behavior.
 #### `.def liveStyle ( ( Html v ) Str ( Behavior Str ) -- ( Html v ) ) ;`
 
 Binds a named inline CSS style property on an Html element to a string Behavior.
+
+#### `.def liveMaybeStyle ( ( Html v ) Str ( Behavior ( Maybe Str ) ) -- ( Html v ) ) ;`
+
+Binds a named inline CSS style property to a Maybe Str Behavior (removes the property when Nothing).
 
 #### `.def setValueOn ( ( Html v ) ( Stream Str ) -- ( Html v ) ) ;`
 
@@ -124,7 +152,7 @@ Global Stream of window mousemove DOM events.
 ### Re-exports
 
 - [Core/Dynamic](#plylangdomcoredynamic): `OutputMux`, `MergeOutputs`, `mergeOutputs`, `mergeStream`, `keyedList`, `keyedListMerged`, `switchComponent`, `matchComponent`
-- [Core/Component](#plylangdomcorecomponent): `HasAttr`, `attr`, `Renderable`, `render`, `hydrate`, `Conditional`, `showWhen`, `Container`, `child`, `children`, `BindOutput`, `bindOutput`, `Connectable`, `connect`, `component`, `mapOutput`, `wireEvent`, `withState`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`
+- [Core/Component](#plylangdomcorecomponent): `HasAttr`, `attr`, `maybeAttr`, `boolAttr`, `Renderable`, `render`, `hydrate`, `Conditional`, `showWhen`, `Container`, `child`, `maybeChild`, `children`, `childMap`, `when`, `withMaybe`, `BindOutput`, `bindOutput`, `Connectable`, `connect`, `component`, `mapOutput`, `wireEvent`, `withState`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`
 - [Html](#plylangdomhtml): `div`, `span`, `ul`, `li`, `ol`, `dl`, `dt`, `dd`, `main_`, `header`, `footer`, `section`, `article`, `aside`, `nav`, `details`, `summary`, `a`, `button`, `input`, `output_`, `textarea`, `select`, `option`, `optgroup`, `label`, `form`, `progress`, `meter`, `fieldset`, `legend`, `datalist`, `figure`, `figcaption`, `img`, `picture`, `source`, `video`, `audio`, `iframe`, `embed`, `time`, `mark`, `p`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `code`, `pre`, `blockquote`, `var_`, `kbd`, `samp`, `cite`, `dfn`, `abbr`, `small`, `strong`, `em`, `br`, `hr`, `table`, `caption`, `colgroup`, `col`, `tbody`, `thead`, `tfoot`, `tr`, `td`, `th`, `style`, `script`, `noscript`, `template`, `slot`, `svg`, `g`, `path`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `defs`, `clipPath`, `mask`, `pattern`, `linearGradient`, `radialGradient`, `stop`, `use_`
 
 ---
@@ -171,6 +199,18 @@ Sets the HTML lang attribute.
 #### `.def dirAttr ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML dir attribute.
+
+#### `.def dirLtr ( a. HasAttr a => a -- a ) ;`
+
+Sets dir="ltr".
+
+#### `.def dirRtl ( a. HasAttr a => a -- a ) ;`
+
+Sets dir="rtl".
+
+#### `.def dirAuto ( a. HasAttr a => a -- a ) ;`
+
+Sets dir="auto".
 
 #### `.def tabIndex ( a. HasAttr a => a Num -- a ) ;`
 
@@ -296,6 +336,26 @@ Sets the HTML step attribute.
 
 Sets the HTML inputmode attribute.
 
+#### `.def inputModeText ( a. HasAttr a => a -- a ) ;`
+
+Sets inputmode="text".
+
+#### `.def inputModeNumeric ( a. HasAttr a => a -- a ) ;`
+
+Sets inputmode="numeric".
+
+#### `.def inputModeDecimal ( a. HasAttr a => a -- a ) ;`
+
+Sets inputmode="decimal".
+
+#### `.def inputModeSearch ( a. HasAttr a => a -- a ) ;`
+
+Sets inputmode="search".
+
+#### `.def inputModeEmail ( a. HasAttr a => a -- a ) ;`
+
+Sets inputmode="email".
+
 #### `.def patternAttr ( a. HasAttr a => a Str -- a ) ;`
 
 Sets the HTML pattern attribute.
@@ -307,6 +367,18 @@ Sets the HTML autocomplete attribute.
 #### `.def autocompleteOff ( a. HasAttr a => a -- a ) ;`
 
 Sets autocomplete="off".
+
+#### `.def autocompleteUsername ( a. HasAttr a => a -- a ) ;`
+
+Sets autocomplete="username".
+
+#### `.def autocompleteCurrentPassword ( a. HasAttr a => a -- a ) ;`
+
+Sets autocomplete="current-password".
+
+#### `.def autocompleteNewPassword ( a. HasAttr a => a -- a ) ;`
+
+Sets autocomplete="new-password".
 
 #### `.def autocapitalize ( a. HasAttr a => a Str -- a ) ;`
 
@@ -328,25 +400,49 @@ Sets spellcheck="false".
 
 Sets the HTML autofocus boolean attribute.
 
+#### `.def disabled ( a. HasAttr a => a Bool -- a ) ;`
+
+Sets or omits the HTML disabled boolean attribute.
+
 #### `.def disabledAttr ( a. HasAttr a => a -- a ) ;`
 
 Sets the HTML disabled boolean attribute.
+
+#### `.def hidden ( a. HasAttr a => a Bool -- a ) ;`
+
+Sets or omits the HTML hidden boolean attribute.
 
 #### `.def hiddenAttr ( a. HasAttr a => a -- a ) ;`
 
 Sets the HTML hidden boolean attribute.
 
+#### `.def checked ( a. HasAttr a => a Bool -- a ) ;`
+
+Sets or omits the HTML checked boolean attribute.
+
 #### `.def checkedAttr ( a. HasAttr a => a -- a ) ;`
 
 Sets the HTML checked boolean attribute.
+
+#### `.def required ( a. HasAttr a => a Bool -- a ) ;`
+
+Sets or omits the HTML required boolean attribute.
 
 #### `.def requiredAttr ( a. HasAttr a => a -- a ) ;`
 
 Sets the HTML required boolean attribute.
 
+#### `.def readonly ( a. HasAttr a => a Bool -- a ) ;`
+
+Sets or omits the HTML readonly boolean attribute.
+
 #### `.def readonlyAttr ( a. HasAttr a => a -- a ) ;`
 
 Sets the HTML readonly boolean attribute.
+
+#### `.def selected ( a. HasAttr a => a Bool -- a ) ;`
+
+Sets or omits the HTML selected boolean attribute.
 
 #### `.def selectedAttr ( a. HasAttr a => a -- a ) ;`
 
@@ -420,6 +516,10 @@ Sets the aria-current attribute.
 
 Sets aria-current="page".
 
+#### `.def ariaCurrentTrue ( a. HasAttr a => a -- a ) ;`
+
+Sets aria-current="true".
+
 ```ply
 a "/home" href ariaCurrentPage "Home" text render  ' => "<a href=\"/home\" aria-current=\"page\">Home</a>"
 ```
@@ -436,6 +536,18 @@ Sets aria-hidden="true".
 
 Sets the aria-live attribute.
 
+#### `.def ariaLiveOff ( a. HasAttr a => a -- a ) ;`
+
+Sets aria-live="off".
+
+#### `.def ariaLivePolite ( a. HasAttr a => a -- a ) ;`
+
+Sets aria-live="polite".
+
+#### `.def ariaLiveAssertive ( a. HasAttr a => a -- a ) ;`
+
+Sets aria-live="assertive".
+
 #### `.def dataAttr ( a. HasAttr a => a Str Str -- a ) ;`
 
 Sets a data-* attribute with the given suffix and value.
@@ -450,7 +562,12 @@ Sets a boolean data-* attribute with an empty string value.
 
 ```ply
 button typeSubmit "save" dataFlag render  ' => "<button type=\"submit\" data-save=\"\"></button>"
+button true disabled false hidden render  ' => "<button disabled=\"\"></button>"
 ```
+
+### Re-exports
+
+- [Core/Component](#plylangdomcorecomponent): `maybeAttr`, `boolAttr`
 
 ---
 
@@ -505,6 +622,14 @@ Scrolls a DOM element into view if needed (block: nearest).
 #### `.foreign formField ( Node Str -- Str ) ;`
 
 Reads the value of a named field in the nearest enclosing form, or empty string.
+
+#### `.foreign lookupAttr ( Node Str -- ( Maybe Str ) ) ;`
+
+Reads an attribute value from a DOM element, returning Nothing if absent.
+
+#### `.foreign lookupFormField ( Node Str -- ( Maybe Str ) ) ;`
+
+Reads the value of a named field in the nearest enclosing form, returning Nothing if absent.
 
 #### `.foreign addEventListener ( Node Str ( Event -- ) -- ( -- Unit ) ) ;`
 
@@ -923,9 +1048,25 @@ Creates an SVG `<stop>` element.
 
 Creates an SVG `<use>` element.
 
+#### `.def frag ( -- ( Html Unit ) ) ;`
+
+Creates an empty Html Fragment that accepts children without rendering a wrapper DOM element.
+
+#### `.def fragment ( ( Array ( Html Unit ) ) -- ( Html Unit ) ) ;`
+
+Groups multiple Html nodes into a single Fragment without adding a wrapper DOM element.
+
+#### `.def fromHtml ( ( Html v ) -- ( Component v ) ) ;`
+
+Promotes an Html element (e.g. static markup with onMount) directly into a Component.
+
 #### `.def text ( ( Html v ) Str -- ( Html v ) ) ;`
 
 Appends a static text node child to an Html element.
+
+#### `.def maybeText ( ( Html v ) ( Maybe Str ) -- ( Html v ) ) ;`
+
+Appends a static text node when Just, or leaves the Html element unchanged when Nothing.
 
 #### `.def liveText ( ( Html v ) ( Behavior Str ) -- ( Html v ) ) ;`
 
@@ -935,9 +1076,17 @@ Appends a reactive text node driven by a string Behavior to an Html element.
 
 Binds a named HTML attribute on an Html element to a string Behavior.
 
+#### `.def liveMaybeAttr ( ( Html v ) Str ( Behavior ( Maybe Str ) ) -- ( Html v ) ) ;`
+
+Binds a named HTML attribute to a Maybe Str Behavior (removes the attribute when Nothing).
+
+#### `.def liveMaybeStyle ( ( Html v ) Str ( Behavior ( Maybe Str ) ) -- ( Html v ) ) ;`
+
+Binds a named inline CSS style property to a Maybe Str Behavior (removes the property when Nothing).
+
 ### Re-exports
 
-- [Core/Component](#plylangdomcorecomponent): `attr`, `child`, `children`, `bindOutput`
+- [Core/Component](#plylangdomcorecomponent): `attr`, `maybeAttr`, `boolAttr`, `child`, `maybeChild`, `children`, `childMap`, `when`, `withMaybe`, `bindOutput`
 
 ---
 
@@ -982,9 +1131,41 @@ Converts a View into a Component publishing its message Stream.
 
 Discards a Component's outward value, producing Component Unit.
 
+#### `.def child ( ( View a ) ( View a ) -- ( View a ) ) ;`
+
+Appends a child View inside a parent View, merging both message Streams (unifies message types cleanly).
+
+#### `.def maybeChild ( ( View a ) ( Maybe ( View a ) ) -- ( View a ) ) ;`
+
+Appends an optional child View when Just, leaving the parent unchanged when Nothing.
+
+#### `.def static ( ( Html Unit ) -- ( View a ) ) ;`
+
+Lifts a static Html Unit subtree into a View of any message type.
+
+#### `.def childHtml ( ( View a ) ( Html Unit ) -- ( View a ) ) ;`
+
+Appends a static Html Unit child inside a parent View.
+
+#### `.def childComp ( ( View a ) ( Component Unit ) -- ( View a ) ) ;`
+
+Appends a Component Unit (e.g. a nested island) inside a parent View.
+
 #### `.def children ( ( View a ) ( Array ( View a ) ) -- ( View a ) ) ;`
 
 Nests an array of child Views inside a parent View, merging all message Streams.
+
+#### `.def childMap ( ( View a ) ( Array b ) ( b -- ( View a ) ) -- ( View a ) ) ;`
+
+Maps each item in an array to a child View and appends them all inside the parent View.
+
+#### `.def frag ( -- ( View a ) ) ;`
+
+Creates an empty View Fragment that accepts child Views without rendering a wrapper DOM element.
+
+#### `.def fragment ( ( Array ( View a ) ) -- ( View a ) ) ;`
+
+Groups multiple Views into a single Fragment without a wrapper DOM element, merging all message Streams.
 
 ```ply
 div < span "a" text span "b" text > children [ drop 1 ] onClick render  ' => "<div><span>a</span><span>b</span></div>"
@@ -1094,9 +1275,117 @@ Creates a reactive `<pre>` View element.
 
 Creates a reactive `<textarea>` View element.
 
+#### `.def ol ( -- ( View a ) ) ;`
+
+Creates a reactive `<ol>` View element.
+
+#### `.def dl ( -- ( View a ) ) ;`
+
+Creates a reactive `<dl>` View element.
+
+#### `.def dt ( -- ( View a ) ) ;`
+
+Creates a reactive `<dt>` View element.
+
+#### `.def dd ( -- ( View a ) ) ;`
+
+Creates a reactive `<dd>` View element.
+
+#### `.def h5 ( -- ( View a ) ) ;`
+
+Creates a reactive `<h5>` View element.
+
+#### `.def h6 ( -- ( View a ) ) ;`
+
+Creates a reactive `<h6>` View element.
+
+#### `.def select ( -- ( View a ) ) ;`
+
+Creates a reactive `<select>` View element.
+
+#### `.def option ( -- ( View a ) ) ;`
+
+Creates a reactive `<option>` View element.
+
+#### `.def details ( -- ( View a ) ) ;`
+
+Creates a reactive `<details>` View element.
+
+#### `.def summary ( -- ( View a ) ) ;`
+
+Creates a reactive `<summary>` View element.
+
+#### `.def table ( -- ( View a ) ) ;`
+
+Creates a reactive `<table>` View element.
+
+#### `.def thead ( -- ( View a ) ) ;`
+
+Creates a reactive `<thead>` View element.
+
+#### `.def tbody ( -- ( View a ) ) ;`
+
+Creates a reactive `<tbody>` View element.
+
+#### `.def tr ( -- ( View a ) ) ;`
+
+Creates a reactive `<tr>` View element.
+
+#### `.def th ( -- ( View a ) ) ;`
+
+Creates a reactive `<th>` View element.
+
+#### `.def td ( -- ( View a ) ) ;`
+
+Creates a reactive `<td>` View element.
+
+#### `.def ruby ( -- ( View a ) ) ;`
+
+Creates a reactive `<ruby>` View element.
+
+#### `.def rt ( -- ( View a ) ) ;`
+
+Creates a reactive `<rt>` View element.
+
+#### `.def small ( -- ( View a ) ) ;`
+
+Creates a reactive `<small>` View element.
+
+#### `.def hr ( -- ( View a ) ) ;`
+
+Creates a reactive `<hr>` View element.
+
+#### `.def br ( -- ( View a ) ) ;`
+
+Creates a reactive `<br>` View element.
+
+#### `.def figure ( -- ( View a ) ) ;`
+
+Creates a reactive `<figure>` View element.
+
+#### `.def figcaption ( -- ( View a ) ) ;`
+
+Creates a reactive `<figcaption>` View element.
+
+#### `.def img ( -- ( View a ) ) ;`
+
+Creates a reactive `<img>` View element.
+
+#### `.def time ( -- ( View a ) ) ;`
+
+Creates a reactive `<time>` View element.
+
+#### `.def mark ( -- ( View a ) ) ;`
+
+Creates a reactive `<mark>` View element.
+
 #### `.def text ( ( View a ) Str -- ( View a ) ) ;`
 
 Appends a static text child to the View.
+
+#### `.def maybeText ( ( View a ) ( Maybe Str ) -- ( View a ) ) ;`
+
+Appends a static text child when Just, or leaves the View unchanged when Nothing.
 
 #### `.def liveText ( ( View a ) ( Behavior Str ) -- ( View a ) ) ;`
 
@@ -1105,6 +1394,10 @@ Appends a reactive text child driven by a string Behavior.
 #### `.def liveAttr ( ( View a ) ( Behavior Str ) Str -- ( View a ) ) ;`
 
 Binds a named HTML attribute on the View to a string Behavior.
+
+#### `.def liveMaybeAttr ( ( View a ) ( Behavior ( Maybe Str ) ) Str -- ( View a ) ) ;`
+
+Binds a named HTML attribute on the View to a Maybe Str Behavior (removes it when Nothing).
 
 #### `.def liveBoolAttr ( ( View a ) ( Behavior Bool ) Str -- ( View a ) ) ;`
 
@@ -1125,6 +1418,10 @@ Toggles a named CSS class on the View according to a boolean Behavior.
 #### `.def liveStyle ( ( View a ) ( Behavior Str ) Str -- ( View a ) ) ;`
 
 Binds a named inline CSS style property on the View to a string Behavior.
+
+#### `.def liveMaybeStyle ( ( View a ) ( Behavior ( Maybe Str ) ) Str -- ( View a ) ) ;`
+
+Binds a named inline CSS style property to a Maybe Str Behavior (clears it when Nothing).
 
 #### `.def focusOn ( ( View a ) ( Stream Event ) -- ( View a ) ) ;`
 
@@ -1194,6 +1491,38 @@ Listens for keydown events on the View and emits only Just messages.
 
 Listens for mousedown events on the View and emits mapped messages.
 
+#### `.def onClickMsg ( ( View a ) a -- ( View a ) ) ;`
+
+Listens for click events on the View and emits a constant message.
+
+#### `.def onInputValue ( ( View a ) ( Str -- a ) -- ( View a ) ) ;`
+
+Listens for input events and emits messages constructed from targetValue.
+
+#### `.def onChangeValue ( ( View a ) ( Str -- a ) -- ( View a ) ) ;`
+
+Listens for change events and emits messages constructed from targetValue.
+
+#### `.def onChecked ( ( View a ) ( Bool -- a ) -- ( View a ) ) ;`
+
+Listens for change events and emits messages constructed from targetChecked.
+
+#### `.def onKey ( ( View a ) ( Str -- ( Maybe a ) ) -- ( View a ) ) ;`
+
+Listens for keydown events outside IME composition and emits Just messages from eventKey.
+
+#### `.def onEnter ( ( View a ) a -- ( View a ) ) ;`
+
+Listens for Enter keydown outside IME composition, prevents default, and emits the message.
+
+#### `.def onEscape ( ( View a ) a -- ( View a ) ) ;`
+
+Listens for Escape keydown outside IME composition, prevents default, and emits the message.
+
+#### `.def onSubmitMsg ( ( View a ) a -- ( View a ) ) ;`
+
+Listens for form submit events, prevents default browser navigation, and emits the message.
+
 #### `.def onClickSample ( ( Behavior b ) ( View a ) ( Event b -- a ) -- ( Behavior b ) ( View a ) ) ;`
 
 Samples the Behavior sitting directly under the View on click/mousedown/keydown.
@@ -1214,6 +1543,10 @@ Projects text from the Behavior underneath the View and binds it as live text.
 
 Projects a string from the Behavior underneath the View and binds it to a named attribute.
 
+#### `.def bindMaybeAttr ( ( Behavior s ) ( View a ) ( s -- ( Maybe Str ) ) Str -- ( Behavior s ) ( View a ) ) ;`
+
+Projects a Maybe Str from the Behavior underneath and sets or removes the named attribute.
+
 #### `.def bindBoolAttr ( ( Behavior s ) ( View a ) ( s -- Bool ) Str -- ( Behavior s ) ( View a ) ) ;`
 
 Projects a boolean from the Behavior underneath the View and binds it to a named boolean attribute.
@@ -1225,6 +1558,10 @@ Projects a boolean from the Behavior underneath the View and toggles a named CSS
 #### `.def bindStyle ( ( Behavior s ) ( View a ) ( s -- Str ) Str -- ( Behavior s ) ( View a ) ) ;`
 
 Projects a string from the Behavior underneath the View and binds it to an inline CSS property.
+
+#### `.def bindMaybeStyle ( ( Behavior s ) ( View a ) ( s -- ( Maybe Str ) ) Str -- ( Behavior s ) ( View a ) ) ;`
+
+Projects a Maybe Str from the Behavior underneath and sets or clears an inline CSS property.
 
 #### `.def bindValue ( ( Behavior s ) ( View a ) ( s -- Str ) -- ( Behavior s ) ( View a ) ) ;`
 
@@ -1238,6 +1575,10 @@ Projects a boolean from the Behavior underneath the View and scrolls into view w
 
 Builds a child View from the Behavior underneath and appends it to the parent View.
 
+#### `.def bindView ( ( Behavior s ) ( View a ) ( s -- t ) ( ( Behavior t ) -- ( View b ) ) ( b -- a ) -- ( Behavior s ) ( View a ) ) ;`
+
+Projects a sub-state from the Behavior underneath, renders a child View, lifts its messages, and appends it.
+
 #### `.def bindEach ( Ord k => ( Behavior s ) ( View a ) ( s -- ( Array b ) ) ( b -- k ) ( ( Behavior b ) -- ( View a ) ) -- ( Behavior s ) ( View a ) ) ;`
 
 Projects an array from the Behavior underneath and renders a keyed reactive list of child Views.
@@ -1246,6 +1587,22 @@ Projects an array from the Behavior underneath and renders a keyed reactive list
 
 Renders a keyed reactive list of child Views, merging all row streams into the parent View.
 
+#### `.def matchChild ( ( View a ) ( Behavior b ) ( b -- ( View a ) ) -- ( View a ) ) ;`
+
+Dynamically renders a reactive branch View driven by a Behavior, merging all branch message Streams.
+
+#### `.def bindMatch ( ( Behavior s ) ( View a ) ( s -- b ) ( b -- ( View a ) ) -- ( Behavior s ) ( View a ) ) ;`
+
+Projects a value from the Behavior underneath and dynamically renders the matching branch View.
+
+#### `.def liveMaybeChild ( ( View a ) ( Behavior ( Maybe b ) ) ( b -- ( View a ) ) -- ( View a ) ) ;`
+
+Dynamically renders an optional View driven by a Maybe Behavior, mounting Blank when Nothing.
+
+#### `.def bindMaybe ( ( Behavior s ) ( View a ) ( s -- ( Maybe b ) ) ( b -- ( View a ) ) -- ( Behavior s ) ( View a ) ) ;`
+
+Projects an optional value from the Behavior underneath and dynamically renders its View when Just.
+
 #### `.def scrollWhen ( ( View a ) ( Behavior Bool ) -- ( View a ) ) ;`
 
 Scrolls this element into view whenever the Behavior becomes true.
@@ -1253,6 +1610,27 @@ Scrolls this element into view whenever the Behavior becomes true.
 #### `.def captureNode ( ( View a ) ( Ref ( Maybe Node ) ) -- ( View a ) ) ;`
 
 Stores this element's mounted DOM Node in the Ref and clears it on unmount.
+
+#### `.def performOn ( ( View a ) ( Stream b ) ( b -- ( Effect Unit ) ) -- ( View a ) ) ;`
+
+Subscribes to a Stream on browser mount, running the Effect for each occurrence, and unsubscribes on unmount.
+Never runs during SSR.
+
+#### `.def performEffects ( ( View a ) ( Stream ( Effect Unit ) ) -- ( View a ) ) ;`
+
+Subscribes to a Stream of Effects on browser mount, executing each Effect, and unsubscribes on unmount.
+Never runs during SSR.
+
+#### `.def loopReact ( s ( s a -- s ) ( ( Behavior s ) ( Stream a ) -- ( Stream a ) ( Stream ( Effect Unit ) ) ) ( ( Behavior s ) -- ( View a ) ) -- ( Component ( Behavior s ) ) ) ;`
+
+Ties a pure FRP feedback loop with derived async feedback events and client-only side effects.
+wire receives (state Behavior, all events Stream) and returns (feedback Stream, effects Stream).
+Feedback streams (e.g. switchMap + taskToStream) and effects start lazily on mount and cancel on unmount.
+
+#### `.def loopEffect ( s ( s a -- s ) ( ( Behavior s ) ( Stream a ) -- ( Stream ( Effect Unit ) ) ) ( ( Behavior s ) -- ( View a ) ) -- ( Component ( Behavior s ) ) ) ;`
+
+Ties a pure FRP feedback loop with derived client-only side effects.
+effects receives (state Behavior, message Stream) and returns a Stream of Effects run after each DOM patch.
 
 #### `.def loopView ( s ( s a -- s ) ( ( Behavior s ) -- ( View a ) ) -- ( Component ( Behavior s ) ) ) ;`
 
@@ -1264,7 +1642,7 @@ start lazily, repaint the DOM on every change, and clean up on unmount.
 ### Re-exports
 
 - [Attr](#plylangdomattr): `classAttr`
-- [Core/Component](#plylangdomcorecomponent): `attr`, `showWhen`, `render`, `hydrate`, `child`
+- [Core/Component](#plylangdomcorecomponent): `attr`, `maybeAttr`, `boolAttr`, `showWhen`, `render`, `hydrate`, `when`, `withMaybe`
 
 ---
 
@@ -1318,6 +1696,7 @@ DOM trees that can be rendered to HTML strings and hydrated onto live DOM nodes.
 - `Container ( Html v ) ( Html w )`
 - `Container ( Html v ) ( Component o )`
 - `Semigroup o => Container ( Component o ) ( Component o )`
+- `Container p c => Container p ( Maybe c )`
 - `HasAttr ( Html v )`
 - `HasAttr ( Component o )`
 - `Conditional ( Html v )`
@@ -1373,9 +1752,25 @@ Appends a child Component inside a parent Html element.
 
 Appends a child Component inside a parent Component and combines their outputs with concat.
 
+#### `.def maybeChild ( Container p c => p ( Maybe c ) -- p ) ;`
+
+Appends an optional child inside a parent container when Just, leaving the parent unchanged when Nothing.
+
 #### `.def children ( Container p c => p ( Array c ) -- p ) ;`
 
 Appends an array of children inside a parent container in order.
+
+#### `.def childMap ( Container p c => p ( Array a ) ( a -- c ) -- p ) ;`
+
+Maps each item in an array to a child and appends them all inside the parent container.
+
+#### `.def when ( a Bool ( a -- a ) -- a ) ;`
+
+Applies a builder quotation to a value when the condition is true; otherwise leaves it unchanged.
+
+#### `.def withMaybe ( a ( Maybe b ) ( a b -- a ) -- a ) ;`
+
+Applies a builder quotation with the unwrapped value when Just; otherwise leaves the target unchanged.
 
 #### `.def component ( Monoid v, Semigroup v => m ( m v -- o ( Html w ) ) -- ( Component o ) ) ;`
 
@@ -1396,6 +1791,14 @@ Adds a static HTML attribute to an Html element.
 #### `.def attrComponent ( ( Component o ) Str Str -- ( Component o ) ) ;`
 
 Adds a static HTML attribute to a Component's root element.
+
+#### `.def maybeAttr ( a. HasAttr a => a Str ( Maybe Str ) -- a ) ;`
+
+Adds a static HTML attribute when Just, or leaves the element unchanged when Nothing.
+
+#### `.def boolAttr ( a. HasAttr a => a Str Bool -- a ) ;`
+
+Adds a boolean HTML attribute when true, or leaves the element unchanged when false.
 
 #### `.def renderHtml ( ( Html v ) -- Str ) ;`
 

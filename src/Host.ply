@@ -36,6 +36,9 @@
 '' Reads an attribute value from a DOM element, or empty string if absent.
 ..foreign attrOf ( Node Str -- Str ) ;
 
+'' Reads an attribute value from a DOM element, returning Nothing if absent.
+..foreign lookupAttr ( Node Str -- ( Maybe Str ) ) ;
+
 '' Sets or removes a boolean attribute on a DOM element.
 ..foreign setBoolAttr ( Node Str Bool -- ) ;
 
@@ -108,6 +111,9 @@
 
 '' Reads the value of a named field in the nearest enclosing form, or empty string.
 ..foreign formField ( Node Str -- Str ) ;
+
+'' Reads the value of a named field in the nearest enclosing form, returning Nothing if absent.
+..foreign lookupFormField ( Node Str -- ( Maybe Str ) ) ;
 
 '' True when running in a browser document environment (false during SSR).
 ..foreign isBrowser ( -- Bool ) ;

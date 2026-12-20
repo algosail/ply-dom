@@ -3,7 +3,7 @@
 .use "@plylang/prelude" or add inc map fold isEmpty concat append any ;
 .use "@plylang/maybe" Maybe Just Nothing isNothing ;
 .use "@plylang/strings" length stripPrefix isEmpty .strIsEmpty ;
-.use "@plylang/arrays/Array/ST" STArray new .newST push unsafeFreeze ;
+.use "@plylang/arrays/Array/ST" STArray new .newST push pushAll unsafeFreeze ;
 .use "@plylang/refs" Ref new read write modify_ ;
 .use "@plylang/effect" Effect perform catch ;
 .use "@plylang/reactive" Behavior clock sampleAt BehaviorKind Continuous behaviorKind ;
@@ -12,14 +12,15 @@
   insertCommentAfter onAnimationFrame reconcileRange parentOf
 ;
 .use "Internal/Binding"
-  AttrBinding StaticAttr DynamicAttr ValueBinding CheckedBinding BoolAttrBinding ClassToggle
-  StyleBinding SetValueStream FocusStream
+  AttrBinding StaticAttr DynamicAttr OptionalAttr ValueBinding CheckedBinding BoolAttrBinding
+  ClassToggle StyleBinding OptionalStyle SetValueStream FocusStream
 ;
 .use "Internal/EventRegistry" EventSource eventsRef ElementEvents blankStops ;
 .use "Runtime/Events" writeText writeBindings bindEvents writeBinding ;
 .use "Internal/VNode"
-  LiveBinding TextBinding AttrBindingSpot ElBox KeyedListBox SwitchBox LiveBox MountHookBox
-  VNode RefNode Live KeyedList SwitchNode El StaticText DynamicText Blank Cleanup MountHook
+  Namespace namespaceUri LiveBinding TextBinding AttrBindingSpot ElBox KeyedListBox SwitchBox
+  LiveBox MountHookBox VNode RefNode Live KeyedList SwitchNode El Fragment StaticText DynamicText
+  Blank Cleanup MountHook
 ;
 
 '' The same objects, in the same order.
@@ -40,8 +41,8 @@
   [ Just >>seat ] cons modify_
 ;
 
-.def createEl ( Node Str Str EventSource -- Node )
-  [ swap make tuck appendChild ] dip
+.def createEl ( Node Str Namespace EventSource -- Node )
+  [ namespaceUri swap make tuck appendChild ] dip
   swap seatNode
 ;
 
@@ -67,6 +68,7 @@
 
 .def hydrateAt ( VNode Node ( Ref Num ) ( -- Unit ) -- )
   Blank _ _ _ -> drop2 drop2,
+  Fragment _ _ _ -> [ Fragment>> ] dip3 hydrateKidsAt,
   _ _ _ _ ->
     [ rot ] dip
     over isRange
@@ -202,6 +204,7 @@
 '' Walks a hydrated VNode subtree and gathers all live bindings, listener stops, and dynamic subtrees.
 ..def collectBindings ( VNode -- CollectedBindings )
   El -> El>> dup attrs>> over kids>> rot events>> dup eventsRef read seat>> packEl,
+  Fragment -> Fragment>> collectAll,
   DynamicText -> DynamicText>> read packText,
   StaticText -> drop emptyCollected,
   _ -> keptCollected
@@ -259,6 +262,14 @@
   mountEl
 ;
 
+.def mountFragmentChild ( VNode Node ( -- Unit ) -- Unit )
+  [ swap Nothing swap ] dip hydrateNode unit
+;
+
+.def mountFragmentKids ( Node ( Array VNode ) ( -- Unit ) -- )
+  [ swap ] dip [ mountFragmentChild ] cons cons map drop
+;
+
 '' Hydrates a VNode onto an existing DOM node or mounts new DOM nodes under the parent, wiring refresh callbacks.
 ..def hydrateNode ( Node ( Maybe Node ) VNode ( -- Unit ) -- )
   _ _ MountHook _ ->
@@ -270,6 +281,7 @@
   _ _ Live _ -> drop2 drop2,
   _ Just El _ -> [ [ nip Just>> ] dip El>> ] dip hydrateFoundEl,
   _ Nothing El _ -> [ [ drop ] dip El>> ] dip hydrateNewEl,
+  _ _ Fragment _ -> [ [ drop ] dip Fragment>> ] dip mountFragmentKids,
   _ _ StaticText _ -> [ StaticText>> ] dip hydrateStaticText,
   _ _ DynamicText _ -> [ DynamicText>> ] dip hydrateDynamicText,
   _ _ Blank _ -> drop2 drop2,
@@ -379,6 +391,7 @@
     dup events>> eventsRef dup read stops>> [ call ] map drop
     [ blankStops >>stops ] modify_
     kids>> [ unmount unit ] map drop,
+  Fragment -> Fragment>> [ unmount unit ] map drop,
   KeyedList -> KeyedList>> dup stop>> clearStop sync>> clock swap call [ unmount unit ] map drop,
   SwitchNode -> SwitchNode>> dup stop>> clearStop prior>> read unmountPrior,
   _ -> drop
@@ -402,11 +415,13 @@
 
 .def flowingBinding ( AttrBinding -- Bool )
   DynamicAttr -> DynamicAttr>> nip flowingBehavior,
+  OptionalAttr -> OptionalAttr>> nip flowingBehavior,
   ValueBinding -> ValueBinding>> flowingBehavior,
   CheckedBinding -> CheckedBinding>> flowingBehavior,
   BoolAttrBinding -> BoolAttrBinding>> nip flowingBehavior,
   ClassToggle -> ClassToggle>> nip flowingBehavior,
   StyleBinding -> StyleBinding>> nip flowingBehavior,
+  OptionalStyle -> OptionalStyle>> nip flowingBehavior,
   _ -> drop false
 ;
 
@@ -421,6 +436,7 @@
   RefNode -> RefNode>> read flowingVNode,
   Live -> Live>> dup bindings>> [ flowingSpot ] any swap kept>> [ flowingVNode ] any or,
   El -> El>> dup attrs>> [ flowingBinding ] any swap kids>> [ flowingVNode ] any or,
+  Fragment -> Fragment>> [ flowingVNode ] any,
   DynamicText -> DynamicText>> drop flowingBehavior,
   KeyedList -> KeyedList>> sync>> clock swap call [ flowingVNode ] any,
   SwitchNode -> SwitchNode>> sync>> clock swap call flowingVNode,
@@ -482,18 +498,22 @@
   _ -> drop Nothing
 ;
 
-.def keptRows ( ( STArray Node ) ( Maybe Node ) -- ( STArray Node ) )
-  _ Just -> Just>> push,
-  _ Nothing -> drop
+.def pushNodeList ( ( STArray Node ) ( Array Node ) -- ( STArray Node ) ) pushAll ;
+
+.def vnodeNodes ( VNode -- ( Array Node ) )
+  Cleanup -> Cleanup>> nip vnodeNodes,
+  MountHook -> MountHook>> child>> vnodeNodes,
+  RefNode -> RefNode>> read vnodeNodes,
+  Fragment -> Fragment>> newST [ vnodeNodes pushNodeList ] fold unsafeFreeze,
+  SwitchNode -> SwitchNode>> sync>> clock swap call vnodeNodes,
+  _ -> rootOf [ Just -> Just>> <> swap append, Nothing -> drop <> ] call
 ;
 
 .def nodesOf ( ( Array VNode ) -- ( Array Node ) )
-  newST [ rootOf keptRows ] fold unsafeFreeze
+  newST [ vnodeNodes pushNodeList ] fold unsafeFreeze
 ;
 
-.def oneNode ( VNode -- ( Array Node ) )
-  rootOf [ Just -> Just>> <> swap append, Nothing -> drop <> ] call
-;
+.def oneNode ( VNode -- ( Array Node ) ) vnodeNodes ;
 
 .def nodesOfPrior ( ( Maybe VNode ) -- ( Array Node ) )
   Just -> Just>> oneNode,
@@ -509,7 +529,7 @@
 ;
 
 .def hydrateOneMissing ( VNode Node ( -- Unit ) -- Unit )
-  pick rootOf isNothing
+  pick vnodeNodes isEmpty
   [ hydrateFresh unit ]
   [ drop2 drop unit ]
   if
@@ -618,6 +638,7 @@
   RefNode -> RefNode>> read patch,
   Live -> Live>> dup bindings>> [ patchSpot unit ] map drop kept>> [ patch unit ] map drop,
   El -> El>> [ events>> eventsRef read seat>> ] [ attrs>> ] [ kids>> ] tri patchEl,
+  Fragment -> Fragment>> [ patch unit ] map drop,
   DynamicText -> DynamicText>> read swap patchText,
   KeyedList -> KeyedList>> patchKeyedList,
   SwitchNode -> SwitchNode>> patchSwitch,

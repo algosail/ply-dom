@@ -1,6 +1,7 @@
 '' Attribute and property bindings on a DOM element.
 '' StaticAttr is rendered to HTML; dynamic bindings update when hydrated.
 
+.use "@plylang/maybe" Maybe ;
 .use "@plylang/reactive" Behavior Stream ;
 .use "Host" Event ;
 
@@ -8,6 +9,7 @@
 ..data AttrBinding
   | StaticAttr .name Str .value Str
   | DynamicAttr .name Str .value (Behavior Str)
+  | OptionalAttr .name Str .value (Behavior (Maybe Str))
   | ValueBinding (Behavior Str)
   | CheckedBinding (Behavior Bool)
   | SetValueStream (Stream Str)
@@ -15,4 +17,5 @@
   | BoolAttrBinding .name Str .value (Behavior Bool)
   | ClassToggle .name Str .value (Behavior Bool)
   | StyleBinding .name Str .value (Behavior Str)
+  | OptionalStyle .name Str .value (Behavior (Maybe Str))
 ;

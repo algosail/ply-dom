@@ -6,12 +6,12 @@ import { perform } from "@plylang/effect";
 import { sampleAt } from "@plylang/reactive/Behavior";
 import { clock } from "@plylang/reactive/Now";
 import { occurrences } from "@plylang/reactive/Stream";
-import { putBackend } from "../foreign/Host.js";
+import { lookupAttr, lookupFormField, putBackend } from "../foreign/Host.js";
 import { events } from "../dist/Core/Element.js";
 import { event, keyOf, pageCoords } from "../dist/Internal/EventRegistry.js";
 import { windowMouseMoves } from "../dist/Runtime/Events.js";
 import { hydrateComponent, hydrateHtml, renderComponent, renderHtml } from "../dist/Core/Component.js";
-import { acted, box as eventBox, branched, changeFirst, checkFirst, clockFace, enterField, gate, keyedField, logged, other, posted, shelf, stateFirst, streamFirst, swapped } from "../dist/Test/Probe.js";
+import { acted, audioEffectFixture, box as eventBox, branched, changeFirst, checkFirst, clockFace, demoLoop, enterField, gate, keyedField, logged, other, posted, searchReactFixture, shelf, stateFirst, streamFirst, swapped } from "../dist/Test/Probe.js";
 import { field, heardRows, shown } from "../dist/Test/Sample.js";
 
 function render(value) {
@@ -307,3 +307,130 @@ assert.equal(read(actedView.node).value, actNode);
 assert.equal(occurrences(actedView.seen)[0].value, "mount");
 perform(actStop);
 assert.equal(occurrences(actedView.seen)[1].value, "gone");
+
+// Live DOM test for Fragment in bindMatch, bindView, bindMaybeAttr, bindMaybeStyle, bindMaybe, and typed events
+const demo = demoLoop();
+assert.equal(render(demo), "<div><button>start</button><button data-sub=\"1\">0</button><form><input><input type=\"checkbox\"></form></div>");
+const demoNode = mount(demo);
+assert.equal(demoNode.hasAttribute("data-note"), false);
+assert.equal(demoNode.style.color, "");
+assert.equal(demoNode.querySelector("dt"), null);
+assert.equal(demoNode.querySelector("p"), null);
+
+// Toggle Idle -> Active (2-node Fragment <dt>+<dd>): mounts both siblings, adds attr & style, mounts Maybe note
+demoNode.querySelector("button").click();
+assert.equal(demoNode.getAttribute("data-note"), "ok");
+assert.equal(demoNode.style.color, "red");
+assert.equal(demoNode.querySelector("dt").textContent, "on");
+assert.equal(demoNode.querySelector("dd").textContent, "bumpstop");
+assert.equal(demoNode.querySelector("p").textContent, "okclear");
+
+// Click Bump inside the dynamically mounted Fragment branch
+demoNode.querySelector("dd button").click();
+assert.equal(sampleAt(demo.out, clock()).hits, 1);
+assert.equal(demoNode.querySelector("button[data-sub=\"1\"]").textContent, "1");
+
+// Click sub-view button mounted via bindView: lifts child message into parent Bump
+demoNode.querySelector("button[data-sub=\"1\"]").click();
+assert.equal(sampleAt(demo.out, clock()).hits, 2);
+assert.equal(demoNode.querySelector("button[data-sub=\"1\"]").textContent, "2");
+
+// Typed events: onInputValue, onChecked, onEnter (IME guard + preventDefault), onSubmitMsg (preventDefault)
+const [textInput, checkInput] = demoNode.querySelectorAll("form input");
+textInput.value = "kana";
+textInput.dispatchEvent(new win.Event("input", { bubbles: true }));
+assert.equal(sampleAt(demo.out, clock()).typed, "kana");
+
+checkInput.checked = true;
+checkInput.dispatchEvent(new win.Event("change", { bubbles: true }));
+assert.equal(sampleAt(demo.out, clock()).flag, true);
+
+const composingEnter = new win.KeyboardEvent("keydown", { key: "Enter", isComposing: true, cancelable: true, bubbles: true });
+textInput.dispatchEvent(composingEnter);
+assert.equal(sampleAt(demo.out, clock()).submits, 0);
+assert.equal(composingEnter.defaultPrevented, false);
+
+const realEnter = new win.KeyboardEvent("keydown", { key: "Enter", isComposing: false, cancelable: true, bubbles: true });
+textInput.dispatchEvent(realEnter);
+assert.equal(sampleAt(demo.out, clock()).submits, 1);
+assert.equal(realEnter.defaultPrevented, true);
+
+const submitEv = new win.Event("submit", { cancelable: true, bubbles: true });
+demoNode.querySelector("form").dispatchEvent(submitEv);
+assert.equal(sampleAt(demo.out, clock()).submits, 2);
+assert.equal(submitEv.defaultPrevented, true);
+
+// Click Clear inside the Maybe branch: Active Fragment -> Idle, unmounts BOTH <dt> and <dd> + <p> + removes attr & style
+demoNode.querySelector("p button").click();
+assert.equal(demoNode.hasAttribute("data-note"), false);
+assert.equal(demoNode.style.color, "");
+assert.equal(demoNode.querySelector("dt"), null);
+assert.equal(demoNode.querySelector("dd"), null);
+assert.equal(demoNode.querySelector("p"), null);
+assert.equal(demoNode.querySelector("button").textContent, "start");
+
+// lookupAttr & lookupFormField return Maybe Str cleanly
+assert.deepEqual(lookupAttr(demoNode.querySelector("button[data-sub=\"1\"]"), "data-sub"), { $$tag: "Just", value: "1" });
+assert.deepEqual(lookupAttr(demoNode, "data-missing"), { $$tag: "Nothing" });
+textInput.setAttribute("name", "q");
+assert.deepEqual(lookupFormField(textInput, "q"), { $$tag: "Just", value: "kana" });
+assert.deepEqual(lookupFormField(textInput, "absent"), { $$tag: "Nothing" });
+
+// Live DOM test for V/loopEffect: pure step, impulse + post-step snapshot effects, SSR silence, unmount cleanup
+const audioFix = audioEffectFixture();
+assert.equal(render(audioFix.view), "<div><span>f</span><button>play</button><button>male</button></div>");
+assert.deepEqual(read(audioFix.log), []);
+
+const audioHost = document.createElement("div");
+document.body.appendChild(audioHost);
+audioHost.innerHTML = render(audioFix.view);
+const audioNode = audioHost.firstChild;
+const audioStop = perform(hydrate(audioNode, audioFix.view));
+const [playBtn, maleBtn] = audioNode.querySelectorAll("button");
+
+playBtn.click();
+assert.deepEqual(read(audioFix.log), ["play:f"]);
+
+maleBtn.click();
+assert.equal(audioNode.querySelector("span").textContent, "m");
+assert.deepEqual(read(audioFix.log), ["play:f", "save:m", "play:m"]);
+
+perform(audioStop);
+playBtn.click();
+assert.deepEqual(read(audioFix.log), ["play:f", "save:m", "play:m"]);
+
+// Live DOM test for V/loopReact: switchMap async feedback with auto-cancellation + derived effects
+const searchFix = searchReactFixture();
+assert.equal(render(searchFix.view), "<div><input><span></span></div>");
+assert.deepEqual(read(searchFix.log), []);
+assert.equal(read(searchFix.cancels), 0);
+
+const searchHost = document.createElement("div");
+document.body.appendChild(searchHost);
+searchHost.innerHTML = render(searchFix.view);
+const searchNode = searchHost.firstChild;
+const searchStop = perform(hydrate(searchNode, searchFix.view));
+const searchInput = searchNode.querySelector("input");
+
+searchInput.value = "a";
+searchInput.dispatchEvent(new win.Event("input", { bubbles: true }));
+searchFix.pushA("res-a");
+assert.equal(searchNode.querySelector("span").textContent, "res-a");
+assert.deepEqual(read(searchFix.log), ["got:res-a"]);
+
+// Switching to query "b" cancels stream A automatically and ignores stale replies from A
+searchInput.value = "b";
+searchInput.dispatchEvent(new win.Event("input", { bubbles: true }));
+assert.equal(read(searchFix.cancels), 1);
+searchFix.pushA("stale-a");
+assert.equal(searchNode.querySelector("span").textContent, "res-a");
+
+searchFix.pushB("res-b");
+assert.equal(searchNode.querySelector("span").textContent, "res-b");
+assert.deepEqual(read(searchFix.log), ["got:res-a", "got:res-b"]);
+
+// Unmounting cancels active stream B and stops derived effects
+perform(searchStop);
+assert.equal(read(searchFix.cancels), 2);
+searchFix.pushB("after-unmount");
+assert.deepEqual(read(searchFix.log), ["got:res-a", "got:res-b"]);

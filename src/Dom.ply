@@ -2,7 +2,8 @@
 
 ..use "Host" Event ;
 ..use "Core/Element"
-  Html Component text liveText liveAttr liveValue liveChecked liveBoolAttr liveClass liveStyle
+  Namespace HtmlNs SvgNs CustomNs Html Component frag fragment fromHtml text maybeText liveText
+  liveAttr liveMaybeAttr liveValue liveChecked liveBoolAttr liveClass liveStyle liveMaybeStyle
   setValueOn focusOn onMount onUnmount events output findByAttr collectClasses
 ;
 ..use "Core/Dynamic"
@@ -10,9 +11,10 @@
   matchComponent
 ;
 ..use "Core/Component"
-  HasAttr attr Renderable render hydrate Conditional showWhen Container child children
-  BindOutput bindOutput Connectable connect component mapOutput wireEvent withState clicked
-  inputValues changed submitted keyDowns valueBehavior checkedBehavior
+  HasAttr attr maybeAttr boolAttr Renderable render hydrate Conditional showWhen Container child
+  maybeChild children childMap when withMaybe BindOutput bindOutput Connectable connect component
+  mapOutput wireEvent withState clicked inputValues changed submitted keyDowns valueBehavior
+  checkedBehavior
 ;
 ..use "Internal/EventRegistry" EventSource Point event pageCoords keyOf valueOf checkedOf ;
 ..use "Runtime/Events" windowMouseMoves ;

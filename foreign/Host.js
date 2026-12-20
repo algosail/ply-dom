@@ -83,6 +83,12 @@ export function attrOf(node, name) {
   return value == null ? "" : value;
 }
 
+export function lookupAttr(node, name) {
+  if (node == null || typeof node.getAttribute !== "function") return Nothing;
+  const value = node.getAttribute(name);
+  return value == null ? Nothing : Just(value);
+}
+
 export function setBoolAttr(node, name, on) {
   if (on === hasEmptyAttr(node, name)) return;
   if (on) node.setAttribute(name, "");
@@ -295,6 +301,15 @@ export function formField(node, name) {
   const found = form.elements.namedItem(name);
   if (found != null && typeof found.value === "string") return found.value;
   return "";
+}
+
+export function lookupFormField(node, name) {
+  if (node == null || name === "" || typeof node.closest !== "function") return Nothing;
+  const form = node.closest("form");
+  if (form == null || form.elements == null) return Nothing;
+  const found = form.elements.namedItem(name);
+  if (found != null && typeof found.value === "string") return Just(found.value);
+  return Nothing;
 }
 
 export function isBrowser() {

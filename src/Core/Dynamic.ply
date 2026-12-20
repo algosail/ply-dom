@@ -337,7 +337,7 @@
   .value (Behavior s)
   .renderBranch (s -- (Component o))
   .mux (OutputMux o)
-  .vnode (Ref VNode)
+  .vnode (Ref (Maybe VNode))
   .subscription (Ref (Effect Unit))
 ;
 
@@ -356,7 +356,7 @@
 .def putSubscription ( ( Effect Unit ) ( Seat s o ) -- ) subscription>> swap write ;
 
 .def putVNode ( ( Component o ) ( Seat s o ) -- VNode )
-  over tree>> swap vnode>> swap tuck write nip
+  over tree>> swap vnode>> over Just write nip
 ;
 
 .def plantBranch ( s ( Seat s o ) -- VNode )
@@ -389,7 +389,15 @@
   dup value>> behaviorKind rot swap armMotion
 ;
 
-.def vnodeOf ( Num ( Seat s o ) -- VNode ) nip vnode>> read ;
+.def plantAt ( Num ( Seat s o ) -- VNode )
+  dup value>> rot sampleAt swap plantBranch
+;
+
+.def vnodeOf ( Num ( Seat s o ) -- VNode )
+  dup vnode>> read
+  [ Just -> Just>> [ drop2 ] dip,
+    Nothing -> drop plantAt ] call
+;
 
 .def seatSwitch ( ( Seat s o ) -- VNode )
   dup [ vnodeOf ] cons
@@ -399,9 +407,9 @@
 ;
 
 .def madeSeat ( MergeOutputs o => ( Behavior s ) ( s -- ( Component o ) ) -- o ( Seat s o ) )
-  <> new Blank new [ unit ] Effect new Seat
+  <> new Nothing new [ unit ] Effect new Seat
   dup mux>> mergeOutputs
-  swap dup value>> clock sampleAt over plantBranch drop
+  swap
 ;
 
 '' Builds a component for the current behavior value while maintaining one stable merged output.

@@ -2,6 +2,7 @@
 '' Polymorphic over HasAttr: works identically on Html, View, and Component.
 
 .use "@plylang/prelude" show concat ;
+..use "Core/Component" maybeAttr boolAttr ;
 .use "Core/Component" HasAttr attr render ;
 .use "Html" input button a text ;
 
@@ -33,6 +34,15 @@
 
 '' Sets the HTML dir attribute.
 ..def dirAttr ( a. HasAttr a => a Str -- a ) "dir" swap attr ;
+
+'' Sets dir="ltr".
+..def dirLtr ( a. HasAttr a => a -- a ) "ltr" dirAttr ;
+
+'' Sets dir="rtl".
+..def dirRtl ( a. HasAttr a => a -- a ) "rtl" dirAttr ;
+
+'' Sets dir="auto".
+..def dirAuto ( a. HasAttr a => a -- a ) "auto" dirAttr ;
 
 '' Sets the HTML tabindex attribute.
 ..def tabIndex ( a. HasAttr a => a Num -- a ) show "tabindex" swap attr ;
@@ -131,6 +141,21 @@
 '' Sets the HTML inputmode attribute.
 ..def inputMode ( a. HasAttr a => a Str -- a ) "inputmode" swap attr ;
 
+'' Sets inputmode="text".
+..def inputModeText ( a. HasAttr a => a -- a ) "text" inputMode ;
+
+'' Sets inputmode="numeric".
+..def inputModeNumeric ( a. HasAttr a => a -- a ) "numeric" inputMode ;
+
+'' Sets inputmode="decimal".
+..def inputModeDecimal ( a. HasAttr a => a -- a ) "decimal" inputMode ;
+
+'' Sets inputmode="search".
+..def inputModeSearch ( a. HasAttr a => a -- a ) "search" inputMode ;
+
+'' Sets inputmode="email".
+..def inputModeEmail ( a. HasAttr a => a -- a ) "email" inputMode ;
+
 '' Sets the HTML pattern attribute.
 ..def patternAttr ( a. HasAttr a => a Str -- a ) "pattern" swap attr ;
 
@@ -139,6 +164,15 @@
 
 '' Sets autocomplete="off".
 ..def autocompleteOff ( a. HasAttr a => a -- a ) "off" autocomplete ;
+
+'' Sets autocomplete="username".
+..def autocompleteUsername ( a. HasAttr a => a -- a ) "username" autocomplete ;
+
+'' Sets autocomplete="current-password".
+..def autocompleteCurrentPassword ( a. HasAttr a => a -- a ) "current-password" autocomplete ;
+
+'' Sets autocomplete="new-password".
+..def autocompleteNewPassword ( a. HasAttr a => a -- a ) "new-password" autocomplete ;
 
 '' Sets the HTML autocapitalize attribute.
 ..def autocapitalize ( a. HasAttr a => a Str -- a ) "autocapitalize" swap attr ;
@@ -155,25 +189,43 @@
 ..def spellcheckFalse ( a. HasAttr a => a -- a ) false spellcheck ;
 
 '' Sets the HTML autofocus boolean attribute.
-..def autofocus ( a. HasAttr a => a -- a ) "autofocus" "" attr ;
+..def autofocus ( a. HasAttr a => a -- a ) "autofocus" true boolAttr ;
+
+'' Sets or omits the HTML disabled boolean attribute.
+..def disabled ( a. HasAttr a => a Bool -- a ) "disabled" swap boolAttr ;
 
 '' Sets the HTML disabled boolean attribute.
-..def disabledAttr ( a. HasAttr a => a -- a ) "disabled" "" attr ;
+..def disabledAttr ( a. HasAttr a => a -- a ) true disabled ;
+
+'' Sets or omits the HTML hidden boolean attribute.
+..def hidden ( a. HasAttr a => a Bool -- a ) "hidden" swap boolAttr ;
 
 '' Sets the HTML hidden boolean attribute.
-..def hiddenAttr ( a. HasAttr a => a -- a ) "hidden" "" attr ;
+..def hiddenAttr ( a. HasAttr a => a -- a ) true hidden ;
+
+'' Sets or omits the HTML checked boolean attribute.
+..def checked ( a. HasAttr a => a Bool -- a ) "checked" swap boolAttr ;
 
 '' Sets the HTML checked boolean attribute.
-..def checkedAttr ( a. HasAttr a => a -- a ) "checked" "" attr ;
+..def checkedAttr ( a. HasAttr a => a -- a ) true checked ;
+
+'' Sets or omits the HTML required boolean attribute.
+..def required ( a. HasAttr a => a Bool -- a ) "required" swap boolAttr ;
 
 '' Sets the HTML required boolean attribute.
-..def requiredAttr ( a. HasAttr a => a -- a ) "required" "" attr ;
+..def requiredAttr ( a. HasAttr a => a -- a ) true required ;
+
+'' Sets or omits the HTML readonly boolean attribute.
+..def readonly ( a. HasAttr a => a Bool -- a ) "readonly" swap boolAttr ;
 
 '' Sets the HTML readonly boolean attribute.
-..def readonlyAttr ( a. HasAttr a => a -- a ) "readonly" "" attr ;
+..def readonlyAttr ( a. HasAttr a => a -- a ) true readonly ;
+
+'' Sets or omits the HTML selected boolean attribute.
+..def selected ( a. HasAttr a => a Bool -- a ) "selected" swap boolAttr ;
 
 '' Sets the HTML selected boolean attribute.
-..def selectedAttr ( a. HasAttr a => a -- a ) "selected" "" attr ;
+..def selectedAttr ( a. HasAttr a => a -- a ) true selected ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Roles, ARIA & data attributes
@@ -234,6 +286,9 @@
 '' Sets aria-current="page".
 ..def ariaCurrentPage ( a. HasAttr a => a -- a ) "page" ariaCurrent ;
 
+'' Sets aria-current="true".
+..def ariaCurrentTrue ( a. HasAttr a => a -- a ) "true" ariaCurrent ;
+
 .example "typedLinkAndButton" < "<a href=\"/home\" aria-current=\"page\">Home</a>" >
   a "/home" href ariaCurrentPage "Home" text render
 ;
@@ -249,6 +304,15 @@
 '' Sets the aria-live attribute.
 ..def ariaLive ( a. HasAttr a => a Str -- a ) "aria-live" swap attr ;
 
+'' Sets aria-live="off".
+..def ariaLiveOff ( a. HasAttr a => a -- a ) "off" ariaLive ;
+
+'' Sets aria-live="polite".
+..def ariaLivePolite ( a. HasAttr a => a -- a ) "polite" ariaLive ;
+
+'' Sets aria-live="assertive".
+..def ariaLiveAssertive ( a. HasAttr a => a -- a ) "assertive" ariaLive ;
+
 '' Sets a data-* attribute with the given suffix and value.
 ..def dataAttr ( a. HasAttr a => a Str Str -- a ) [ "data-" swap concat ] dip attr ;
 
@@ -262,4 +326,8 @@
 
 .example "typedButtonFlag" < "<button type=\"submit\" data-save=\"\"></button>" >
   button typeSubmit "save" dataFlag render
+;
+
+.example "boolDrivenAttrs" < "<button disabled=\"\"></button>" >
+  button true disabled false hidden render
 ;

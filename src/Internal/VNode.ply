@@ -9,10 +9,24 @@
 .use "@plylang/reactive" Behavior sampleAt clock ;
 .use "Host" Node ;
 .use "Internal/Binding"
-  AttrBinding StaticAttr DynamicAttr ValueBinding CheckedBinding BoolAttrBinding ClassToggle
-  StyleBinding SetValueStream FocusStream
+  AttrBinding StaticAttr DynamicAttr OptionalAttr ValueBinding CheckedBinding BoolAttrBinding
+  ClassToggle StyleBinding OptionalStyle SetValueStream FocusStream
 ;
 .use "Internal/EventRegistry" EventSource ;
+
+'' XML namespace of a DOM element.
+..data Namespace
+  | HtmlNs
+  | SvgNs
+  | CustomNs Str
+;
+
+'' Converts a Namespace to its DOM URI string ("" for HTML at the host boundary).
+..def namespaceUri ( Namespace -- Str )
+  HtmlNs -> drop "",
+  SvgNs -> drop "http://www.w3.org/2000/svg",
+  CustomNs -> CustomNs>>
+;
 
 '' A hydrated reactive text or attribute binding paired with its live DOM node.
 ..data LiveBinding
@@ -23,7 +37,7 @@
 '' Element payload holding tag name, namespace, attribute bindings, child VNodes, and EventSource.
 ..data ElBox
   .tag Str
-  .ns Str
+  .ns Namespace
   .attrs (Array AttrBinding)
   .kids (Array VNode)
   .events EventSource
@@ -69,6 +83,7 @@
 '' Virtual DOM node representation used for SSR rendering, hydration, patching, and unmounting.
 ..data VNode
   | El ElBox
+  | Fragment (Array VNode)
   | StaticText .data Str .seat (Ref (Maybe Node))
   | DynamicText .data (Behavior Str) .seat (Ref (Maybe Node))
   | KeyedList KeyedListBox
@@ -80,9 +95,10 @@
   | MountHook MountHookBox
 ;
 
-'' Appends a child VNode to an element VNode, descending through Cleanup and MountHook wrappers.
+'' Appends a child VNode to an element or fragment VNode, descending through Cleanup and MountHook wrappers.
 ..def pushChild ( VNode VNode -- VNode )
   El _ -> [ El>> dup kids>> ] dip append >>kids El,
+  Fragment _ -> [ Fragment>> ] dip append Fragment,
   MountHook _ -> [ MountHook>> dup child>> ] dip pushChild >>child MountHook,
   Cleanup _ -> [ Cleanup>> ] dip pushChild Cleanup,
   _ _ -> drop2 "element" throw
@@ -157,39 +173,69 @@
   concat "\"" concat
 ;
 
+.def maybeAttrText ( Str ( Maybe Str ) -- Str )
+  _ Just -> Just>> attrText,
+  _ Nothing -> drop2 ""
+;
+
+.def maybeStyleText ( Str ( Maybe Str ) -- Str )
+  _ Just -> Just>> styleText,
+  _ Nothing -> drop2 ""
+;
+
 .def bindingText ( AttrBinding Num -- Str )
   StaticAttr _ -> drop StaticAttr>> attrText,
   DynamicAttr _ -> [ DynamicAttr>> ] dip sampleAt attrText,
+  OptionalAttr _ -> [ OptionalAttr>> ] dip sampleAt maybeAttrText,
   ValueBinding _ -> [ ValueBinding>> ] dip sampleAt "value" swap attrText,
   CheckedBinding _ -> [ CheckedBinding>> ] dip sampleAt "checked" swap boolAttrText,
   BoolAttrBinding _ -> [ BoolAttrBinding>> ] dip sampleAt boolAttrText,
   ClassToggle _ -> [ ClassToggle>> ] dip sampleAt classText,
   StyleBinding _ -> [ StyleBinding>> ] dip sampleAt styleText,
+  OptionalStyle _ -> [ OptionalStyle>> ] dip sampleAt maybeStyleText,
   SetValueStream _ -> drop2 "",
   FocusStream _ -> drop2 ""
 ;
 
+.def trimNonEmpty ( Str -- ( Array Str ) )
+  trim dup "" equal [ drop <> ] [ <> swap append ] if
+;
+
+.def maybeClassPart ( Str ( Maybe Str ) -- ( Array Str ) )
+  _ Just -> Just>> swap "class" equal [ trimNonEmpty ] [ drop <> ] if,
+  _ Nothing -> drop2 <>
+;
+
 .def classPart ( AttrBinding Num -- ( Array Str ) )
-  StaticAttr _ -> drop StaticAttr>> swap "class" equal [ trim dup "" equal [ drop <> ] [ <> swap append ] if ] [ drop <> ] if,
-  DynamicAttr _ -> [ DynamicAttr>> ] dip sampleAt swap "class" equal [ trim dup "" equal [ drop <> ] [ <> swap append ] if ] [ drop <> ] if,
-  ClassToggle _ -> [ ClassToggle>> ] dip sampleAt [ trim dup "" equal [ drop <> ] [ <> swap append ] if ] [ drop <> ] if,
+  StaticAttr _ -> drop StaticAttr>> swap "class" equal [ trimNonEmpty ] [ drop <> ] if,
+  DynamicAttr _ -> [ DynamicAttr>> ] dip sampleAt swap "class" equal [ trimNonEmpty ] [ drop <> ] if,
+  OptionalAttr _ -> [ OptionalAttr>> ] dip sampleAt maybeClassPart,
+  ClassToggle _ -> [ ClassToggle>> ] dip sampleAt [ trimNonEmpty ] [ drop <> ] if,
   _ _ -> drop2 <>
+;
+
+.def maybeStylePart ( Str ( Maybe Str ) -- ( Array Str ) )
+  _ Just -> Just>> [ ":" concat ] dip concat <> swap append,
+  _ Nothing -> drop2 <>
 ;
 
 .def stylePart ( AttrBinding Num -- ( Array Str ) )
   StyleBinding _ -> [ StyleBinding>> ] dip sampleAt [ ":" concat ] dip concat <> swap append,
+  OptionalStyle _ -> [ OptionalStyle>> ] dip sampleAt maybeStylePart,
   _ _ -> drop2 <>
 ;
 
 .def isClassBinding ( AttrBinding -- Bool )
   StaticAttr -> StaticAttr>> drop "class" equal,
   DynamicAttr -> DynamicAttr>> drop "class" equal,
+  OptionalAttr -> OptionalAttr>> drop "class" equal,
   ClassToggle -> drop true,
   _ -> drop false
 ;
 
 .def isStyleBinding ( AttrBinding -- Bool )
   StyleBinding -> drop true,
+  OptionalStyle -> drop true,
   _ -> drop false
 ;
 
@@ -295,6 +341,7 @@
   DynamicText _ -> [ DynamicText>> drop ] dip sampleAt escaped,
   KeyedList _ -> dup [ swap KeyedList>> sync>> call ] dip renderAllToString,
   SwitchNode _ -> dup [ swap SwitchNode>> sync>> call ] dip renderToString,
+  Fragment _ -> [ Fragment>> ] dip renderAllToString,
   Blank _ -> drop2 "",
   El _ -> [ El>> ] dip renderElToString
 ;
@@ -316,6 +363,7 @@
   Cleanup -> Cleanup>> nip collectClasses,
   MountHook -> MountHook>> child>> collectClasses,
   RefNode -> RefNode>> read collectClasses,
+  Fragment -> Fragment>> [ collectClasses ] map joinedArray,
   El ->
     El>>
     dup attrs>> [ classBinding ] map joinedArray
@@ -358,6 +406,7 @@
 '' Searches an element before its children, descending through wrappers and dynamic nodes.
 .def findByAttrQuery ( VNode Query -- ( Maybe VNode ) )
   El _ -> [ El>> ] dip elAt,
+  Fragment _ -> [ Fragment>> ] dip Query>> seekKids,
   Cleanup _ -> [ Cleanup>> nip ] dip findByAttrQuery,
   MountHook _ -> [ MountHook>> child>> ] dip findByAttrQuery,
   RefNode _ -> [ RefNode>> read ] dip findByAttrQuery,
