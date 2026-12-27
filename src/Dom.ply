@@ -1,21 +1,21 @@
-'' Reactive DOM components: SSR rendering, hydration, event streams, and HTML builders.
+'' Reactive FRP DOM library: one Html o type for SSR rendering, hydration, and event streams.
 
 ..use "Host" Event ;
 ..use "Core/Element"
-  Namespace HtmlNs SvgNs CustomNs Html Component frag fragment fromHtml text maybeText liveText
-  liveAttr liveMaybeAttr liveValue liveChecked liveBoolAttr liveClass liveStyle liveMaybeStyle
-  setValueOn focusOn onMount onUnmount events output findByAttr collectClasses
-;
+  Namespace HtmlNs SvgNs CustomNs Html frag fragment blank out withOut mapOut stream quiet
+  text maybeText liveText attr maybeAttr boolAttr
+  liveAttr liveMaybeAttr liveBoolAttr liveValue liveChecked liveClass liveStyle liveMaybeStyle
+  setValueOn focusOn onMount onUnmount events findByAttr collectClasses render hydrate ;
+..use "Core/Combine"
+  child maybeChild children childMap when withMaybe
+  EmitOut emit collect maybeCollect collectAll feedback onEvent onEventMaybe onSample onSampleMaybe
+  onClick onInput onInputValue onChange onChangeValue onChecked onSubmit onSubmitPrevent
+  onFocus onBlur onMouseDown onKeyDown onKeyDownMaybe onKey onEnter onEscape
+  clicked inputValues changed submitted keyDowns valueBehavior checkedBehavior
+  performOn performEffects share scrollWhen captureNode ;
 ..use "Core/Dynamic"
-  OutputMux MergeOutputs mergeOutputs mergeStream keyedList keyedListMerged switchComponent
-  matchComponent
-;
-..use "Core/Component"
-  HasAttr attr maybeAttr boolAttr Renderable render hydrate Conditional showWhen Container child
-  maybeChild children childMap when withMaybe BindOutput bindOutput Connectable connect component
-  mapOutput wireEvent withState clicked inputValues changed submitted keyDowns valueBehavior
-  checkedBehavior
-;
+  OutputMux MergeOutputs mergeOutputs mergeStream showWhen keyedList each switchHtml matchHtml
+  liveMaybe ;
 ..use "Internal/EventRegistry" EventSource Point event pageCoords keyOf valueOf checkedOf ;
 ..use "Runtime/Events" windowMouseMoves ;
 ..use "Html"
@@ -25,5 +25,4 @@
   h5 h6 code pre blockquote var_ kbd samp cite dfn abbr small strong em br hr table caption
   colgroup col tbody thead tfoot tr td th style script noscript template slot svg g path circle
   rect line polyline polygon ellipse defs clipPath mask pattern linearGradient radialGradient
-  stop use_
-;
+  stop use_ ;

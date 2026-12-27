@@ -6,6 +6,7 @@
 .use "@plylang/arrays/Array/ST" STArray new .newST push pushAll unsafeFreeze ;
 .use "@plylang/refs" Ref new read write modify_ ;
 .use "@plylang/effect" Effect perform catch ;
+.use "@plylang/reactive/Stream" listenAt ;
 .use "@plylang/reactive" Behavior clock sampleAt BehaviorKind Continuous behaviorKind ;
 .use "Host"
   Node childAt make appendChild makeText splitText textData isTextNode refEqual insertCommentAt
@@ -16,7 +17,7 @@
   ClassToggle StyleBinding OptionalStyle SetValueStream FocusStream
 ;
 .use "Internal/EventRegistry" EventSource eventsRef ElementEvents blankStops ;
-.use "Runtime/Events" writeText writeBindings bindEvents writeBinding ;
+.use "Runtime/Events" writeText writeBindings bindEvents bindDiscreteAttrs discreteStream writeBinding ;
 .use "Internal/VNode"
   Namespace namespaceUri LiveBinding TextBinding AttrBindingSpot ElBox KeyedListBox SwitchBox
   LiveBox MountHookBox VNode RefNode Live KeyedList SwitchNode El Fragment StaticText DynamicText
@@ -111,9 +112,27 @@
     createText drop
 ;
 
-.def hydrateDynamicText ( Node ( Maybe Node ) ( Behavior Str ) ( Ref ( Maybe Node ) ) ( -- Unit ) -- )
-  [ [ clock sampleAt ] dip ] dip hydrateStaticText
-;
+.def mountTextNode ( Node ( Maybe Node ) Str ( Ref ( Maybe Node ) ) -- )
+  [ unit ] hydrateStaticText ;
+
+.def writeTextEffect ( Str Num Node -- ( Effect Unit ) )
+  [ drop ] dip swap [ writeText unit ] cons cons Effect ;
+
+.def subscribeDynamicText ( ( Behavior Str ) Node ( Ref ( Maybe ( Effect Unit ) ) ) -- )
+  rot discreteStream
+  [ Just -> Just>> rot [ writeTextEffect ] cons swap listenAt Just write,
+    Nothing -> drop2 drop ] call ;
+
+.def watchDynamicText ( ( Behavior Str ) ( Ref ( Maybe Node ) ) ( Ref ( Maybe ( Effect Unit ) ) ) -- )
+  [ read ] dip
+  swap
+  [ Just -> Just>> swap subscribeDynamicText,
+    Nothing -> drop2 drop ] call ;
+
+.def hydrateDynamicText ( Node ( Maybe Node ) ( Behavior Str ) ( Ref ( Maybe Node ) ) ( Ref ( Maybe ( Effect Unit ) ) ) ( -- Unit ) -- )
+  drop
+  [ [ [ clock sampleAt ] dip mountTextNode ] keep2 ] dip
+  watchDynamicText ;
 
 '' Flattened reactive bindings, event listener cleanups, and nested dynamic VNodes collected from a hydrated subtree.
 ..data CollectedBindings
@@ -184,10 +203,12 @@
   <> swap append blankBindings blankStops rot CollectedBindings
 ;
 
-.def packText ( ( Behavior Str ) ( Maybe Node ) -- CollectedBindings )
-  _ Just -> Just>> swap TextBinding blankBindings swap append blankStops blankVNodes CollectedBindings,
-  _ Nothing -> drop2 emptyCollected
-;
+.def packText ( ( Behavior Str ) ( Maybe Node ) ( Ref ( Maybe ( Effect Unit ) ) ) -- CollectedBindings )
+  _ Just _ ->
+    [ clearStop unit ] cons
+    [ Just>> swap TextBinding blankBindings swap append ] dip
+    blankStops swap append blankVNodes CollectedBindings,
+  _ Nothing _ -> drop2 drop emptyCollected ;
 
 .def collectAll ( ( Array VNode ) -- CollectedBindings )
   emptyCollected [ collectBindings joinCollected ] fold
@@ -205,7 +226,7 @@
 ..def collectBindings ( VNode -- CollectedBindings )
   El -> El>> dup attrs>> over kids>> rot events>> dup eventsRef read seat>> packEl,
   Fragment -> Fragment>> collectAll,
-  DynamicText -> DynamicText>> read packText,
+  DynamicText -> DynamicText>> [ read ] dip packText,
   StaticText -> drop emptyCollected,
   _ -> keptCollected
 ;
@@ -246,6 +267,7 @@
 
 .def mountEl ( Node ElBox ( -- Unit ) -- )
   [ dup2 attrs>> clock writeBindings ] dip
+  [ dup2 [ attrs>> ] [ events>> ] bi bindDiscreteAttrs ] dip
   [ dup2 events>> ] dip
   dup [ bindEvents ] dip
   [ kids>> ] dip
@@ -351,6 +373,7 @@
 ;
 
 .def hydrateSwitch ( SwitchSpan -- )
+  dup box>> root>> over refresh>> write
   dup box>> sync>> clock swap call
   over box>> prior>> over Just write
   dup2 adoptSpan drop
@@ -392,6 +415,7 @@
     [ blankStops >>stops ] modify_
     kids>> [ unmount unit ] map drop,
   Fragment -> Fragment>> [ unmount unit ] map drop,
+  DynamicText -> DynamicText>> clearStop drop2,
   KeyedList -> KeyedList>> dup stop>> clearStop sync>> clock swap call [ unmount unit ] map drop,
   SwitchNode -> SwitchNode>> dup stop>> clearStop prior>> read unmountPrior,
   _ -> drop
@@ -437,7 +461,7 @@
   Live -> Live>> dup bindings>> [ flowingSpot ] any swap kept>> [ flowingVNode ] any or,
   El -> El>> dup attrs>> [ flowingBinding ] any swap kids>> [ flowingVNode ] any or,
   Fragment -> Fragment>> [ flowingVNode ] any,
-  DynamicText -> DynamicText>> drop flowingBehavior,
+  DynamicText -> DynamicText>> drop2 flowingBehavior,
   KeyedList -> KeyedList>> sync>> clock swap call [ flowingVNode ] any,
   SwitchNode -> SwitchNode>> sync>> clock swap call flowingVNode,
   _ -> drop false
@@ -493,7 +517,7 @@
   Live -> Live>> node>> Just,
   El -> El>> events>> eventsRef read seat>>,
   StaticText -> StaticText>> nip read,
-  DynamicText -> DynamicText>> nip read,
+  DynamicText -> DynamicText>> drop nip read,
   SwitchNode -> SwitchNode>> sync>> clock swap call rootOf,
   _ -> drop Nothing
 ;
@@ -568,41 +592,43 @@
   swap placeVNodes
 ;
 
-.def hydrateSwitched ( Node VNode -- ) Nothing swap dup [ patch unit ] cons hydrateNode ;
+.def mountSwitchedAt ( Node VNode ( -- Unit ) -- )
+  over [ patch unit ] cons bothStop
+  [ Nothing swap ] dip
+  hydrateNode ;
 
-.def settleParent ( ( Array Node ) VNode Node ( Maybe Node ) -- )
-  _ _ _ Just ->
-    Just>>
-    pick over swap hydrateSwitched
-    swap Just
-    [ oneNode ] dip2
-    swap2
-    reconcileRange,
-  _ _ _ Nothing -> drop2 drop2
-;
+.data SwitchCommit
+  .prior (Array Node)
+  .next VNode
+  .end Node
+  .parent Node
+  .root (-- Unit) ;
 
-.def settleNext ( ( Array Node ) VNode ( Maybe Node ) -- )
-  _ _ Just -> Just>> dup parentOf settleParent,
-  _ _ Nothing -> drop2 drop
-;
+.def commitSwitch ( SwitchCommit -- )
+  dup [ parent>> ] [ next>> ] [ root>> ] tri mountSwitchedAt
+  [ [ parent>> ] [ end>> Just ] [ prior>> ] tri ] keep
+  next>> oneNode
+  reconcileRange ;
 
 .def vnodeSame ( VNode ( Maybe VNode ) -- VNode ( Maybe VNode ) Bool )
   _ Just -> dup2 Just>> refEqual,
   _ Nothing -> false
 ;
 
-.def keepVNode ( VNode ( Maybe VNode ) ( Ref ( Maybe VNode ) ) ( Ref ( Maybe Node ) ) -- )
-  drop2 drop patch
+.def keepVNode ( VNode ( Maybe VNode ) SwitchBox -- )
+  drop2 patch
 ;
 
-.def replaceSwitch ( VNode ( Maybe VNode ) ( Ref ( Maybe VNode ) ) ( Ref ( Maybe Node ) ) -- )
-  [ [ dup unmountPrior nodesOfPrior ] dip
-    pick Just write ] dip
-  [ swap ] dip
-  read settleNext
-;
+.def replaceSwitch ( VNode ( Maybe VNode ) SwitchBox -- )
+  [ dup unmountPrior nodesOfPrior swap ] dip
+  dup prior>> pick Just write
+  dup end>> read
+  [ Just -> Just>> dup parentOf
+      [ Just -> Just>> [ swap ] dip swap root>> read SwitchCommit commitSwitch,
+        Nothing -> drop2 drop2 drop ] call,
+    Nothing -> drop2 drop2 ] call ;
 
-.def routeSwitch ( VNode ( Maybe VNode ) ( Ref ( Maybe VNode ) ) ( Ref ( Maybe Node ) ) Bool -- )
+.def routeSwitch ( VNode ( Maybe VNode ) SwitchBox Bool -- )
   [ keepVNode ]
   [ replaceSwitch ]
   if
@@ -627,7 +653,7 @@
   dup sync>> clock swap call
   over prior>> read
   vnodeSame
-  [ rot [ prior>> ] [ end>> ] bi ] dip
+  [ rot ] dip
   routeSwitch
 ;
 
@@ -639,7 +665,7 @@
   Live -> Live>> dup bindings>> [ patchSpot unit ] map drop kept>> [ patch unit ] map drop,
   El -> El>> [ events>> eventsRef read seat>> ] [ attrs>> ] [ kids>> ] tri patchEl,
   Fragment -> Fragment>> [ patch unit ] map drop,
-  DynamicText -> DynamicText>> read swap patchText,
+  DynamicText -> DynamicText>> drop read swap patchText,
   KeyedList -> KeyedList>> patchKeyedList,
   SwitchNode -> SwitchNode>> patchSwitch,
   _ -> drop

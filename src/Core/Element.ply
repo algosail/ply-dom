@@ -1,152 +1,155 @@
-'' A Component publishes one output value. Html carries an element tree and its output.
+'' Core Html o element representation: an element VNode tree paired with an output value o.
 
-.use "@plylang/prelude" map ;
+.use "@plylang/prelude" Functor map ;
 .use "@plylang/maybe" Maybe Just Nothing ;
 .use "@plylang/refs" new ;
 .use "@plylang/effect" Effect ;
-.use "@plylang/reactive" Behavior Stream clock ;
+.use "@plylang/reactive" Behavior Stream emptyStream clock ;
 .use "Host" Event Node ;
 .use "Internal/Binding"
-  AttrBinding DynamicAttr OptionalAttr ValueBinding CheckedBinding SetValueStream FocusStream
-  BoolAttrBinding ClassToggle StyleBinding OptionalStyle
-;
+  AttrBinding StaticAttr DynamicAttr OptionalAttr ValueBinding CheckedBinding SetValueStream
+  FocusStream BoolAttrBinding ClassToggle StyleBinding OptionalStyle ;
 .use "Internal/EventRegistry" EventSource newEventSource ;
 ..use "Internal/VNode" Namespace HtmlNs SvgNs CustomNs ;
 .use "Internal/VNode"
-  VNode ElBox MountHookBox El Fragment Cleanup MountHook pushChild pushBinding StaticText
-  DynamicText collectClasses .vnodeCollectClasses findByAttr .vnodeFindByAttr
-;
+  VNode ElBox MountHookBox El Fragment Blank Cleanup MountHook pushChild pushBinding StaticText
+  DynamicText renderToString collectClasses .vnodeCollectClasses findByAttr .vnodeFindByAttr ;
 .use "Runtime/Hydrate" startFrame unmount bothStop rooted hydrateNode ;
 
-'' An HTML or SVG element paired with its carried output value and VNode tree.
-..data Html v .out v .tree VNode ;
-
-'' A mounted-capable reactive component publishing an output value alongside its VNode tree.
-..data Component o .out o .tree VNode ;
+'' An HTML or SVG tree paired with its output value (Unit for static markup, Stream a or Behavior s for reactive UI).
+..data Html o .out o .tree VNode ;
 
 '' Creates an element in the given Namespace (HtmlNs, SvgNs, or CustomNs).
-..def tag ( v Namespace Str -- ( Html v ) ) swap <> <> newEventSource ElBox El Html ;
+..def tag ( o Namespace Str -- ( Html o ) ) swap <> <> newEventSource ElBox El Html ;
 
 '' Creates an empty Html Fragment that accepts children without rendering a wrapper DOM element.
 ..def frag ( -- ( Html Unit ) ) unit <> Fragment Html ;
 
 '' Groups multiple Html nodes into a single Fragment without adding a wrapper DOM element.
 ..def fragment ( ( Array ( Html Unit ) ) -- ( Html Unit ) )
-  [ tree>> ] map Fragment unit swap Html
-;
+  [ tree>> ] map Fragment unit swap Html ;
 
-'' Promotes an Html element (e.g. static markup with onMount) directly into a Component.
-..def fromHtml ( ( Html v ) -- ( Component v ) ) [ out>> ] [ tree>> ] bi Component ;
+'' Creates an empty invisible placeholder node (renders nothing).
+..def blank ( -- ( Html Unit ) ) unit Blank Html ;
 
-'' Runs the cleanup effect before unmounting the element. A second unmount is a no-op.
-..def onUnmount ( ( Html v ) ( Effect Unit ) -- ( Html v ) )
-  Just new
-  over tree>> Cleanup
-  >>tree
-;
+'' Extracts the output value carried by an Html node.
+..def out ( ( Html o ) -- o ) out>> ;
 
-'' Runs the quotation when this element is mounted; its returned effect runs on unmount.
-..def onMount ( ( Html v ) ( Node -- ( Effect Unit ) ) -- ( Html v ) )
-  Nothing new pick tree>> MountHookBox MountHook >>tree
-;
+'' Replaces the output value of an Html node while keeping its VNode tree.
+..def withOut ( ( Html a ) b -- ( Html b ) ) swap tree>> Html ;
 
-'' Replaces the VNode tree of an Html element while preserving its output value.
-..def rebuildHtml ( VNode ( Html v ) -- ( Html v ) ) swap >>tree ;
+'' Transforms the output value of an Html node using the given quotation.
+..def mapOut ( ( Html a ) ( a -- b ) -- ( Html b ) ) over out swap call withOut ;
 
-'' Replaces the element's output value while keeping its tree.
-..def withOut ( b ( Html a ) -- ( Html b ) ) tree>> Html ;
+.impl Functor Html
+  .map mapOut ;
+
+'' Upgrades a static Html Unit node into a stream-collecting Html (Stream a) starting with an empty stream.
+..def stream ( ( Html Unit ) -- ( Html ( Stream a ) ) ) emptyStream withOut ;
+
+'' Discards the output value of an Html node, returning Html Unit.
+..def quiet ( ( Html a ) -- ( Html Unit ) ) unit withOut ;
+
+'' Replaces the VNode tree of an Html node while preserving its output value.
+..def rebuildHtml ( VNode ( Html o ) -- ( Html o ) ) swap >>tree ;
 
 '' Appends a child VNode to an Html element.
-..def addChild ( ( Html v ) VNode -- ( Html v ) ) [ dup tree>> ] dip pushChild >>tree ;
+..def addChild ( ( Html o ) VNode -- ( Html o ) ) [ dup tree>> ] dip pushChild >>tree ;
 
 '' Attaches an AttrBinding to an Html element.
-..def addBinding ( ( Html v ) AttrBinding -- ( Html v ) )
-  [ dup tree>> ] dip pushBinding >>tree
-;
+..def addBinding ( ( Html o ) AttrBinding -- ( Html o ) )
+  [ dup tree>> ] dip pushBinding >>tree ;
+
+'' Adds a static HTML attribute to an Html element.
+..def attr ( ( Html o ) Str Str -- ( Html o ) ) StaticAttr addBinding ;
+
+'' Adds a static HTML attribute when Just, or leaves the element unchanged when Nothing.
+..def maybeAttr ( ( Html o ) Str ( Maybe Str ) -- ( Html o ) )
+  Just -> Just>> attr,
+  Nothing -> drop2 ;
+
+'' Adds a boolean HTML attribute when true, or leaves the element unchanged when false.
+..def boolAttr ( ( Html o ) Str Bool -- ( Html o ) )
+  [ "" attr ]
+  [ drop ]
+  if ;
 
 '' Appends a static text node child to an Html element.
-..def text ( ( Html v ) Str -- ( Html v ) ) Nothing new StaticText addChild ;
+..def text ( ( Html o ) Str -- ( Html o ) ) Nothing new StaticText addChild ;
 
 '' Appends a static text node when Just, or leaves the Html element unchanged when Nothing.
-..def maybeText ( ( Html v ) ( Maybe Str ) -- ( Html v ) )
-  [ Just -> Just>> text,
-    Nothing -> drop ] call
-;
+..def maybeText ( ( Html o ) ( Maybe Str ) -- ( Html o ) )
+  Just -> Just>> text,
+  Nothing -> drop ;
 
 '' Appends a reactive text node driven by a string Behavior to an Html element.
-..def liveText ( ( Html v ) ( Behavior Str ) -- ( Html v ) )
-  Nothing new DynamicText addChild
-;
+..def liveText ( ( Html o ) ( Behavior Str ) -- ( Html o ) )
+  Nothing new Nothing new DynamicText addChild ;
 
 '' Binds a named HTML attribute on an Html element to a string Behavior.
-..def liveAttr ( ( Html v ) Str ( Behavior Str ) -- ( Html v ) ) DynamicAttr addBinding ;
+..def liveAttr ( ( Html o ) Str ( Behavior Str ) -- ( Html o ) ) DynamicAttr addBinding ;
 
 '' Binds a named HTML attribute to a Maybe Str Behavior (removes the attribute when Nothing).
-..def liveMaybeAttr ( ( Html v ) Str ( Behavior ( Maybe Str ) ) -- ( Html v ) )
-  OptionalAttr addBinding
-;
-
-'' Binds an Html element's value property and attribute to a string Behavior.
-..def liveValue ( ( Html v ) ( Behavior Str ) -- ( Html v ) ) ValueBinding addBinding ;
-
-'' Binds an Html element's checked property and attribute to a boolean Behavior.
-..def liveChecked ( ( Html v ) ( Behavior Bool ) -- ( Html v ) ) CheckedBinding addBinding ;
-
-'' Imperatively writes an Html element's value whenever the string Stream fires.
-..def setValueOn ( ( Html v ) ( Stream Str ) -- ( Html v ) ) SetValueStream addBinding ;
-
-'' Focuses an Html element whenever the Event Stream fires.
-..def focusOn ( ( Html v ) ( Stream Event ) -- ( Html v ) ) FocusStream addBinding ;
+..def liveMaybeAttr ( ( Html o ) Str ( Behavior ( Maybe Str ) ) -- ( Html o ) )
+  OptionalAttr addBinding ;
 
 '' Binds a named boolean HTML attribute on an Html element to a boolean Behavior.
-..def liveBoolAttr ( ( Html v ) Str ( Behavior Bool ) -- ( Html v ) )
-  BoolAttrBinding addBinding
-;
+..def liveBoolAttr ( ( Html o ) Str ( Behavior Bool ) -- ( Html o ) )
+  BoolAttrBinding addBinding ;
+
+'' Binds an Html element's value property and attribute to a string Behavior.
+..def liveValue ( ( Html o ) ( Behavior Str ) -- ( Html o ) ) ValueBinding addBinding ;
+
+'' Binds an Html element's checked property and attribute to a boolean Behavior.
+..def liveChecked ( ( Html o ) ( Behavior Bool ) -- ( Html o ) ) CheckedBinding addBinding ;
 
 '' Toggles a named CSS class on an Html element according to a boolean Behavior.
-..def liveClass ( ( Html v ) Str ( Behavior Bool ) -- ( Html v ) ) ClassToggle addBinding ;
+..def liveClass ( ( Html o ) Str ( Behavior Bool ) -- ( Html o ) ) ClassToggle addBinding ;
 
 '' Binds a named inline CSS style property on an Html element to a string Behavior.
-..def liveStyle ( ( Html v ) Str ( Behavior Str ) -- ( Html v ) ) StyleBinding addBinding ;
+..def liveStyle ( ( Html o ) Str ( Behavior Str ) -- ( Html o ) ) StyleBinding addBinding ;
 
 '' Binds a named inline CSS style property to a Maybe Str Behavior (removes the property when Nothing).
-..def liveMaybeStyle ( ( Html v ) Str ( Behavior ( Maybe Str ) ) -- ( Html v ) )
-  OptionalStyle addBinding
-;
+..def liveMaybeStyle ( ( Html o ) Str ( Behavior ( Maybe Str ) ) -- ( Html o ) )
+  OptionalStyle addBinding ;
 
-'' Appends a child VNode to a Component's root element.
-..def addComponentChild ( ( Component o ) VNode -- ( Component o ) )
-  [ dup tree>> ] dip pushChild >>tree
-;
+'' Imperatively writes an Html element's value whenever the string Stream fires.
+..def setValueOn ( ( Html o ) ( Stream Str ) -- ( Html o ) ) SetValueStream addBinding ;
 
-'' Attaches an AttrBinding to a Component's root element.
-..def addComponentBinding ( ( Component o ) AttrBinding -- ( Component o ) )
-  [ dup tree>> ] dip pushBinding >>tree
-;
+'' Focuses an Html element whenever the Event Stream fires.
+..def focusOn ( ( Html o ) ( Stream Event ) -- ( Html o ) ) FocusStream addBinding ;
 
-'' Extracts the published output value of a Component.
-..def output ( ( Component o ) -- o ) out>> ;
+'' Runs the cleanup effect before unmounting the element. A second unmount is a no-op.
+..def onUnmount ( ( Html o ) ( Effect Unit ) -- ( Html o ) )
+  Just new
+  over tree>> Cleanup
+  >>tree ;
+
+'' Runs the quotation when this element is mounted; its returned effect runs on unmount.
+..def onMount ( ( Html o ) ( Node -- ( Effect Unit ) ) -- ( Html o ) )
+  Nothing new pick tree>> MountHookBox MountHook >>tree ;
 
 '' Returns the root element's EventSource.
 .def eventsOf ( VNode -- EventSource )
   El -> El>> events>>,
   Cleanup -> Cleanup>> nip eventsOf,
   MountHook -> MountHook>> child>> eventsOf,
-  _ -> drop "element" throw
-;
+  _ -> drop "element" throw ;
 
 '' Returns the EventSource for an Html element's root node.
-..def events ( ( Html v ) -- EventSource ) tree>> eventsOf ;
+..def events ( ( Html o ) -- EventSource ) tree>> eventsOf ;
 
 '' Finds the first element with the given static attribute, searching parents before children.
-..def findByAttr ( ( Html v ) Str Str -- ( Maybe ( Html Unit ) ) )
+..def findByAttr ( ( Html o ) Str Str -- ( Maybe ( Html Unit ) ) )
   [ [ tree>> ] dip ] dip
   clock vnodeFindByAttr
-  [ unit swap Html ] map
-;
+  [ unit swap Html ] map ;
 
 '' Collects all static and toggleable CSS class names present in an Html tree.
-..def collectClasses ( ( Html v ) -- ( Array Str ) ) tree>> vnodeCollectClasses ;
+..def collectClasses ( ( Html o ) -- ( Array Str ) ) tree>> vnodeCollectClasses ;
+
+'' Renders an Html tree to an HTML string without touching a host document.
+..def render ( ( Html o ) -- Str ) tree>> clock renderToString ;
 
 '' Hydrates a VNode onto an existing DOM node, starting animation frames if needed and returning an unmount effect.
 ..def adoptVNode ( Node VNode -- ( Effect Unit ) )
@@ -154,5 +157,8 @@
   swap [ unmount unit ] cons
   bothStop
   [ rooted hydrateNode ] dip
-  Effect
-;
+  Effect ;
+
+'' Hydrates an Html tree onto a DOM node and returns an unmount effect.
+..def hydrate ( Node ( Html o ) -- ( Effect ( Effect Unit ) ) )
+  tree>> [ adoptVNode ] cons cons Effect ;

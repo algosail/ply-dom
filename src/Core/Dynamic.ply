@@ -1,4 +1,4 @@
-'' Dynamic DOM regions: keyed lists, reactive switches, and conditional mounting.
+'' Dynamic DOM regions on Html o: keyed lists, reactive switches, conditional mounting, and branches.
 
 .use "@plylang/prelude" Ord truth falsity id map fold append ;
 .use "@plylang/maybe" Maybe Just Nothing ;
@@ -9,12 +9,11 @@
 .use "@plylang/reactive/Stream" listenAt ;
 .use "@plylang/reactive"
   Behavior BehaviorKind Constant Discrete Continuous behavior sampleAt behaviorKind changes
-  StreamSink Stream streamSink clock
-;
+  StreamSink Stream streamSink emptyStream clock ;
 .use "Host" refEqual ;
 .use "Internal/VNode" VNode KeyedListBox SwitchBox RefNode KeyedList SwitchNode Blank ;
 .use "Runtime/Hydrate" unmount ;
-.use "Core/Element" Component Html rebuildHtml ;
+.use "Core/Element" Html rebuildHtml ;
 
 .data Slot a r
   .item a
@@ -23,38 +22,32 @@
   .out r
   .vnode VNode
   .live Bool
-  .stop (Effect Unit)
-;
+  .stop (Effect Unit) ;
 
 .data Guide a r k
   .key (a -- k)
-  .row ((Behavior a) -- (Component r))
-  .mux (Ref (Array (r -- (Effect Unit))))
-;
+  .row ((Behavior a) -- (Html r))
+  .mux (Ref (Array (r -- (Effect Unit)))) ;
 
-'' Samples the current item held in the slot's ref.
 .def readHeld ( Num ( Ref a ) -- a ) nip read ;
 
 .def pingHeld ( ( Ref a ) ( StreamSink a ) -- Unit ) [ read clock ] dip push>> call unit ;
 
 .def cellBehavior ( ( Ref a ) ( StreamSink a ) -- ( Behavior a ) )
-  [ [ readHeld ] cons ] dip stream>> Discrete behavior
-;
+  [ [ readHeld ] cons ] dip stream>> Discrete behavior ;
 
 .def held ( a -- ( a -- ) ( -- Unit ) ( Behavior a ) )
   new streamSink
   dup2 cellBehavior
   [ dup2 [ pingHeld ] cons cons
-    [ drop [ swap write ] cons ] dip ] dip
-;
+    [ drop [ swap write ] cons ] dip ] dip ;
 
 .data Pass a r k
   .fresh (Map k (Slot a r))
   .vnodes (STArray VNode)
   .passOuts (STArray r)
   .passDirty (STArray VNode)
-  .passNotify (STArray (-- Unit))
-;
+  .passNotify (STArray (-- Unit)) ;
 
 .data Walk a r k .pass (Pass a r k) .stale (Map k (Slot a r)) .guide (Guide a r k) ;
 
@@ -63,110 +56,89 @@
   .guide (Guide a r k)
   .table (Ref (Map k (Slot a r)))
   .outs (Ref (Array r))
-  .dirty (Ref (Array VNode))
-;
+  .dirty (Ref (Array VNode)) ;
 
 .def callSubscriber ( ( a -- ( Effect Unit ) ) a -- ( Effect Unit ) ) swap call ;
 
 .def performStops ( ( Array ( Effect Unit ) ) -- Unit )
-  [ perform drop unit ] map drop unit
-;
+  [ perform drop unit ] map drop unit ;
 
 .def packStops ( ( Array ( Effect Unit ) ) -- ( Effect Unit ) )
-  [ performStops ] cons Effect
-;
+  [ performStops ] cons Effect ;
 
 .def bindOut ( r ( Guide a r k ) -- ( Effect Unit ) )
-  mux>> read swap [ callSubscriber ] cons map packStops
-;
+  mux>> read swap [ callSubscriber ] cons map packStops ;
 
-.def buildSlot ( a ( a -- ) ( -- Unit ) ( Component r ) ( Guide a r k ) -- ( Slot a r ) )
+.def buildSlot ( a ( a -- ) ( -- Unit ) ( Html r ) ( Guide a r k ) -- ( Slot a r ) )
   [ dup out>> ] dip
   over swap bindOut
   [ swap tree>> new RefNode truth ] dip
-  Slot
-;
+  Slot ;
 
 .def freshSlot ( a ( Guide a r k ) -- ( Slot a r ) )
   [ dup held ] dip
   swap over row>> call
-  swap buildSlot
-;
+  swap buildSlot ;
 
 .def slotSame ( a ( Slot a r ) -- a ( Slot a r ) Bool )
-  dup item>> rot tuck refEqual swapd
-;
+  dup item>> rot tuck refEqual swapd ;
 
-'' Updates an existing slot's item in place without recreating its DOM subtree.
 .def retarget ( a ( Slot a r ) ( Guide a r k ) -- ( Slot a r ) )
   drop dupd tuck feed>> call
-  swap >>item truth >>live
-;
+  swap >>item truth >>live ;
 
 .def chooseSlot ( a ( Slot a r ) ( Guide a r k ) Bool -- ( Slot a r ) )
   [ drop nip falsity >>live ]
   [ retarget ]
-  if
-;
+  if ;
 
 .def fromSlot ( a ( Maybe ( Slot a r ) ) ( Guide a r k ) -- ( Slot a r ) )
   _ Just _ -> [ Just>> slotSame ] dip swap chooseSlot,
-  _ Nothing _ -> [ drop ] dip freshSlot
-;
+  _ Nothing _ -> [ drop ] dip freshSlot ;
 
 .def pushDirty ( ( STArray VNode ) ( Slot a r ) -- ( STArray VNode ) )
   dup live>>
   [ vnode>> push ]
   [ drop ]
-  if
-;
+  if ;
 
 .def pushNotify ( ( STArray ( -- Unit ) ) ( Slot a r ) -- ( STArray ( -- Unit ) ) )
   dup live>>
   [ ping>> push ]
   [ drop ]
-  if
-;
+  if ;
 
 .def store ( Ord k => ( Pass a r k ) k ( Slot a r ) -- ( Pass a r k ) )
   dup [ [ dup fresh>> ] dip2 insert >>fresh ] dip
   over vnodes>> over vnode>> push drop
   over passOuts>> over out>> push drop
   over passDirty>> over pushDirty drop
-  over passNotify>> swap pushNotify drop
-;
+  over passNotify>> swap pushNotify drop ;
 
 .def popStale ( Ord k => ( Walk a r k ) k -- ( Walk a r k ) ( Maybe ( Slot a r ) ) )
-  [ dup stale>> ] dip pop [ >>stale ] dip
-;
+  [ dup stale>> ] dip pop [ >>stale ] dip ;
 
 .def storePass ( Ord k => ( Walk a r k ) k ( Slot a r ) -- ( Walk a r k ) )
-  [ dup pass>> ] dip2 store >>pass
-;
+  [ dup pass>> ] dip2 store >>pass ;
 
-'' Looks up or creates a slot for the item and records it in the current pass.
 .def stepped ( Ord k => ( Walk a r k ) a -- ( Walk a r k ) )
   over guide>> key>> over swap call
   dup [ swapd popStale swapd pick guide>> fromSlot ] dip
-  swap storePass
-;
+  swap storePass ;
 
 .def filled ( Ord k => ( Array a ) ( Walk a r k ) -- ( Walk a r k ) ) [ stepped ] fold ;
 
 .def valueOrEmpty ( ( Behavior ( Array a ) ) Num -- ( Array a ) )
   [ sampleAt ] cons cons
   [ drop <> ]
-  catch
-;
+  catch ;
 
 .def beginWalk ( ( Guide a r k ) ( Map k ( Slot a r ) ) -- ( Walk a r k ) )
-  emptyMap newST newST newST newST Pass swap rot Walk
-;
+  emptyMap newST newST newST newST Pass swap rot Walk ;
 
 .def dispose ( ( Slot a r ) -- )
   dup stop>> perform drop
-  vnode>> unmount
-;
+  vnode>> unmount ;
 
 .def listed ( Ord k => Num ( List a r k ) -- ( Array VNode ) )
   tuck items>> swap valueOrEmpty
@@ -178,30 +150,24 @@
   over outs>> over passOuts>> unsafeFreeze write
   over dirty>> over passDirty>> unsafeFreeze write
   dup passNotify>> unsafeFreeze [ call drop unit ] map drop
-  nip vnodes>> unsafeFreeze
-;
+  nip vnodes>> unsafeFreeze ;
 
 .def readOut ( Num ( Ref ( Array r ) ) ( Num -- ( Array VNode ) ) -- ( Array r ) )
-  swap [ call drop ] dip read
-;
+  swap [ call drop ] dip read ;
 
 .def heardChange ( a Num ( -- Unit ) -- ( Effect Unit ) )
-  [ drop2 ] dip [ call drop unit ] cons Effect
-;
+  [ drop2 ] dip [ call drop unit ] cons Effect ;
 
 .def bindChanges ( ( -- Unit ) ( Behavior a ) -- ( Effect Unit ) )
-  [ [ heardChange ] cons ] dip changes listenAt
-;
+  [ [ heardChange ] cons ] dip changes listenAt ;
 
 .def watchChanges ( ( -- Unit ) ( Behavior a ) -- ( Effect ( Effect Unit ) ) )
-  [ bindChanges ] cons cons Effect
-;
+  [ bindChanges ] cons cons Effect ;
 
 .def watchOf ( ( -- Unit ) ( List a r k ) -- ( Effect ( Effect Unit ) ) )
-  items>> watchChanges
-;
+  items>> watchChanges ;
 
-.def listComponent ( Ord k => ( List a r k ) -- ( Component ( Behavior ( Array r ) ) ) )
+.def listHtml ( Ord k => ( List a r k ) -- ( Html ( Behavior ( Array r ) ) ) )
   dup dirty>> <> new
   [ dup [ watchOf ] cons
     swap dup [ listed ] cons
@@ -211,59 +177,58 @@
     Nothing new Nothing new Nothing new <> new
   ] dip2
   [ unit ] new
-  KeyedListBox KeyedList Component
-;
+  KeyedListBox KeyedList Html ;
 
-'' Renders a keyed reactive list of row components and exposes their outputs as an array Behavior.
+'' Renders a keyed reactive list of row nodes and exposes their outputs as an array Behavior.
 ..def keyedList ( Ord k =>
     ( Behavior ( Array a ) )
     ( a -- k )
-    ( ( Behavior a ) -- ( Component r ) )
-    -- ( Component ( Behavior ( Array r ) ) ) )
+    ( ( Behavior a ) -- ( Html r ) )
+    -- ( Html ( Behavior ( Array r ) ) ) )
   <> new Guide
   emptyMap new <> new <> new
-  List listComponent
-;
+  List listHtml ;
 
 '' Multiplexer ref shared by a dynamic region and its output subscribers.
 ..alias OutputMux a = (Ref (Array (a -- (Effect Unit)))) ;
 
-'' Combines outputs from dynamically created child components into a single output value.
+'' Combines outputs from dynamically created child Html nodes into a single output value.
 ..class MergeOutputs a
   '' Combines outputs registered on the OutputMux into a single merged output value.
   .mergeOutputs ( ( OutputMux a ) -- a )
-;
+  '' Empty output value used when a dynamic region mounts Blank.
+  .emptyOutput ( -- a ) ;
 
-'' Unit children publish no events, so the merged output is unit.
 .def mergeUnitOutputs ( ( OutputMux Unit ) -- Unit ) drop unit ;
+
+.def emptyUnitOutput ( -- Unit ) unit ;
 
 .impl MergeOutputs Unit
   .mergeOutputs mergeUnitOutputs
-;
+  .emptyOutput emptyUnitOutput ;
 
 .def sinkPush ( a Num ( StreamSink a ) -- ( Effect Unit ) ) push>> call [ unit ] Effect ;
 
 .def muxOne ( a ( a -- ( Stream b ) ) ( StreamSink b ) -- ( Effect Unit ) )
-  [ call ] dip [ sinkPush ] cons swap listenAt
-;
+  [ call ] dip [ sinkPush ] cons swap listenAt ;
 
 .def addSubscriber ( ( OutputMux a ) ( a -- ( Effect Unit ) ) -- )
-  [ append ] cons modify_
-;
+  [ append ] cons modify_ ;
 
 '' Projects a stream from each dynamic child into a single merged stream.
 ..def mergeStream ( ( OutputMux a ) ( a -- ( Stream b ) ) -- ( Stream b ) )
   streamSink dup stream>>
-  [ [ muxOne ] cons cons addSubscriber ] dip
-;
+  [ [ muxOne ] cons cons addSubscriber ] dip ;
 
 .def mergeStreamOutputs ( ( OutputMux ( Stream a ) ) -- ( Stream a ) ) [ ] mergeStream ;
 
+.def emptyStreamOutput ( -- ( Stream a ) ) emptyStream ;
+
 .impl MergeOutputs (Stream a)
   .mergeOutputs mergeStreamOutputs
-;
+  .emptyOutput emptyStreamOutput ;
 
-.def keyedListMergedFinish ( MergeOutputs o, Ord k => ( List a o k ) -- ( Component o ) )
+.def eachFinish ( MergeOutputs o, Ord k => ( List a o k ) -- ( Html o ) )
   dup dirty>> <> new
   [ dup [ watchOf ] cons
     swap dup [ listed ] cons
@@ -272,147 +237,122 @@
     Nothing new Nothing new Nothing new <> new
   ] dip2
   [ unit ] new
-  KeyedListBox KeyedList Component
-;
+  KeyedListBox KeyedList Html ;
 
-'' Keyed list that merges every row's output into one combined output.
-..def keyedListMerged ( MergeOutputs o, Ord k =>
+'' Keyed reactive list that merges every row's output into one combined output.
+..def each ( MergeOutputs o, Ord k =>
     ( Behavior ( Array a ) )
     ( a -- k )
-    ( ( Behavior a ) -- ( Component o ) )
-    -- ( Component o ) )
+    ( ( Behavior a ) -- ( Html o ) )
+    -- ( Html o ) )
   <> new Guide
   emptyMap new <> new <> new
-  List keyedListMergedFinish
-;
+  List eachFinish ;
 
-.def vnodeAt ( Num ( Behavior ( Component o ) ) -- VNode ) swap sampleAt tree>> ;
+.def vnodeAt ( Num ( Behavior ( Html o ) ) -- VNode ) swap sampleAt tree>> ;
 
-.def outAt ( Num ( Behavior ( Component o ) ) -- o ) swap sampleAt out>> ;
+.def outAt ( Num ( Behavior ( Html o ) ) -- o ) swap sampleAt out>> ;
 
 .def watchSwitch ( ( -- Unit ) ( Behavior a ) -- ( Effect ( Effect Unit ) ) )
-  watchChanges
-;
+  watchChanges ;
 
-'' Dynamically switches between components driven by a Behavior, exposing the active output Behavior.
-..def switchComponent ( ( Behavior ( Component o ) ) -- ( Component ( Behavior o ) ) )
+'' Dynamically switches between Html nodes driven by a Behavior, exposing the active output Behavior.
+..def switchHtml ( ( Behavior ( Html o ) ) -- ( Html ( Behavior o ) ) )
   dup [ outAt ] cons Constant behavior
   swap dup [ vnodeAt ] cons
   swap [ watchSwitch ] cons
-  Nothing new Nothing new Nothing new
-  SwitchBox SwitchNode Component
-;
+  Nothing new Nothing new Nothing new [ unit ] new
+  SwitchBox SwitchNode Html ;
 
-'' True keeps the vnode; false returns Blank.
 .def shownVNode ( Bool VNode VNode -- VNode ) rot [ drop ] [ nip ] if ;
 
-'' Reuses the same vnode while the boolean behavior stays true.
 .def chooseVNode ( VNode ( Behavior Bool ) -- ( Behavior VNode ) )
-  swap Blank [ shownVNode ] cons cons map
-;
+  swap Blank [ shownVNode ] cons cons map ;
 
-'' Mounts the vnode while the behavior is true, reusing the same vnode across toggles.
 .def gateVNode ( VNode ( Behavior Bool ) -- VNode )
   chooseVNode
   dup [ swap sampleAt ] cons
   swap [ watchSwitch ] cons
-  Nothing new Nothing new Nothing new
-  SwitchBox SwitchNode
-;
+  Nothing new Nothing new Nothing new [ unit ] new
+  SwitchBox SwitchNode ;
 
-'' Conditionally mounts an Html element while the boolean Behavior is true.
-..def whenHtml ( ( Html v ) ( Behavior Bool ) -- ( Html v ) )
+'' Conditionally mounts an Html node while the boolean Behavior is true, reusing the same subtree across toggles.
+..def showWhen ( ( Html o ) ( Behavior Bool ) -- ( Html o ) )
   swap dup tree>> rot gateVNode
-  swap rebuildHtml
-;
+  swap rebuildHtml ;
 
-'' Conditionally mounts a Component while the boolean Behavior is true.
-..def whenBuilt ( ( Component o ) ( Behavior Bool ) -- ( Component o ) )
-  swap dup tree>> rot gateVNode
-  swap out>> swap Component
-;
-
-'' State for a dynamically matched branch component.
 .data Seat s o
   .value (Behavior s)
-  .renderBranch (s -- (Component o))
+  .renderBranch (s -- (Html o))
   .mux (OutputMux o)
   .vnode (Ref (Maybe VNode))
-  .subscription (Ref (Effect Unit))
-;
+  .subscription (Ref (Effect Unit)) ;
 
 .def subscribeOut ( o ( OutputMux o ) -- ( Effect Unit ) )
-  read swap [ callSubscriber ] cons map packStops
-;
+  read swap [ callSubscriber ] cons map packStops ;
 
-.def buildBranch ( s ( Seat s o ) -- ( Seat s o ) ( Component o ) )
-  tuck swap [ renderBranch>> ] dip swap call
-;
+.def buildBranch ( s ( Seat s o ) -- ( Seat s o ) ( Html o ) )
+  tuck swap [ renderBranch>> ] dip swap call ;
 
-.def armOut ( ( Seat s o ) ( Component o ) -- ( Component o ) ( Seat s o ) ( Effect Unit ) )
-  tuck out>> swap dup mux>> rot swap subscribeOut
-;
+.def armOut ( ( Seat s o ) ( Html o ) -- ( Html o ) ( Seat s o ) ( Effect Unit ) )
+  tuck out>> swap dup mux>> rot swap subscribeOut ;
 
 .def putSubscription ( ( Effect Unit ) ( Seat s o ) -- ) subscription>> swap write ;
 
-.def putVNode ( ( Component o ) ( Seat s o ) -- VNode )
-  over tree>> swap vnode>> over Just write nip
-;
+.def putVNode ( ( Html o ) ( Seat s o ) -- VNode )
+  over tree>> swap vnode>> over Just write nip ;
 
 .def plantBranch ( s ( Seat s o ) -- VNode )
-  buildBranch armOut dupd swap putSubscription putVNode
-;
+  buildBranch armOut dupd swap putSubscription putVNode ;
 
 .def stopSubscription ( ( Seat s o ) -- ( Seat s o ) )
-  dup subscription>> read perform drop
-;
+  dup subscription>> read perform drop ;
 
 .def stepBranch ( s Num ( Seat s o ) ( -- Unit ) -- ( Effect Unit ) )
   rot drop swap stopSubscription swap
   [ plantBranch drop ] dip
   call drop
-  [ unit ] Effect
-;
+  [ unit ] Effect ;
 
 .def armListen ( ( Seat s o ) ( -- Unit ) ( Stream s ) -- ( Effect ( Effect Unit ) ) )
   [ [ stepBranch ] cons cons ] dip
-  listenAt quote Effect
-;
+  listenAt quote Effect ;
 
 .def armMotion ( ( Seat s o ) ( -- Unit ) ( BehaviorKind s ) -- ( Effect ( Effect Unit ) ) )
   _ _ Constant -> drop2 drop [ [ unit ] Effect ] Effect,
   _ _ Continuous -> drop2 drop "flow" throw,
-  _ _ Discrete -> Discrete>> armListen
-;
+  _ _ Discrete -> Discrete>> armListen ;
 
 .def armWatch ( ( -- Unit ) ( Seat s o ) -- ( Effect ( Effect Unit ) ) )
-  dup value>> behaviorKind rot swap armMotion
-;
+  dup value>> behaviorKind rot swap armMotion ;
 
 .def plantAt ( Num ( Seat s o ) -- VNode )
-  dup value>> rot sampleAt swap plantBranch
-;
+  dup value>> rot sampleAt swap plantBranch ;
 
 .def vnodeOf ( Num ( Seat s o ) -- VNode )
   dup vnode>> read
   [ Just -> Just>> [ drop2 ] dip,
-    Nothing -> drop plantAt ] call
-;
+    Nothing -> drop plantAt ] call ;
 
 .def seatSwitch ( ( Seat s o ) -- VNode )
   dup [ vnodeOf ] cons
   swap [ armWatch ] cons
-  Nothing new Nothing new Nothing new
-  SwitchBox SwitchNode
-;
+  Nothing new Nothing new Nothing new [ unit ] new
+  SwitchBox SwitchNode ;
 
-.def madeSeat ( MergeOutputs o => ( Behavior s ) ( s -- ( Component o ) ) -- o ( Seat s o ) )
+.def madeSeat ( MergeOutputs o => ( Behavior s ) ( s -- ( Html o ) ) -- o ( Seat s o ) )
   <> new Nothing new [ unit ] Effect new Seat
   dup mux>> mergeOutputs
-  swap
-;
+  swap ;
 
-'' Builds a component for the current behavior value while maintaining one stable merged output.
-..def matchComponent ( MergeOutputs o => ( Behavior s ) ( s -- ( Component o ) ) -- ( Component o ) )
-  madeSeat seatSwitch Component
-;
+'' Builds an Html branch for the current behavior value while maintaining one stable merged output.
+..def matchHtml ( MergeOutputs o => ( Behavior s ) ( s -- ( Html o ) ) -- ( Html o ) )
+  madeSeat seatSwitch Html ;
+
+.def maybeBranch ( MergeOutputs o => ( Maybe a ) ( a -- ( Html o ) ) -- ( Html o ) )
+  Just _ -> [ Just>> ] dip call,
+  Nothing _ -> drop2 emptyOutput Blank Html ;
+
+'' Dynamically renders an optional Html node driven by a Maybe Behavior, mounting Blank when Nothing.
+..def liveMaybe ( MergeOutputs o => ( Behavior ( Maybe a ) ) ( a -- ( Html o ) ) -- ( Html o ) )
+  [ maybeBranch ] cons matchHtml ;

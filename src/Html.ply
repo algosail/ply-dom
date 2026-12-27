@@ -1,8 +1,18 @@
-'' HTML and SVG element constructors returning Html Unit.
-'' text, attr, and child keep the parent element underneath the value they add.
+'' HTML and SVG element constructors plus reactive Html combinators.
 
-..use "Core/Element" frag fragment fromHtml text maybeText liveText liveAttr liveMaybeAttr liveMaybeStyle ;
-..use "Core/Component" attr maybeAttr boolAttr child maybeChild children childMap when withMaybe bindOutput ;
+..use "Core/Element"
+  frag fragment blank out withOut mapOut stream quiet
+  text maybeText liveText attr maybeAttr boolAttr
+  liveAttr liveMaybeAttr liveBoolAttr liveValue liveChecked liveClass liveStyle liveMaybeStyle
+  setValueOn focusOn onMount onUnmount events ;
+..use "Core/Combine"
+  child maybeChild children childMap when withMaybe
+  emit collect maybeCollect collectAll feedback onEvent onEventMaybe onSample onSampleMaybe
+  onClick onInput onInputValue onChange onChangeValue onChecked onSubmit onSubmitPrevent
+  onFocus onBlur onMouseDown onKeyDown onKeyDownMaybe onKey onEnter onEscape
+  clicked inputValues changed submitted keyDowns valueBehavior checkedBehavior
+  performOn performEffects share scrollWhen captureNode ;
+..use "Core/Dynamic" showWhen keyedList each switchHtml matchHtml liveMaybe ;
 .use "Core/Element" Html Namespace HtmlNs SvgNs tag ;
 
 .def html ( v Str -- ( Html v ) ) HtmlNs swap tag ;

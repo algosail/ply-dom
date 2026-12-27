@@ -7,22 +7,11 @@ import { sampleAt } from "@plylang/reactive/Behavior";
 import { clock } from "@plylang/reactive/Now";
 import { occurrences } from "@plylang/reactive/Stream";
 import { lookupAttr, lookupFormField, putBackend } from "../foreign/Host.js";
-import { events } from "../dist/Core/Element.js";
+import { events, hydrate, render } from "../dist/Core/Element.js";
 import { event, keyOf, pageCoords } from "../dist/Internal/EventRegistry.js";
 import { windowMouseMoves } from "../dist/Runtime/Events.js";
-import { hydrateComponent, hydrateHtml, renderComponent, renderHtml } from "../dist/Core/Component.js";
 import { acted, audioEffectFixture, box as eventBox, branched, changeFirst, checkFirst, clockFace, demoLoop, enterField, gate, keyedField, logged, other, posted, searchReactFixture, shelf, stateFirst, streamFirst, swapped } from "../dist/Test/Probe.js";
-import { field, heardRows, shown } from "../dist/Test/Sample.js";
-
-function render(value) {
-  if (value.$$tag === "Component") return renderComponent(value);
-  return renderHtml(value);
-}
-
-function hydrate(node, value) {
-  if (value.$$tag === "Component") return hydrateComponent(node, value);
-  return hydrateHtml(node, value);
-}
+import { feedbackCounter, field, heardRows, shown } from "../dist/Test/Sample.js";
 
 const win = new Window();
 const document = win.document;
@@ -44,12 +33,12 @@ putBackend({
   },
 });
 
-function mount(component) {
+function mount(view) {
   const host = document.createElement("div");
   document.body.appendChild(host);
-  host.innerHTML = render(component);
+  host.innerHTML = render(view);
   const node = host.firstChild;
-  perform(hydrate(node, component));
+  perform(hydrate(node, view));
   return node;
 }
 
@@ -69,11 +58,20 @@ bothButtons[1].click();
 assert.equal(bothNode.childNodes[1].data, "0");
 assert.equal(sampleAt(both.out.count, clock()), 0);
 
+const fb = feedbackCounter();
+assert.equal(render(fb), "<li>Count 0<button>+</button></li>");
+const fbNode = mount(fb);
+const fbBtn = fbNode.querySelector("button");
+fbBtn.click();
+fbBtn.click();
+assert.equal(fbNode.childNodes[1].data, "2");
+assert.equal(occurrences(fb.out).length, 2);
+
 const box = field();
 const input = mount(box);
 input.value = "a@b.c";
 input.dispatchEvent(new win.Event("input", { bubbles: true }));
-assert.equal(sampleAt(box.out.value, clock()), "a@b.c");
+assert.equal(sampleAt(box.out, clock()), "a@b.c");
 
 function fill(paired, text) {
   assert.equal(paired.edits, paired.again);
@@ -308,7 +306,7 @@ assert.equal(occurrences(actedView.seen)[0].value, "mount");
 perform(actStop);
 assert.equal(occurrences(actedView.seen)[1].value, "gone");
 
-// Live DOM test for Fragment in bindMatch, bindView, bindMaybeAttr, bindMaybeStyle, bindMaybe, and typed events
+// Live DOM test for Fragment in matchHtml, liveMaybe, liveMaybeAttr, liveMaybeStyle, and typed events
 const demo = demoLoop();
 assert.equal(render(demo), "<div><button>start</button><button data-sub=\"1\">0</button><form><input><input type=\"checkbox\"></form></div>");
 const demoNode = mount(demo);
@@ -317,7 +315,6 @@ assert.equal(demoNode.style.color, "");
 assert.equal(demoNode.querySelector("dt"), null);
 assert.equal(demoNode.querySelector("p"), null);
 
-// Toggle Idle -> Active (2-node Fragment <dt>+<dd>): mounts both siblings, adds attr & style, mounts Maybe note
 demoNode.querySelector("button").click();
 assert.equal(demoNode.getAttribute("data-note"), "ok");
 assert.equal(demoNode.style.color, "red");
@@ -325,42 +322,38 @@ assert.equal(demoNode.querySelector("dt").textContent, "on");
 assert.equal(demoNode.querySelector("dd").textContent, "bumpstop");
 assert.equal(demoNode.querySelector("p").textContent, "okclear");
 
-// Click Bump inside the dynamically mounted Fragment branch
 demoNode.querySelector("dd button").click();
-assert.equal(sampleAt(demo.out, clock()).hits, 1);
+assert.equal(sampleAt(demo.out.hits, clock()), 1);
 assert.equal(demoNode.querySelector("button[data-sub=\"1\"]").textContent, "1");
 
-// Click sub-view button mounted via bindView: lifts child message into parent Bump
 demoNode.querySelector("button[data-sub=\"1\"]").click();
-assert.equal(sampleAt(demo.out, clock()).hits, 2);
+assert.equal(sampleAt(demo.out.hits, clock()), 2);
 assert.equal(demoNode.querySelector("button[data-sub=\"1\"]").textContent, "2");
 
-// Typed events: onInputValue, onChecked, onEnter (IME guard + preventDefault), onSubmitMsg (preventDefault)
 const [textInput, checkInput] = demoNode.querySelectorAll("form input");
 textInput.value = "kana";
 textInput.dispatchEvent(new win.Event("input", { bubbles: true }));
-assert.equal(sampleAt(demo.out, clock()).typed, "kana");
+assert.equal(sampleAt(demo.out.typed, clock()), "kana");
 
 checkInput.checked = true;
 checkInput.dispatchEvent(new win.Event("change", { bubbles: true }));
-assert.equal(sampleAt(demo.out, clock()).flag, true);
+assert.equal(sampleAt(demo.out.flag, clock()), true);
 
 const composingEnter = new win.KeyboardEvent("keydown", { key: "Enter", isComposing: true, cancelable: true, bubbles: true });
 textInput.dispatchEvent(composingEnter);
-assert.equal(sampleAt(demo.out, clock()).submits, 0);
+assert.equal(sampleAt(demo.out.submits, clock()), 0);
 assert.equal(composingEnter.defaultPrevented, false);
 
 const realEnter = new win.KeyboardEvent("keydown", { key: "Enter", isComposing: false, cancelable: true, bubbles: true });
 textInput.dispatchEvent(realEnter);
-assert.equal(sampleAt(demo.out, clock()).submits, 1);
+assert.equal(sampleAt(demo.out.submits, clock()), 1);
 assert.equal(realEnter.defaultPrevented, true);
 
 const submitEv = new win.Event("submit", { cancelable: true, bubbles: true });
 demoNode.querySelector("form").dispatchEvent(submitEv);
-assert.equal(sampleAt(demo.out, clock()).submits, 2);
+assert.equal(sampleAt(demo.out.submits, clock()), 2);
 assert.equal(submitEv.defaultPrevented, true);
 
-// Click Clear inside the Maybe branch: Active Fragment -> Idle, unmounts BOTH <dt> and <dd> + <p> + removes attr & style
 demoNode.querySelector("p button").click();
 assert.equal(demoNode.hasAttribute("data-note"), false);
 assert.equal(demoNode.style.color, "");
@@ -369,14 +362,13 @@ assert.equal(demoNode.querySelector("dd"), null);
 assert.equal(demoNode.querySelector("p"), null);
 assert.equal(demoNode.querySelector("button").textContent, "start");
 
-// lookupAttr & lookupFormField return Maybe Str cleanly
 assert.deepEqual(lookupAttr(demoNode.querySelector("button[data-sub=\"1\"]"), "data-sub"), { $$tag: "Just", value: "1" });
 assert.deepEqual(lookupAttr(demoNode, "data-missing"), { $$tag: "Nothing" });
 textInput.setAttribute("name", "q");
 assert.deepEqual(lookupFormField(textInput, "q"), { $$tag: "Just", value: "kana" });
 assert.deepEqual(lookupFormField(textInput, "absent"), { $$tag: "Nothing" });
 
-// Live DOM test for V/loopEffect: pure step, impulse + post-step snapshot effects, SSR silence, unmount cleanup
+// Live DOM test for pure stream effects via performEffects: SSR silence + unmount cleanup
 const audioFix = audioEffectFixture();
 assert.equal(render(audioFix.view), "<div><span>f</span><button>play</button><button>male</button></div>");
 assert.deepEqual(read(audioFix.log), []);
@@ -399,7 +391,7 @@ perform(audioStop);
 playBtn.click();
 assert.deepEqual(read(audioFix.log), ["play:f", "save:m", "play:m"]);
 
-// Live DOM test for V/loopReact: switchMap async feedback with auto-cancellation + derived effects
+// Live DOM test for pure switchMap async stream switching + auto-cancellation + performOn
 const searchFix = searchReactFixture();
 assert.equal(render(searchFix.view), "<div><input><span></span></div>");
 assert.deepEqual(read(searchFix.log), []);
@@ -418,7 +410,6 @@ searchFix.pushA("res-a");
 assert.equal(searchNode.querySelector("span").textContent, "res-a");
 assert.deepEqual(read(searchFix.log), ["got:res-a"]);
 
-// Switching to query "b" cancels stream A automatically and ignores stale replies from A
 searchInput.value = "b";
 searchInput.dispatchEvent(new win.Event("input", { bubbles: true }));
 assert.equal(read(searchFix.cancels), 1);
@@ -429,7 +420,6 @@ searchFix.pushB("res-b");
 assert.equal(searchNode.querySelector("span").textContent, "res-b");
 assert.deepEqual(read(searchFix.log), ["got:res-a", "got:res-b"]);
 
-// Unmounting cancels active stream B and stops derived effects
 perform(searchStop);
 assert.equal(read(searchFix.cancels), 2);
 searchFix.pushB("after-unmount");

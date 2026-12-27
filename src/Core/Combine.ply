@@ -1,0 +1,344 @@
+'' Composition, event streams, and lifecycle effects on Html o.
+
+.use "@plylang/prelude" equal concat map fold ;
+.use "@plylang/maybe" Maybe Just Nothing isJust ;
+.use "@plylang/refs" Ref write ;
+.use "@plylang/effect" Effect perform ;
+.use "@plylang/reactive/Stream" listenAt ;
+.use "@plylang/reactive" Behavior Stream StreamSink streamSink constant openStream sealStream emptyStream filterMap snapshotWith observe ;
+.use "Host"
+  Event Node refEqual targetValue targetChecked eventKey isComposing preventDefault scrollIntoView ;
+.use "Internal/EventRegistry"
+  clicked .clickOn inputValues .inputOn changed .changeOn submitted .submitOn
+  keyDowns .keyDownOn valueBehavior .valueOn checkedBehavior .checkedOn event ;
+.use "Core/Element"
+  Html HtmlNs tag out withOut mapOut stream quiet addChild text maybeText attr maybeAttr boolAttr
+  liveValue liveBoolAttr liveClass liveStyle liveMaybeAttr liveMaybeStyle onMount events
+  findByAttr collectClasses render ;
+
+' --------------------------------------------------------------------------------------------------
+' Child nesting
+'' Appends a child Html node inside a parent Html node, keeping the parent's output.
+..def child ( ( Html o ) ( Html w ) -- ( Html o ) ) tree>> addChild ;
+
+'' Appends an optional child Html node when Just, leaving the parent unchanged when Nothing.
+..def maybeChild ( ( Html o ) ( Maybe ( Html w ) ) -- ( Html o ) )
+  Just -> Just>> child,
+  Nothing -> drop ;
+
+'' Appends an array of child Html nodes in order.
+..def children ( ( Html o ) ( Array ( Html w ) ) -- ( Html o ) ) swap [ child ] fold ;
+
+'' Maps each item in an array to a child Html node and appends them all in order.
+..def childMap ( ( Html o ) ( Array a ) ( a -- ( Html w ) ) -- ( Html o ) ) map children ;
+
+'' Applies a builder quotation to a value when the condition is true; otherwise leaves it unchanged.
+..def when ( a Bool ( a -- a ) -- a ) swap [ call ] [ drop ] if ;
+
+'' Applies a builder quotation with the unwrapped value when Just; otherwise leaves the target unchanged.
+..def withMaybe ( a ( Maybe b ) ( a b -- a ) -- a )
+  swap
+  [ Just -> Just>> swap call,
+    Nothing -> drop2 ] call ;
+
+' --------------------------------------------------------------------------------------------------
+' Event stream emission and stream-collecting children on Html
+'' Upgrades Html Unit to Html (Stream a), or merges a new Stream a into an existing Html (Stream a).
+..class EmitOut o a
+  '' Merges an external Stream into this Html element's output stream.
+  .emit ( ( Html o ) ( Stream a ) -- ( Html ( Stream a ) ) ) ;
+
+.def emitFromUnit ( ( Html Unit ) ( Stream a ) -- ( Html ( Stream a ) ) ) withOut ;
+
+.def emitFromStream ( ( Html ( Stream a ) ) ( Stream a ) -- ( Html ( Stream a ) ) )
+  [ dup out ] dip concat withOut ;
+
+.impl EmitOut Unit a
+  .emit emitFromUnit ;
+
+.impl EmitOut (Stream a) a
+  .emit emitFromStream ;
+
+'' Appends a stream-emitting child Html node and merges its Stream into the parent's output Stream.
+..def collect ( EmitOut o a => ( Html o ) ( Html ( Stream a ) ) -- ( Html ( Stream a ) ) )
+  dup out [ child ] dip emit ;
+
+'' Appends an optional stream-emitting child when Just, merging its Stream (or emptyStream when Nothing).
+..def maybeCollect ( EmitOut o a => ( Html o ) ( Maybe ( Html ( Stream a ) ) ) -- ( Html ( Stream a ) ) )
+  Just -> Just>> collect,
+  Nothing -> drop emptyStream emit ;
+
+'' Appends an array of stream-emitting child nodes, merging all their Streams into the parent.
+..def collectAll ( EmitOut o a => ( Html o ) ( Array ( Html ( Stream a ) ) ) -- ( Html ( Stream a ) ) )
+  [ emptyStream emit ] dip swap [ collect ] fold ;
+
+'' Ties a reactive feedback loop: passes an open Stream a into the builder and seals it with the returned Html's output Stream.
+..def feedback ( ( ( Stream a ) -- ( Html ( Stream a ) ) ) -- ( Html ( Stream a ) ) )
+  openStream swap over swap call
+  [ out sealStream ] keep ;
+
+'' Listens for a DOM event on this element and merges mapped values into its output Stream.
+..def onEvent ( EmitOut o a => ( Html o ) Str ( Event -- a ) -- ( Html ( Stream a ) ) )
+  [ over events swap event ] dip map emit ;
+
+'' Listens for a DOM event and merges only Just values into this element's output Stream.
+..def onEventMaybe ( EmitOut o a => ( Html o ) Str ( Event -- ( Maybe a ) ) -- ( Html ( Stream a ) ) )
+  [ over events swap event ] dip filterMap emit ;
+
+'' Samples a Behavior when a DOM event fires, merging the combined value into this element's Stream.
+..def onSample ( EmitOut o a => ( Html o ) ( Behavior b ) Str ( Event b -- a ) -- ( Html ( Stream a ) ) )
+  [ pick events swap event ] dip
+  snapshotWith emit ;
+
+'' Samples a Behavior when a DOM event fires, merging only Just values into this element's Stream.
+..def onSampleMaybe ( EmitOut o a => ( Html o ) ( Behavior b ) Str ( Event b -- ( Maybe a ) ) -- ( Html ( Stream a ) ) )
+  [ pick events swap event ] dip
+  snapshotWith [ ] filterMap emit ;
+
+' --------------------------------------------------------------------------------------------------
+' Typed DOM event helpers
+'' Listens for click events and emits mapped values.
+..def onClick ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) )
+  "click" swap onEvent ;
+
+'' Listens for input events and emits mapped values.
+..def onInput ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) )
+  "input" swap onEvent ;
+
+'' Listens for input events and emits values mapped from targetValue.
+..def onInputValue ( EmitOut o a => ( Html o ) ( Str -- a ) -- ( Html ( Stream a ) ) )
+  [ [ targetValue ] dip call ] cons onInput ;
+
+'' Listens for change events and emits mapped values.
+..def onChange ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) )
+  "change" swap onEvent ;
+
+'' Listens for change events and emits values mapped from targetValue.
+..def onChangeValue ( EmitOut o a => ( Html o ) ( Str -- a ) -- ( Html ( Stream a ) ) )
+  [ [ targetValue ] dip call ] cons onChange ;
+
+'' Listens for change events and emits values mapped from targetChecked.
+..def onChecked ( EmitOut o a => ( Html o ) ( Bool -- a ) -- ( Html ( Stream a ) ) )
+  [ [ targetChecked ] dip call ] cons onChange ;
+
+'' Listens for submit events and emits mapped values.
+..def onSubmit ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) )
+  "submit" swap onEvent ;
+
+.def preventAndCall ( Event ( Event -- a ) -- a )
+  over preventDefault call ;
+
+'' Listens for submit events, prevents default browser navigation, and emits mapped values.
+..def onSubmitPrevent ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) )
+  [ preventAndCall ] cons onSubmit ;
+
+'' Listens for focus events and emits mapped values.
+..def onFocus ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) )
+  "focus" swap onEvent ;
+
+'' Listens for blur events and emits mapped values.
+..def onBlur ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) )
+  "blur" swap onEvent ;
+
+'' Listens for mousedown events and emits mapped values.
+..def onMouseDown ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) )
+  "mousedown" swap onEvent ;
+
+'' Listens for keydown events and emits mapped values.
+..def onKeyDown ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) )
+  "keydown" swap onEvent ;
+
+'' Listens for keydown events and emits only Just values.
+..def onKeyDownMaybe ( EmitOut o a => ( Html o ) ( Event -- ( Maybe a ) ) -- ( Html ( Stream a ) ) )
+  "keydown" swap onEventMaybe ;
+
+.def keyIfReady ( Event ( Str -- ( Maybe a ) ) -- ( Maybe a ) )
+  over isComposing
+  [ drop2 Nothing ]
+  [ [ eventKey ] dip call ]
+  if ;
+
+'' Listens for keydown events outside IME composition and emits Just values from eventKey.
+..def onKey ( EmitOut o a => ( Html o ) ( Str -- ( Maybe a ) ) -- ( Html ( Stream a ) ) )
+  [ keyIfReady ] cons onKeyDownMaybe ;
+
+.def matchKeyPrevent ( Event Str ( Event -- a ) -- ( Maybe a ) )
+  pick isComposing
+  [ drop2 drop Nothing ]
+  [ pick eventKey rot equal
+    [ over preventDefault call Just ]
+    [ drop2 Nothing ]
+    if ]
+  if ;
+
+'' Listens for Enter keydown outside IME composition, prevents default, and emits mapped values.
+..def onEnter ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) )
+  "Enter" swap [ matchKeyPrevent ] cons cons onKeyDownMaybe ;
+
+'' Listens for Escape keydown outside IME composition, prevents default, and emits mapped values.
+..def onEscape ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) )
+  "Escape" swap [ matchKeyPrevent ] cons cons onKeyDownMaybe ;
+
+' --------------------------------------------------------------------------------------------------
+' Raw event-stream readers
+'' Returns the click event Stream for an Html element.
+..def clicked ( ( Html o ) -- ( Stream Unit ) ) events clickOn ;
+
+'' Returns the input event value Stream for an Html element.
+..def inputValues ( ( Html o ) -- ( Stream Str ) ) events inputOn ;
+
+'' Returns the change event value Stream for an Html element.
+..def changed ( ( Html o ) -- ( Stream Str ) ) events changeOn ;
+
+'' Returns the form submit event Stream for an Html element.
+..def submitted ( ( Html o ) -- ( Stream Unit ) ) events submitOn ;
+
+'' Returns the keydown key-name Stream for an Html element.
+..def keyDowns ( ( Html o ) -- ( Stream Str ) ) events keyDownOn ;
+
+'' Returns a Behavior tracking the input value of an Html element.
+..def valueBehavior ( ( Html o ) -- ( Behavior Str ) ) events valueOn ;
+
+'' Returns a Behavior tracking the checked state of an Html element.
+..def checkedBehavior ( ( Html o ) -- ( Behavior Bool ) ) events checkedOn ;
+
+' --------------------------------------------------------------------------------------------------
+' Mount-scoped reactive effects & DOM node helpers
+.def runOnOccurrence ( b Num ( b -- ( Effect Unit ) ) -- ( Effect Unit ) )
+  [ drop ] dip call ;
+
+.def listenEffect ( Node ( Stream b ) ( b -- ( Effect Unit ) ) -- ( Effect Unit ) )
+  [ drop ] dip2
+  [ runOnOccurrence ] cons swap listenAt ;
+
+'' Subscribes to a Stream on browser mount, running the Effect for each occurrence, and unsubscribes on unmount.
+'' Never runs during SSR.
+..def performOn ( ( Html o ) ( Stream b ) ( b -- ( Effect Unit ) ) -- ( Html o ) )
+  [ listenEffect ] cons cons onMount ;
+
+'' Subscribes to a Stream of Effects on browser mount, executing each Effect, and unsubscribes on unmount.
+'' Never runs during SSR.
+..def performEffects ( ( Html o ) ( Stream ( Effect Unit ) ) -- ( Html o ) )
+  [ ] performOn ;
+
+.def relayToSink ( a Num ( StreamSink a ) -- ( Effect Unit ) )
+  [ push>> call unit ] cons cons cons Effect ;
+
+.def mountShare ( Node ( Stream a ) ( StreamSink a ) -- ( Effect Unit ) )
+  [ drop ] dip2
+  [ relayToSink ] cons swap listenAt ;
+
+'' Shares a cold Stream (such as switchMap or taskToStream) over a single mount-scoped subscription, returning a hot Stream.
+'' Never subscribes during SSR, and unsubscribes automatically on unmount.
+..def share ( ( Html o ) ( Stream a ) -- ( Html o ) ( Stream a ) )
+  streamSink dup stream>>
+  [ [ mountShare ] cons cons onMount ] dip ;
+
+.def scrollIfTrue ( Bool Node -- ( Effect Unit ) )
+  swap
+  [ [ scrollIntoView unit ] cons Effect ]
+  [ drop [ unit ] Effect ]
+  if ;
+
+.def scrollAct ( Node ( Behavior Bool ) -- ( Effect Unit ) )
+  swap [ scrollIfTrue ] cons observe perform ;
+
+'' Scrolls this element into view whenever the Behavior becomes true.
+..def scrollWhen ( ( Html o ) ( Behavior Bool ) -- ( Html o ) )
+  [ scrollAct ] cons onMount ;
+
+.def clearNodeRef ( ( Ref ( Maybe Node ) ) -- Unit ) Nothing write unit ;
+
+.def captureAct ( Node ( Ref ( Maybe Node ) ) -- ( Effect Unit ) )
+  dup [ swap Just write ] dip
+  [ clearNodeRef ] cons Effect ;
+
+'' Stores this element's mounted DOM Node in the Ref and clears it on unmount.
+..def captureNode ( ( Html o ) ( Ref ( Maybe Node ) ) -- ( Html o ) )
+  [ captureAct ] cons onMount ;
+
+' --------------------------------------------------------------------------------------------------
+' Checks
+.def unitTag ( Str -- ( Html Unit ) ) unit HtmlNs rot tag ;
+
+.test "marked" < "<div class=\"on\" hidden=\"\"></div>" >
+  "div" unitTag "on" true constant liveClass "hidden" true constant liveBoolAttr render ;
+
+.test "plain" < "<div></div>" >
+  "div" unitTag "on" false constant liveClass "hidden" false constant liveBoolAttr render ;
+
+.test "declaration" < "<div style=\"left:10px\"></div>" >
+  "div" unitTag "left" "10px" constant liveStyle render ;
+
+.test "filled" < "<input value=\"hi\">" >
+  "input" unitTag "hi" constant liveValue render ;
+
+.test "named" < < "on" > >
+  "div" unitTag "on" false constant liveClass collectClasses ;
+
+.test "mergedStaticClasses" < "<div class=\"a b\" id=\"x\"></div>" >
+  "div" unitTag "class" "a" attr "id" "x" attr "class" "b" attr render ;
+
+.test "mergedStaticAndToggleClass" < "<div class=\"a on\"></div>" >
+  "div" unitTag "class" "a" attr "on" true constant liveClass render ;
+
+.test "mergedStyles" < "<div style=\"left:10px;top:20px\"></div>" >
+  "div" unitTag "left" "10px" constant liveStyle "top" "20px" constant liveStyle render ;
+
+.test "collectSplitsMergedClasses" < < "a" "b" > >
+  "div" unitTag "class" "a" attr "class" "b" attr collectClasses ;
+
+.test "sameEvent" < true >
+  "div" unitTag events dup "dblclick" event swap "dblclick" event refEqual ;
+
+.test "foundPart" < "<p data-kit-part=\"note\">one</p>" Just >
+  "p" unitTag "one" text "data-kit-part" "note" attr
+  "data-kit-part" "note" findByAttr [ render ] map ;
+
+.test "missedPart" < false >
+  "p" unitTag "one" text "data-kit-part" "note" attr
+  "data-kit-part" "other" findByAttr isJust ;
+
+.test "maybeChildRendersJustAndSkipsNothing" < "<div><p>Hi</p></div>" >
+  "div" unitTag
+  "p" unitTag "Hi" text Just maybeChild
+  Nothing [ "span" unitTag swap text ] map maybeChild
+  render ;
+
+.test "whenAndWithMaybe" < "<div id=\"a\" data-on=\"yes\">ok</div>" >
+  "div" unitTag
+  true [ "id" "a" attr ] when
+  false [ "id" "b" attr ] when
+  "yes" Just [ "data-on" swap attr ] withMaybe
+  Nothing [ "data-off" swap attr ] withMaybe
+  "ok" Just maybeText
+  Nothing maybeText
+  render ;
+
+.test "maybeAttrAndBoolAttr" < "<button title=\"go\" disabled=\"\"></button>" >
+  "button" unitTag
+  "title" "go" Just maybeAttr
+  "aria-label" Nothing maybeAttr
+  "disabled" true boolAttr
+  "hidden" false boolAttr
+  render ;
+
+.test "liveMaybeAttrAndLiveMaybeStyleSsr" < "<div data-a=\"1\" style=\"color:red\"></div>" >
+  "div" unitTag
+  "data-a" "1" Just constant liveMaybeAttr
+  "data-b" Nothing constant liveMaybeAttr
+  "color" "red" Just constant liveMaybeStyle
+  "display" Nothing constant liveMaybeStyle
+  render ;
+
+.test "childMapRendersChildren" < "<ul><li>a</li><li>b</li></ul>" >
+  "ul" unitTag
+  < "a" "b" > [ "li" unitTag swap text ] childMap
+  render ;
+
+.test "collectMergesChildStreamsAndKeepsStaticChildren" < "<div><span>x</span><button>a</button><button>b</button></div>" >
+  "div" unitTag
+  "span" unitTag "x" text child
+  "button" unitTag "a" text [ drop 1 ] onClick collect
+  "button" unitTag "b" text [ drop 2 ] onClick collect
+  render ;

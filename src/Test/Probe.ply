@@ -1,5 +1,6 @@
-'' Components hydrated by the host test suite: raw events, cleared fields,
-'' keyed lists beside static siblings, switches, animation frames, gates, branches, and lifecycle hooks.
+'' Fixtures hydrated by the host test suite: raw events, cleared fields,
+'' keyed lists beside static siblings, switches, animation frames, gates, branches, lifecycle hooks,
+'' pure stream effects, and switchMap async cancellation.
 
 .use "@plylang/prelude" filter falsity map show id equal inc concat append ;
 .use "@plylang/maybe" Maybe Just Nothing ;
@@ -8,35 +9,29 @@
 .use "@plylang/reactive/Stream" LiveStream occurrences listenAt ;
 .use "@plylang/reactive"
   Behavior BehaviorSink behaviorSink time Stream clock sampleAt StreamSink streamSink
-  filterMap snapshot switchMap runNow
-;
+  openStream sealStream emptyStream stepper accum filterMap snapshot switchMap runNow ;
 .use "Host" Node ;
 .use "Internal/EventRegistry" event keyOf ;
-.use "Core/Element" Html Component liveText focusOn setValueOn events onMount onUnmount ;
+.use "Core/Element"
+  Html out withOut mapOut stream liveText liveMaybeAttr liveMaybeStyle focusOn setValueOn
+  events onMount onUnmount render ;
+.use "Core/Combine"
+  child collect clicked valueBehavior inputValues checkedBehavior changed submitted keyDowns
+  onClick onInputValue onChecked onEnter onSubmitPrevent performOn performEffects share ;
 .use "Core/Dynamic"
-  OutputMux MergeOutputs mergeOutputs mergeStream keyedList switchComponent matchComponent
-;
-.use "Core/Component"
-  component showWhen clicked valueBehavior inputValues checkedBehavior changed submitted
-  keyDowns render
-;
-.use "Html" div button input form span text child attr ;
-.use "View" View ;
-.use "View" .V ;
+  OutputMux MergeOutputs mergeOutputs mergeStream showWhen keyedList switchHtml matchHtml liveMaybe ;
+.use "Html" div button input form span p dt dd frag text attr ;
 
 '' Test fixture pairing a keyed-list view with a push callback for updating items.
 ..data Shelf .view (Html Unit) .push ((Array Str) --) ;
 
-.data Clicker .view (Component Unit) .clicks (Stream Unit) ;
+.data Clicker .view (Html Unit) .clicks (Stream Unit) ;
 
-'' Test fixture pairing a switchComponent view with a component pusher and initial click stream.
+'' Test fixture pairing a switchHtml view with a node pusher and initial click stream.
 ..data Swapped
-  .view (Component (Behavior Unit))
-  .push ((Component Unit) --)
-  .clicks (Stream Unit)
-;
-
-.def unitView ( ( Html v ) -- ( Component Unit ) ) tree>> unit swap Component ;
+  .view (Html (Behavior Unit))
+  .push ((Html Unit) --)
+  .clicks (Stream Unit) ;
 
 '' Empty `<div>` test fixture.
 ..def box ( -- ( Html Unit ) ) div ;
@@ -46,65 +41,53 @@
   .view (Html Unit)
   .text (Behavior Str)
   .edits (Stream Str)
-  .again (Stream Str)
-;
+  .again (Stream Str) ;
 
-'' Reads valueBehavior first, then inputValues twice.
 ..def stateFirst ( -- Paired )
   input
   dup valueBehavior
   swap dup inputValues
   over inputValues
   [ swap ] dip2
-  Paired
-;
+  Paired ;
 
-'' Reads inputValues first, then valueBehavior, then inputValues again.
 ..def streamFirst ( -- Paired )
   input
   dup inputValues
   [ dup valueBehavior ] dip
   pick inputValues
-  Paired
-;
+  Paired ;
 
 '' Test fixture pairing a checkbox input with its checkedBehavior and two reads of changed.
 ..data Flagged
   .view (Html Unit)
   .flag (Behavior Bool)
   .changes (Stream Str)
-  .again (Stream Str)
-;
+  .again (Stream Str) ;
 
-'' Reads checkedBehavior first, then changed twice.
 ..def checkFirst ( -- Flagged )
   input "type" "checkbox" attr
   dup checkedBehavior
   swap dup changed
   over changed
   [ swap ] dip2
-  Flagged
-;
+  Flagged ;
 
-'' Reads changed first, then checkedBehavior, then changed again.
 ..def changeFirst ( -- Flagged )
   input "type" "checkbox" attr
   dup changed
   [ dup checkedBehavior ] dip
   pick changed
-  Flagged
-;
+  Flagged ;
 
 '' Test fixture pairing a form element with two reads of its submitted stream.
 ..data Posted .view (Html Unit) .sends (Stream Unit) .again (Stream Unit) ;
 
-'' Two reads of one form return the same stream.
 ..def posted ( -- Posted ) form dup submitted over submitted Posted ;
 
 '' Test fixture pairing an input element with two reads of its keyDowns stream.
 ..data Keyed .view (Html Unit) .keys (Stream Str) .again (Stream Str) ;
 
-'' Two reads of one input return the same stream.
 ..def keyedField ( -- Keyed ) input dup keyDowns over keyDowns Keyed ;
 
 '' Input fixture that focuses on any keydown and clears its value on Enter.
@@ -114,14 +97,9 @@
   dup [ keyOf "Enter" equal ] filter
   [ drop "" ] map
   [ focusOn ] dip
-  setValueOn
-;
+  setValueOn ;
 
-.def lineView ( ( Behavior Str ) Unit -- Unit ( Html Unit ) )
-  swap clock sampleAt span swap text
-;
-
-.def line ( ( Behavior Str ) -- ( Component Unit ) ) [ lineView ] component ;
+.def line ( ( Behavior Str ) -- ( Html Unit ) ) clock sampleAt span swap text ;
 
 '' Builds a Shelf fixture containing a static button beside a keyed list of span rows.
 ..def shelf ( -- Shelf )
@@ -131,28 +109,24 @@
   button "x" text child
   swap id [ line ] keyedList child
   swap push>>
-  Shelf
-;
+  Shelf ;
 
 .def clicker ( Str -- Clicker )
   button swap text
   dup clicked
-  swap unitView
-  swap Clicker
-;
+  Clicker ;
 
-'' Secondary button component used when testing switchComponent replacement.
-..def other ( -- ( Component Unit ) ) "two" clicker view>> ;
+'' Secondary button used when testing switchHtml replacement.
+..def other ( -- ( Html Unit ) ) "two" clicker view>> ;
 
 '' Builds a Swapped fixture starting on button "one" with a switcher callback.
 ..def swapped ( -- Swapped )
   "one" clicker
   dup view>> behaviorSink
-  dup behavior>> switchComponent
+  dup behavior>> switchHtml
   swap push>>
   rot clicks>>
-  Swapped
-;
+  Swapped ;
 
 '' Span fixture displaying the continuous reactive time behavior as live text.
 ..def clockFace ( -- ( Html Unit ) ) span time [ show ] map liveText ;
@@ -160,7 +134,6 @@
 '' Test fixture pairing a conditionally shown button with its click stream and visibility toggle.
 ..data Gate .clicks (Stream Unit) .view (Html Unit) .push (Bool --) ;
 
-'' The button stays mounted while the flag is true; its click stream stays stable.
 ..def gate ( -- Gate )
   button "Save" text
   dup clicked swap
@@ -168,92 +141,68 @@
   dup behavior>> swapd showWhen
   div swap child
   swap push>>
-  Gate
-;
+  Gate ;
 
-'' Two-variant mode sum type used to test matchComponent branch switching.
+'' Two-variant mode sum type used to test matchHtml branch switching.
 ..data Mode | Idle | Busy Num ;
 
-'' Merged output record published by branched Mode test components.
+'' Merged output record published by branched Mode test nodes.
 ..data Note .said (Stream Str) .clicks (Stream Unit) ;
 
-'' Test fixture pairing a matchComponent view with its merged said stream and mode pusher.
-..data Branched .said (Stream Str) .view (Component Note) .push (Mode --) ;
+'' Test fixture pairing a matchHtml view with its merged said stream and mode pusher.
+..data Branched .said (Stream Str) .view (Html Note) .push (Mode --) ;
 
 .def mergeNoteOutputs ( ( OutputMux Note ) -- Note )
   dup [ said>> ] mergeStream
   swap [ clicks>> ] mergeStream
-  Note
-;
+  Note ;
+
+.def emptyNoteOutput ( -- Note ) emptyStream emptyStream Note ;
 
 .impl MergeOutputs Note
   .mergeOutputs mergeNoteOutputs
-;
+  .emptyOutput emptyNoteOutput ;
 
 .def saidClick ( Str ( Stream Unit ) -- ( Stream Str ) ) swap [ nip ] cons map ;
 
-.def idleView ( Unit Unit -- Note ( Html Unit ) )
-  drop2
+.def idleFace ( -- ( Html Note ) )
   button "idle" text
-  dup clicked "idle" swap tuck saidClick swap Note swap
-;
+  dup clicked "idle" over saidClick swap Note withOut ;
 
-.def busyView ( Num Unit -- Note ( Html Unit ) )
-  drop show dup
-  button swap text
-  swap over clicked tuck saidClick swap Note swap
-;
+.def busyFace ( Num -- ( Html Note ) )
+  show dup button swap text
+  dup clicked rot over saidClick swap Note withOut ;
 
-.def idleFace ( -- ( Component Note ) ) unit [ idleView ] component ;
-
-.def busyFace ( Num -- ( Component Note ) ) [ busyView ] component ;
-
-.def modeFace ( Mode -- ( Component Note ) )
+.def modeFace ( Mode -- ( Html Note ) )
   Idle -> drop idleFace,
-  Busy -> Busy>> busyFace
-;
+  Busy -> Busy>> busyFace ;
 
 '' Idle shows one button; Busy shows the number; both speak on the same merged stream.
 ..def branched ( -- Branched )
   Idle behaviorSink
   dup behavior>> swap push>> swap
-  [ modeFace ] matchComponent
-  dup out>> said>>
-  swap rot Branched
-;
-
-.data Tap .notes (StreamSink Str) .watched (Stream Str) ;
+  [ modeFace ] matchHtml
+  dup out said>>
+  swap rot Branched ;
 
 '' Test fixture pairing an onUnmount view with its forwarded log stream and input pusher.
-..data Logged .seen (Stream Str) .push (Str --) .view (Component Unit) ;
+..data Logged .seen (Stream Str) .push (Str --) .view (Html Unit) ;
 
 .def speak ( Str Num ( StreamSink Str ) -- ( Effect Unit ) ) push>> call [ unit ] Effect ;
 
 .def sendStr ( Str ( StreamSink Str ) -- ) clock swap push>> call ;
 
-.def noteTap ( ( StreamSink Str ) ( StreamSink Str ) -- ( Stream Str ) ( Str -- ) Tap )
-  over stream>>
-  over [ sendStr ] cons
-  swap2 stream>> Tap
-;
-
-.def loggedView ( Tap Unit -- Unit ( Html Unit ) )
-  drop Tap>> [ [ speak ] cons ] dip listenAt
-  button "go" text swap onUnmount
-  unit swap
-;
-
 '' Copies each push into seen; onUnmount drops the listener when the view unmounts.
 ..def logged ( -- Logged )
-  streamSink streamSink noteTap
-  [ loggedView ] component
-  Logged
-;
-
-.data Aim .seat (Ref (Maybe Node)) .notes (StreamSink Str) ;
+  streamSink streamSink
+  over stream>>
+  over [ sendStr ] cons
+  [ [ [ speak ] cons ] dip stream>> listenAt
+    button "go" text swap onUnmount ] dip2
+  rot Logged ;
 
 '' Test fixture pairing an onMount view with its lifecycle event stream and captured DOM node Ref.
-..data Acted .seen (Stream Str) .node (Ref (Maybe Node)) .view (Component Unit) ;
+..data Acted .seen (Stream Str) .node (Ref (Maybe Node)) .view (Html Unit) ;
 
 .def mark ( Str ( StreamSink Str ) -- ) clock swap push>> call ;
 
@@ -262,203 +211,185 @@
 .def mountNode ( Node ( Ref ( Maybe Node ) ) ( StreamSink Str ) -- ( Effect Unit ) )
   [ [ Just ] dip swap write ] dip
   dup "mount" swap mark
-  [ unmountMark ] cons Effect
-;
+  [ unmountMark ] cons Effect ;
 
-.def actedView ( Aim Unit -- Unit ( Html Unit ) )
-  drop Aim>> [ mountNode ] cons cons
-  button "go" text swap onMount
-  unit swap
-;
-
-'' Shares the node ref with the view; mount writes the node and unmount emits "gone".
-.def packAim ( ( Ref ( Maybe Node ) ) ( StreamSink Str ) -- ( Stream Str ) ( Ref ( Maybe Node ) ) Aim )
-  dup stream>> unrot
-  over swap Aim
-;
-
-'' Builds an Acted fixture that records its mounted DOM node and emits "mount"/"gone" lifecycle notes.
 ..def acted ( -- Acted )
-  Nothing new streamSink packAim
-  [ actedView ] component
-  Acted
-;
+  Nothing new streamSink
+  dup stream>>
+  pick
+  [ [ mountNode ] cons cons button "go" text swap onMount ] dip2
+  rot Acted ;
 
+' --------------------------------------------------------------------------------------------------
+' Pure stream demo fixture (Fragment in matchHtml, liveMaybe, liveMaybeAttr, liveMaybeStyle, typed events)
 ..data DemoMode | DemoIdle | DemoActive Str ;
 
-.data DemoMsg | Toggle | Bump | SetText Str | SetFlag Bool | Submit ;
+..data DemoOut
+  .mode (Behavior DemoMode)
+  .hits (Behavior Num)
+  .typed (Behavior Str)
+  .flag (Behavior Bool)
+  .submits (Behavior Num) ;
 
-..data DemoState .mode DemoMode .note (Maybe Str) .hits Num .typed Str .flag Bool .submits Num ;
+.data DemoEvent | EvToggle | EvBump ;
 
-.def demoStep ( DemoState DemoMsg -- DemoState )
-  _ Toggle -> drop
-    dup mode>>
-    [ DemoIdle -> drop "on" DemoActive >>mode "ok" Just >>note,
-      DemoActive -> drop DemoIdle >>mode Nothing >>note ] call,
-  _ Bump -> drop dup hits>> inc >>hits,
-  _ SetText -> SetText>> >>typed,
-  _ SetFlag -> SetFlag>> >>flag,
-  _ Submit -> drop dup submits>> inc >>submits
-;
+.def flipMode ( DemoEvent DemoMode -- DemoMode )
+  _ DemoIdle -> drop2 "on" DemoActive,
+  _ DemoActive -> drop2 DemoIdle ;
 
-.def demoModeView ( DemoMode -- ( View DemoMsg ) )
-  DemoIdle -> drop V/button "start" V/text Toggle V/onClickMsg,
+.def noteOf ( DemoMode -- ( Maybe Str ) )
+  DemoIdle -> drop Nothing,
+  DemoActive -> drop "ok" Just ;
+
+.def demoModeHtml ( DemoMode -- ( Html ( Stream DemoEvent ) ) )
+  DemoIdle -> drop button "start" text [ drop EvToggle ] onClick,
   DemoActive -> DemoActive>>
-    V/frag
-    swap V/dt swap V/text V/child
-    V/dd
-      V/button "bump" V/text Bump V/onClickMsg V/child
-      V/button "stop" V/text Toggle V/onClickMsg V/child
-    V/child
-;
+    frag
+    swap dt swap text child
+    dd
+      button "bump" text [ drop EvBump ] onClick collect
+      button "stop" text [ drop EvToggle ] onClick collect
+    collect ;
 
-.def demoNoteView ( Str -- ( View DemoMsg ) )
-  V/p swap V/text
-  V/button "clear" V/text Toggle V/onClickMsg V/child
-;
+.def demoNoteHtml ( Str -- ( Html ( Stream DemoEvent ) ) )
+  p swap text
+  button "clear" text [ drop EvToggle ] onClick collect ;
 
-.def subBumpView ( ( Behavior Num ) -- ( View Num ) )
-  V/button "data-sub" "1" V/attr [ show ] V/bindText 1 V/onClickMsg nip
-;
+.def subBumpHtml ( ( Behavior Num ) -- ( Html ( Stream DemoEvent ) ) )
+  button "data-sub" "1" attr swap [ show ] map liveText [ drop EvBump ] onClick ;
 
-.def demoFormView ( ( Behavior DemoState ) -- ( View DemoMsg ) )
-  V/form Submit V/onSubmitMsg
-  V/input [ SetText ] V/onInputValue Submit V/onEnter V/child
-  V/input "type" "checkbox" V/attr [ SetFlag ] V/onChecked V/child
-  nip
-;
+.def isToggle ( DemoEvent -- Bool )
+  EvToggle -> drop true,
+  EvBump -> drop false ;
 
-.def demoRoot ( ( Behavior DemoState ) -- ( View DemoMsg ) )
-  V/div
-  [ note>> ] "data-note" V/bindMaybeAttr
-  [ note>> [ drop "red" ] map ] "color" V/bindMaybeStyle
-  [ mode>> ] [ demoModeView ] V/bindMatch
-  [ note>> ] [ demoNoteView ] V/bindMaybe
-  [ hits>> ] [ subBumpView ] [ drop Bump ] V/bindView
-  [ demoFormView ] V/bindChild
-  nip
-;
+.def isBump ( DemoEvent -- Bool )
+  EvBump -> drop true,
+  EvToggle -> drop false ;
 
-'' Test fixture exercising Fragment in bindMatch, bindView, bindMaybeAttr, bindMaybeStyle, bindMaybe, and typed events.
-..def demoLoop ( -- ( Component ( Behavior DemoState ) ) )
-  DemoIdle Nothing 0 "" false 0 DemoState [ demoStep ] [ demoRoot ] V/loopView
-;
+.data DemoForm
+  .typed (Behavior Str)
+  .flag (Behavior Bool)
+  .submits (Behavior Num) ;
 
-.data AudioMsg | AudioPlay | AudioPick Str ;
+.def demoTextInput ( -- ( Behavior Str ) ( Stream Unit ) ( Html Unit ) )
+  input
+  dup inputValues "" stepper runNow
+  over [ drop unit ] onEnter out
+  rot ;
 
+.def demoCheckInput ( -- ( Behavior Bool ) ( Html Unit ) )
+  input "type" "checkbox" attr
+  dup checkedBehavior swap ;
+
+.def buildDemoForm ( -- ( Html DemoForm ) )
+  demoTextInput
+  form [ drop unit ] onSubmitPrevent swap child
+  dup out rot concat 0 [ nip inc ] accum runNow
+  swap
+  demoCheckInput
+  rot swap child
+  [ swap ] dip
+  [ DemoForm ] dip swap withOut ;
+
+.def demoDiv ( ( Behavior ( Maybe Str ) ) -- ( Html Unit ) )
+  [ div "data-note" ] dip
+  [ liveMaybeAttr ] keep
+  [ [ drop "red" ] map ] map
+  [ "color" ] dip liveMaybeStyle ;
+
+.def demoBody ( ( Behavior DemoMode ) ( Behavior Num ) -- ( Html ( Stream DemoEvent ) ) )
+  over [ noteOf ] map demoDiv
+  rot
+  dup [ demoModeHtml ] matchHtml
+  swap [ collect ] dip
+  rot subBumpHtml
+  swap [ collect ] dip
+  [ noteOf ] map [ demoNoteHtml ] liveMaybe collect ;
+
+.def demoState ( ( Stream DemoEvent ) -- ( Behavior DemoMode ) ( Behavior Num ) )
+  [ [ isToggle ] filter DemoIdle [ flipMode ] accum runNow ]
+  [ [ isBump ] filter 0 [ nip inc ] accum runNow ]
+  bi ;
+
+.def demoOutFrom ( ( Behavior DemoMode ) ( Behavior Num ) DemoForm -- DemoOut )
+  [ typed>> ] [ flag>> ] [ submits>> ] tri DemoOut ;
+
+.def attachDemoForm ( ( Behavior DemoMode ) ( Behavior Num ) ( Html ( Stream DemoEvent ) ) -- ( Html DemoOut ) )
+  buildDemoForm
+  [ child ] keep
+  out
+  swap [ demoOutFrom ] dip
+  swap withOut ;
+
+'' Pure-stream fixture exercising Fragment in matchHtml, liveMaybe, liveMaybeAttr, liveMaybeStyle, and typed events.
+..def demoLoop ( -- ( Html DemoOut ) )
+  openStream
+  [ demoState dup2 demoBody ] keep
+  over out sealStream
+  attachDemoForm ;
+
+' --------------------------------------------------------------------------------------------------
+' Pure stream effects fixture (performEffects, snapshot, SSR silence, unmount cleanup)
 ..data AudioFixture
   .log (Ref (Array Str))
-  .view (Component (Behavior Str))
-;
-
-.def audioStep ( Str AudioMsg -- Str )
-  _ AudioPlay -> drop,
-  _ AudioPick -> nip AudioPick>>
-;
+  .view (Html (Behavior Str)) ;
 
 .def logLine ( Str ( Ref ( Array Str ) ) -- ( Effect Unit ) )
-  [ swap [ append ] cons modify_ unit ] cons cons Effect
-;
+  [ swap [ append ] cons modify_ unit ] cons cons Effect ;
 
-.def voicePicked ( AudioMsg -- ( Maybe Str ) )
-  AudioPick -> AudioPick>> Just,
-  AudioPlay -> drop Nothing
-;
+.def audioLogs ( ( Stream Unit ) ( Stream Str ) ( Behavior Str ) -- ( Stream Str ) )
+  rot snapshot [ "play:" swap concat ] map
+  swap [ [ "play:" swap concat ] map ] [ [ "save:" swap concat ] map ] bi concat
+  concat ;
 
-.def audioEffects ( ( Behavior Str ) ( Stream AudioMsg ) ( Ref ( Array Str ) ) -- ( Stream ( Effect Unit ) ) )
-  unrot
-  dup2 snapshot [ "play:" swap concat ] map
-  [ nip [ voicePicked ] filterMap [ "save:" swap concat ] map ] dip
-  swap concat
-  swap [ logLine ] cons map
-;
+.def voiceLogs ( ( Stream Unit ) ( Stream Str ) -- ( Behavior Str ) ( Stream Str ) )
+  dup "f" stepper runNow [ audioLogs ] keep swap ;
 
-.def audioView ( ( Behavior Str ) -- ( V/View AudioMsg ) )
-  V/div
-  [ V/span [ ] V/bindText nip ] V/bindChild
-  V/button "play" V/text AudioPlay V/onClickMsg V/child
-  V/button "male" V/text "m" AudioPick V/onClickMsg V/child
-  nip
-;
+.def wrapAudio ( ( Behavior Str ) ( Html a ) ( Html b ) -- ( Html Unit ) )
+  [ [ div span ] dip liveText child ] dip2
+  [ child ] dip child ;
 
-'' Test fixture exercising loopEffect: pure step, impulse + post-step snapshot effects, SSR silence, unmount cleanup.
+.def audioView ( ( Ref ( Array Str ) ) -- ( Html ( Behavior Str ) ) )
+  button "play" text [ drop unit ] onClick
+  button "male" text [ drop "m" ] onClick
+  [ [ out ] [ out ] bis voiceLogs ] keep2
+  [ rot [ logLine ] cons map ] dip2
+  [ swap ] dip2
+  [ dup ] dip2
+  wrapAudio
+  rot performEffects
+  swap withOut ;
+
+'' Exercises pure stream effects via performEffects: snapshot + impulse effects, SSR silence, unmount cleanup.
 ..def audioEffectFixture ( -- AudioFixture )
-  <> new dup
-  [ audioEffects ] cons
-  "f" [ audioStep ] rot [ audioView ] V/loopEffect
-  AudioFixture
-;
+  <> new dup audioView AudioFixture ;
 
-.data SearchMsg | Ask Str | Reply Str ;
-
-..data SearchState .query Str .result Str ;
-
+' --------------------------------------------------------------------------------------------------
+' Pure switchMap async cancellation fixture (switchMap + performOn, zero reducers)
 ..data SearchFixture
   .log (Ref (Array Str))
   .cancels (Ref Num)
   .pushA (Str --)
   .pushB (Str --)
-  .view (Component (Behavior SearchState))
-;
-
-.def searchStep ( SearchState SearchMsg -- SearchState )
-  _ Ask -> Ask>> >>query,
-  _ Reply -> Reply>> >>result
-;
+  .view (Html (Behavior Str)) ;
 
 .def runTwoEff ( ( Effect Unit ) ( Effect Unit ) -- Unit ) [ perform drop ] dip perform ;
 
 .def trackStreamSub ( ( a Num -- ( Effect Unit ) ) ( Stream a ) ( Ref Num ) -- ( Effect Unit ) )
   [ listenAt ] dip
   [ [ inc ] modify_ unit ] cons Effect
-  [ runTwoEff ] cons cons Effect
-;
+  [ runTwoEff ] cons cons Effect ;
 
 .def trackedStream ( ( Stream a ) ( Ref Num ) -- ( Stream a ) )
   over [ occurrences ] cons
   unrot [ trackStreamSub ] cons cons
-  LiveStream
-;
+  LiveStream ;
 
-.def askQuery ( SearchMsg -- ( Maybe Str ) )
-  Ask -> Ask>> Just,
-  Reply -> drop Nothing
-;
-
-.def replyText ( SearchMsg -- ( Maybe Str ) )
-  Reply -> Reply>> Just,
-  Ask -> drop Nothing
-;
-
-.def pickSearchSource ( Str ( Stream Str ) ( Stream Str ) -- ( Stream SearchMsg ) )
+.def pickSearchSource ( Str ( Stream Str ) ( Stream Str ) -- ( Stream Str ) )
   rot "a" equal
   [ drop ]
   [ nip ]
-  if
-  [ Reply ] map
-;
-
-.data SearchEnv
-  .log (Ref (Array Str))
-  .streamA (Stream Str)
-  .streamB (Stream Str)
-;
-
-.def searchWire ( ( Behavior SearchState ) ( Stream SearchMsg ) SearchEnv -- ( Stream SearchMsg ) ( Stream ( Effect Unit ) ) )
-  [ nip dup [ askQuery ] filterMap ] dip
-  dup [ streamA>> ] [ streamB>> ] bi [ pickSearchSource ] cons cons
-  [ swap ] dip switchMap runNow
-  unrot
-  [ [ replyText ] filterMap ] dip
-  log>> [ [ "got:" swap concat ] dip logLine ] cons map
-;
-
-.def searchView ( ( Behavior SearchState ) -- ( V/View SearchMsg ) )
-  V/div
-  V/input [ Ask ] V/onInputValue V/child
-  [ V/span [ result>> ] V/bindText nip ] V/bindChild
-  nip
-;
+  if ;
 
 .def pushSearchNow ( Str ( StreamSink Str ) -- ) clock inc dup .clock = swap push>> call ;
 
@@ -466,31 +397,36 @@
   .log (Ref (Array Str))
   .cancels (Ref Num)
   .sinkA (StreamSink Str)
-  .sinkB (StreamSink Str)
-;
+  .sinkB (StreamSink Str) ;
 
-.def envFromParts ( SearchParts -- SearchEnv )
-  { dup log>> .log
-    dup [ sinkA>> stream>> ] [ cancels>> ] bi trackedStream .streamA
-    [ sinkB>> stream>> ] [ cancels>> ] bi trackedStream .streamB
-  } SearchEnv
-;
+.def logReplies ( ( Ref ( Array Str ) ) ( Stream Str ) ( Html Unit ) -- ( Html Unit ) )
+  rot [ [ "got:" swap concat ] dip logLine ] cons
+  rot swap performOn ;
 
-.def searchLoopWith ( SearchEnv -- ( Component ( Behavior SearchState ) ) )
-  [ searchWire ] cons
-  "" "" SearchState [ searchStep ] rot [ searchView ] V/loopReact
-;
+.def searchBox ( SearchParts -- ( Html ( Behavior Str ) ) )
+  [ log>> ]
+  [ [ sinkA>> stream>> ] [ cancels>> ] bi trackedStream ]
+  [ [ sinkB>> stream>> ] [ cancels>> ] bi trackedStream ]
+  tri
+  [ pickSearchSource ] cons cons
+  input [ ] onInputValue
+  dup out rot switchMap runNow
+  [ div swap child ] dip
+  share
+  swap
+  over "" stepper runNow
+  dup span swap liveText
+  swap [ child ] dip
+  [ logReplies ] dip withOut ;
 
-'' Test fixture exercising loopReact: switchMap async feedback with inner cancellation + derived side effects.
+'' Exercises pure switchMap async stream switching with auto-cancellation and derived performOn effects.
 ..def searchReactFixture ( -- SearchFixture )
   <> new 0 new streamSink streamSink SearchParts
   { dup log>> .log
     dup cancels>> .cancels
     dup sinkA>> [ pushSearchNow ] cons .pushA
     dup sinkB>> [ pushSearchNow ] cons .pushB
-    envFromParts searchLoopWith .view
-  } SearchFixture
-;
+    searchBox .view
+  } SearchFixture ;
 
-'' Entry check so the test harness exercises compilation of Probe.
 .test "field" < "<input>" > enterField render ;

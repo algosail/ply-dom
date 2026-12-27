@@ -3,10 +3,12 @@
 .use "@plylang/prelude" not equal inc map filter fold isEmpty append ;
 .use "@plylang/maybe" Maybe Just Nothing ;
 .use "@plylang/map" lookup keys ;
-.use "@plylang/effect" Effect ;
+.use "@plylang/effect" Effect perform catch ;
 .use "@plylang/refs" read modify_ ;
+.use "@plylang/reactive/Stream" listenAt ;
 .use "@plylang/reactive"
-  Behavior Stream producerStream clock StreamSink BehaviorSink Occurrence occurrences sampleAt
+  Behavior BehaviorKind Discrete behaviorKind Stream producerStream clock StreamSink BehaviorSink
+  Occurrence occurrences sampleAt
 ;
 .use "Host"
   Event trackPointer targetValue targetChecked Node addEventListener textData setData writeValue
@@ -183,3 +185,46 @@
 ..def writeBindings ( Node ( Array AttrBinding ) Num -- )
   swapd [ writeBinding unit ] cons cons map drop
 ;
+
+.def runStop ( ( Effect Unit ) -- Unit ) perform drop unit ;
+
+.def fireOnValue ( a Num ( a -- ) -- ( Effect Unit ) )
+  [ drop ] dip [ call unit ] cons cons Effect ;
+
+.def listenStop ( ( Stream a ) ( a Num -- ( Effect Unit ) ) EventSource -- )
+  [ swap listenAt [ runStop ] cons ] dip
+  swap keepStop ;
+
+'' Extracts the change stream from a Discrete Behavior, or Nothing for Constant/Continuous.
+..def discreteStream ( ( Behavior a ) -- ( Maybe ( Stream a ) ) )
+  [ behaviorKind
+    [ Discrete -> Discrete>> Just,
+      _ -> drop Nothing ] call
+  ] cons
+  [ drop Nothing ]
+  catch ;
+
+.def watchBehaviorAttr ( ( Behavior a ) ( a -- ) EventSource -- )
+  rot discreteStream
+  [ Just -> Just>> rot [ fireOnValue ] cons rot listenStop,
+    Nothing -> drop2 drop ] call ;
+
+.def bindOneAttr ( Node AttrBinding EventSource -- )
+  _ StaticAttr _ -> drop2 drop,
+  _ DynamicAttr _ -> [ DynamicAttr>> unrot [ rot writeAttr ] cons cons ] dip watchBehaviorAttr,
+  _ OptionalAttr _ -> [ OptionalAttr>> unrot [ rot writeOptionalAttr ] cons cons ] dip watchBehaviorAttr,
+  _ ValueBinding _ -> [ ValueBinding>> swap [ swap writeValue ] cons ] dip watchBehaviorAttr,
+  _ CheckedBinding _ -> [ CheckedBinding>> swap "checked" [ rot setBoolProp ] cons cons ] dip watchBehaviorAttr,
+  _ BoolAttrBinding _ -> [ BoolAttrBinding>> unrot [ rot setBoolAttr ] cons cons ] dip watchBehaviorAttr,
+  _ ClassToggle _ -> [ ClassToggle>> unrot [ rot writeClass ] cons cons ] dip watchBehaviorAttr,
+  _ StyleBinding _ -> [ StyleBinding>> unrot [ rot writeCss ] cons cons ] dip watchBehaviorAttr,
+  _ OptionalStyle _ -> [ OptionalStyle>> unrot [ rot writeOptionalStyle ] cons cons ] dip watchBehaviorAttr,
+  _ SetValueStream _ -> [ SetValueStream>> swap [ swap writeValue ] cons [ fireOnValue ] cons ] dip listenStop,
+  _ FocusStream _ -> [ FocusStream>> swap [ nip focusNode ] cons [ fireOnValue ] cons ] dip listenStop ;
+
+.def bindAttrItem ( AttrBinding Node EventSource -- Unit )
+  [ swap ] dip bindOneAttr unit ;
+
+'' Subscribes Discrete reactive attribute behaviors and stream bindings to live DOM updates, registering cleanups on the EventSource.
+..def bindDiscreteAttrs ( Node ( Array AttrBinding ) EventSource -- )
+  rot swap [ bindAttrItem ] cons cons map drop ;

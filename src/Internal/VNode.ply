@@ -63,6 +63,7 @@
   .prior (Ref (Maybe VNode))
   .end (Ref (Maybe Node))
   .stop (Ref (Maybe (Effect Unit)))
+  .root (Ref (-- Unit))
 ;
 
 '' Settled live element holding its DOM node, flattened reactive bindings, listener cleanups, and nested dynamic children.
@@ -85,7 +86,7 @@
   | El ElBox
   | Fragment (Array VNode)
   | StaticText .data Str .seat (Ref (Maybe Node))
-  | DynamicText .data (Behavior Str) .seat (Ref (Maybe Node))
+  | DynamicText .data (Behavior Str) .seat (Ref (Maybe Node)) .stop (Ref (Maybe (Effect Unit)))
   | KeyedList KeyedListBox
   | SwitchNode SwitchBox
   | Live LiveBox
@@ -338,7 +339,7 @@
   RefNode _ -> [ RefNode>> read ] dip renderToString,
   Live _ -> drop2 "",
   StaticText _ -> drop StaticText>> drop escaped,
-  DynamicText _ -> [ DynamicText>> drop ] dip sampleAt escaped,
+  DynamicText _ -> [ DynamicText>> drop2 ] dip sampleAt escaped,
   KeyedList _ -> dup [ swap KeyedList>> sync>> call ] dip renderAllToString,
   SwitchNode _ -> dup [ swap SwitchNode>> sync>> call ] dip renderToString,
   Fragment _ -> [ Fragment>> ] dip renderAllToString,
