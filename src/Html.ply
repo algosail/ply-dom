@@ -2,9 +2,7 @@
 
 ..use "Core/Element"
   frag fragment blank out withOut mapOut stream quiet
-  text maybeText liveText attr maybeAttr boolAttr
-  liveAttr liveMaybeAttr liveBoolAttr liveValue liveChecked liveClass liveStyle liveMaybeStyle
-  setValueOn focusOn attach events ;
+  text attr toggleClass cssProp setValueOn focusOn attach events ;
 ..use "Core/Combine"
   child maybeChild children childMap when withMaybe
   emit collect maybeCollect collectAll feedback onEvent onEventMaybe onSample onSampleMaybe

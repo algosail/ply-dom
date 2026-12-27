@@ -8,7 +8,7 @@
 .use "Core/Element" Html out withOut render ;
 .use "Core/Combine" child collect onClick valueBehavior clicked feedback ;
 .use "Core/Dynamic" OutputMux MergeOutputs mergeOutputs mergeStream each ;
-.use "Html" li button input text liveText ;
+.use "Html" li button input text ;
 
 '' Output record of a counter fixture exposing its live count Behavior and delete Stream.
 ..data Counted .count (Behavior Num) .gone (Stream Num) ;
@@ -18,7 +18,7 @@
 
 .def counterStep ( ( Stream Num ) -- ( Behavior Num ) ( Html ( Stream Num ) ) )
   0 [ add ] accum runNow
-  dup li "Counter " text swap [ show ] map liveText
+  dup li "Counter " text swap [ show ] map text
   button [ drop 1 ] onClick collect
   button [ drop -1 ] onClick collect ;
 
@@ -37,7 +37,7 @@
 '' Minimal counter built directly with `feedback` to verify pure-FRP knot tying.
 ..def feedbackCounter ( -- ( Html ( Stream Num ) ) )
   [ 0 [ add ] accum runNow
-    li "Count " text swap [ show ] map liveText
+    li "Count " text swap [ show ] map text
     button "+" text [ drop 1 ] onClick collect
   ] feedback ;
 

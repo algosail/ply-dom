@@ -1,10 +1,10 @@
 '' Core Html o element representation: an element VNode tree paired with an output value o.
 
 .use "@plylang/prelude" Functor map ;
-.use "@plylang/maybe" Maybe Just Nothing ;
+.use "@plylang/maybe" Maybe Just Nothing fromMaybe ;
 .use "@plylang/refs" new ;
 .use "@plylang/effect" Effect ;
-.use "@plylang/reactive" Behavior Stream emptyStream clock ;
+.use "@plylang/reactive" Behavior Stream constant emptyStream clock ;
 .use "Host" Event Node ;
 .use "Internal/Binding"
   AttrBinding StaticAttr DynamicAttr OptionalAttr ValueBinding CheckedBinding SetValueStream
@@ -60,58 +60,238 @@
 ..def addBinding ( ( Html o ) AttrBinding -- ( Html o ) )
   [ dup tree>> ] dip pushBinding >>tree ;
 
-'' Adds a static HTML attribute to an Html element.
-..def attr ( ( Html o ) Str Str -- ( Html o ) ) StaticAttr addBinding ;
-
-'' Adds a static HTML attribute when Just, or leaves the element unchanged when Nothing.
-..def maybeAttr ( ( Html o ) Str ( Maybe Str ) -- ( Html o ) )
-  Just -> Just>> attr,
-  Nothing -> drop2 ;
-
-'' Adds a boolean HTML attribute when true, or leaves the element unchanged when false.
-..def boolAttr ( ( Html o ) Str Bool -- ( Html o ) )
-  [ "" attr ]
-  [ drop ]
-  if ;
-
-'' Appends a static text node child to an Html element.
-..def text ( ( Html o ) Str -- ( Html o ) ) Nothing new StaticText addChild ;
-
-'' Appends a static text node when Just, or leaves the Html element unchanged when Nothing.
-..def maybeText ( ( Html o ) ( Maybe Str ) -- ( Html o ) )
-  Just -> Just>> text,
+.def addMaybeBinding ( ( Html o ) ( Maybe AttrBinding ) -- ( Html o ) )
+  Just -> Just>> addBinding,
   Nothing -> drop ;
 
-'' Appends a reactive text node driven by a string Behavior to an Html element.
-..def liveText ( ( Html o ) ( Behavior Str ) -- ( Html o ) )
-  Nothing new Nothing new DynamicText addChild ;
+' --------------------------------------------------------------------------------------------------
+' Polymorphic attribute, flag, value, text, and inline CSS property classes
+'' Inner Behavior payload types accepted by `attr` (Str, Maybe Str, Bool).
+..class BehaviorAttr a
+  .behaviorAttrBinding ( Str ( Behavior a ) -- AttrBinding ) ;
 
-'' Binds a named HTML attribute on an Html element to a string Behavior.
-..def liveAttr ( ( Html o ) Str ( Behavior Str ) -- ( Html o ) ) DynamicAttr addBinding ;
+.def dynAttr ( Str ( Behavior Str ) -- AttrBinding ) DynamicAttr ;
+.def optAttr ( Str ( Behavior ( Maybe Str ) ) -- AttrBinding ) OptionalAttr ;
+.def boolBehAttr ( Str ( Behavior Bool ) -- AttrBinding ) BoolAttrBinding ;
 
-'' Binds a named HTML attribute to a Maybe Str Behavior (removes the attribute when Nothing).
-..def liveMaybeAttr ( ( Html o ) Str ( Behavior ( Maybe Str ) ) -- ( Html o ) )
-  OptionalAttr addBinding ;
+.impl BehaviorAttr Str
+  .behaviorAttrBinding dynAttr ;
 
-'' Binds a named boolean HTML attribute on an Html element to a boolean Behavior.
-..def liveBoolAttr ( ( Html o ) Str ( Behavior Bool ) -- ( Html o ) )
-  BoolAttrBinding addBinding ;
+.impl BehaviorAttr (Maybe Str)
+  .behaviorAttrBinding optAttr ;
 
-'' Binds an Html element's value property and attribute to a string Behavior.
-..def liveValue ( ( Html o ) ( Behavior Str ) -- ( Html o ) ) ValueBinding addBinding ;
+.impl BehaviorAttr Bool
+  .behaviorAttrBinding boolBehAttr ;
 
-'' Binds an Html element's checked property and attribute to a boolean Behavior.
-..def liveChecked ( ( Html o ) ( Behavior Bool ) -- ( Html o ) ) CheckedBinding addBinding ;
+'' Values accepted by `attr` and typed HTML attributes: Str, Maybe Str, Bool, or a Behavior of any of them.
+..class AttrValue v
+  .attrBinding ( Str v -- ( Maybe AttrBinding ) ) ;
 
-'' Toggles a named CSS class on an Html element according to a boolean Behavior.
-..def liveClass ( ( Html o ) Str ( Behavior Bool ) -- ( Html o ) ) ClassToggle addBinding ;
+.def staticAttrOf ( Str Str -- ( Maybe AttrBinding ) ) StaticAttr Just ;
 
-'' Binds a named inline CSS style property on an Html element to a string Behavior.
-..def liveStyle ( ( Html o ) Str ( Behavior Str ) -- ( Html o ) ) StyleBinding addBinding ;
+.def maybeAttrOf ( Str ( Maybe Str ) -- ( Maybe AttrBinding ) )
+  Just -> Just>> StaticAttr Just,
+  Nothing -> drop2 Nothing ;
 
-'' Binds a named inline CSS style property to a Maybe Str Behavior (removes the property when Nothing).
-..def liveMaybeStyle ( ( Html o ) Str ( Behavior ( Maybe Str ) ) -- ( Html o ) )
-  OptionalStyle addBinding ;
+.def boolAttrOf ( Str Bool -- ( Maybe AttrBinding ) )
+  [ "" StaticAttr Just ]
+  [ drop Nothing ]
+  if ;
+
+.def behaviorAttrOf ( BehaviorAttr a => Str ( Behavior a ) -- ( Maybe AttrBinding ) )
+  behaviorAttrBinding Just ;
+
+.impl AttrValue Str
+  .attrBinding staticAttrOf ;
+
+.impl AttrValue (Maybe Str)
+  .attrBinding maybeAttrOf ;
+
+.impl AttrValue Bool
+  .attrBinding boolAttrOf ;
+
+.impl BehaviorAttr a => AttrValue (Behavior a)
+  .attrBinding behaviorAttrOf ;
+
+'' Boolean values (Bool or Behavior Bool) accepted by flag, toggleClass, checked, and ARIA true/false attributes.
+..class FlagValue v
+  .flagBinding ( Str v -- ( Maybe AttrBinding ) )
+  .boolTextBinding ( Str v -- AttrBinding )
+  .checkedBinding ( v -- ( Maybe AttrBinding ) )
+  .classToggleBinding ( Str v -- ( Maybe AttrBinding ) ) ;
+
+.def boolTextStr ( Bool -- Str ) [ "true" ] [ "false" ] if ;
+
+.def staticBoolText ( Str Bool -- AttrBinding ) boolTextStr StaticAttr ;
+
+.def liveBoolText ( Str ( Behavior Bool ) -- AttrBinding ) [ boolTextStr ] map DynamicAttr ;
+
+.def staticChecked ( Bool -- ( Maybe AttrBinding ) )
+  [ "checked" "" StaticAttr Just ]
+  [ Nothing ]
+  if ;
+
+.def liveCheckedOf ( ( Behavior Bool ) -- ( Maybe AttrBinding ) ) CheckedBinding Just ;
+
+.def staticClassFlag ( Str Bool -- ( Maybe AttrBinding ) )
+  [ "class" swap StaticAttr Just ]
+  [ drop Nothing ]
+  if ;
+
+.def liveClassFlag ( Str ( Behavior Bool ) -- ( Maybe AttrBinding ) ) ClassToggle Just ;
+
+.def liveFlagOf ( Str ( Behavior Bool ) -- ( Maybe AttrBinding ) ) BoolAttrBinding Just ;
+
+.impl FlagValue Bool
+  .flagBinding boolAttrOf
+  .boolTextBinding staticBoolText
+  .checkedBinding staticChecked
+  .classToggleBinding staticClassFlag ;
+
+.impl FlagValue (Behavior Bool)
+  .flagBinding liveFlagOf
+  .boolTextBinding liveBoolText
+  .checkedBinding liveCheckedOf
+  .classToggleBinding liveClassFlag ;
+
+'' Inner Behavior payload types accepted by `valueProp` / `valueAttr` (Str, Maybe Str).
+..class BehaviorValue a
+  .behaviorValueBinding ( ( Behavior a ) -- AttrBinding ) ;
+
+.def liveMaybeValueOf ( ( Behavior ( Maybe Str ) ) -- AttrBinding )
+  [ "" fromMaybe ] map ValueBinding ;
+
+.def liveValOf ( ( Behavior Str ) -- AttrBinding ) ValueBinding ;
+
+.impl BehaviorValue Str
+  .behaviorValueBinding liveValOf ;
+
+.impl BehaviorValue (Maybe Str)
+  .behaviorValueBinding liveMaybeValueOf ;
+
+'' Values accepted by `valueProp` / `valueAttr`: Str, Maybe Str, Behavior Str, or Behavior (Maybe Str).
+..class ValueProp v
+  .valueBinding ( v -- ( Maybe AttrBinding ) ) ;
+
+.def staticValueOf ( Str -- ( Maybe AttrBinding ) ) "value" swap StaticAttr Just ;
+
+.def maybeValueOf ( ( Maybe Str ) -- ( Maybe AttrBinding ) )
+  Just -> Just>> staticValueOf,
+  Nothing -> drop Nothing ;
+
+.def behaviorValueOf ( BehaviorValue a => ( Behavior a ) -- ( Maybe AttrBinding ) )
+  behaviorValueBinding Just ;
+
+.impl ValueProp Str
+  .valueBinding staticValueOf ;
+
+.impl ValueProp (Maybe Str)
+  .valueBinding maybeValueOf ;
+
+.impl BehaviorValue a => ValueProp (Behavior a)
+  .valueBinding behaviorValueOf ;
+
+'' Inner Behavior payload types accepted by `text` (Str, Maybe Str).
+..class BehaviorText a
+  .behaviorTextNode ( ( Behavior a ) -- VNode ) ;
+
+.def liveTextNode ( ( Behavior Str ) -- VNode )
+  Nothing new Nothing new DynamicText ;
+
+.def liveMaybeTextNode ( ( Behavior ( Maybe Str ) ) -- VNode )
+  [ "" fromMaybe ] map liveTextNode ;
+
+.impl BehaviorText Str
+  .behaviorTextNode liveTextNode ;
+
+.impl BehaviorText (Maybe Str)
+  .behaviorTextNode liveMaybeTextNode ;
+
+'' Values accepted by `text`: Str, Maybe Str, Behavior Str, or Behavior (Maybe Str).
+..class TextValue v
+  .textNode ( v -- ( Maybe VNode ) ) ;
+
+.def staticTextNode ( Str -- ( Maybe VNode ) ) Nothing new StaticText Just ;
+
+.def maybeTextNode ( ( Maybe Str ) -- ( Maybe VNode ) )
+  Just -> Just>> staticTextNode,
+  Nothing -> drop Nothing ;
+
+.def behaviorTextJust ( BehaviorText a => ( Behavior a ) -- ( Maybe VNode ) )
+  behaviorTextNode Just ;
+
+.impl TextValue Str
+  .textNode staticTextNode ;
+
+.impl TextValue (Maybe Str)
+  .textNode maybeTextNode ;
+
+.impl BehaviorText a => TextValue (Behavior a)
+  .textNode behaviorTextJust ;
+
+'' Inner Behavior payload types accepted by `cssProp` (Str, Maybe Str).
+..class BehaviorCssProp a
+  .behaviorCssPropBinding ( Str ( Behavior a ) -- AttrBinding ) ;
+
+.def liveStyleProp ( Str ( Behavior Str ) -- AttrBinding ) StyleBinding ;
+.def optStyleProp ( Str ( Behavior ( Maybe Str ) ) -- AttrBinding ) OptionalStyle ;
+
+.impl BehaviorCssProp Str
+  .behaviorCssPropBinding liveStyleProp ;
+
+.impl BehaviorCssProp (Maybe Str)
+  .behaviorCssPropBinding optStyleProp ;
+
+'' Inline CSS property values accepted by `cssProp`: Str, Maybe Str, Behavior Str, or Behavior (Maybe Str).
+..class StylePropValue v
+  .cssPropBinding ( Str v -- ( Maybe AttrBinding ) ) ;
+
+.def staticCssProp ( Str Str -- ( Maybe AttrBinding ) ) constant StyleBinding Just ;
+
+.def maybeCssProp ( Str ( Maybe Str ) -- ( Maybe AttrBinding ) )
+  Just -> Just>> staticCssProp,
+  Nothing -> drop2 Nothing ;
+
+.def behaviorCssPropJust ( BehaviorCssProp a => Str ( Behavior a ) -- ( Maybe AttrBinding ) )
+  behaviorCssPropBinding Just ;
+
+.impl StylePropValue Str
+  .cssPropBinding staticCssProp ;
+
+.impl StylePropValue (Maybe Str)
+  .cssPropBinding maybeCssProp ;
+
+.impl BehaviorCssProp a => StylePropValue (Behavior a)
+  .cssPropBinding behaviorCssPropJust ;
+
+' --------------------------------------------------------------------------------------------------
+' Unified element combinators
+'' Sets an HTML attribute on an Html element (Str, Maybe Str, Bool, or a Behavior of any of them).
+..def attr ( AttrValue v => ( Html o ) Str v -- ( Html o ) ) attrBinding addMaybeBinding ;
+
+'' Sets or removes a boolean HTML attribute on an Html element (Bool or Behavior Bool).
+..def flagAttr ( FlagValue v => ( Html o ) Str v -- ( Html o ) ) flagBinding addMaybeBinding ;
+
+'' Sets a "true"/"false" HTML/ARIA attribute on an Html element (Bool or Behavior Bool).
+..def boolTextAttr ( FlagValue v => ( Html o ) Str v -- ( Html o ) ) boolTextBinding addBinding ;
+
+'' Binds an element's checked property and attribute (Bool or Behavior Bool).
+..def checkedProp ( FlagValue v => ( Html o ) v -- ( Html o ) ) checkedBinding addMaybeBinding ;
+
+'' Toggles a named CSS class on an Html element (Bool or Behavior Bool).
+..def toggleClass ( FlagValue v => ( Html o ) Str v -- ( Html o ) ) classToggleBinding addMaybeBinding ;
+
+'' Binds an element's value property and attribute (Str, Maybe Str, Behavior Str, or Behavior (Maybe Str)).
+..def valueProp ( ValueProp v => ( Html o ) v -- ( Html o ) ) valueBinding addMaybeBinding ;
+
+'' Appends a text node child to an Html element (Str, Maybe Str, Behavior Str, or Behavior (Maybe Str)).
+..def text ( TextValue v => ( Html o ) v -- ( Html o ) )
+  textNode
+  [ Just -> Just>> addChild,
+    Nothing -> drop ] call ;
+
+'' Sets an inline CSS style property on an Html element (Str, Maybe Str, Behavior Str, or Behavior (Maybe Str)).
+..def cssProp ( StylePropValue v => ( Html o ) Str v -- ( Html o ) ) cssPropBinding addMaybeBinding ;
 
 '' Imperatively writes an Html element's value whenever the string Stream fires.
 ..def setValueOn ( ( Html o ) ( Stream Str ) -- ( Html o ) ) SetValueStream addBinding ;

@@ -51,7 +51,7 @@ Global Stream of window mousemove DOM events.
 
 ### Re-exports
 
-- [Core/Element](#plylangdomcoreelement): `Namespace`, `HtmlNs`, `SvgNs`, `CustomNs`, `Html`, `frag`, `fragment`, `blank`, `out`, `withOut`, `mapOut`, `stream`, `quiet`, `text`, `maybeText`, `liveText`, `attr`, `maybeAttr`, `boolAttr`, `liveAttr`, `liveMaybeAttr`, `liveBoolAttr`, `liveValue`, `liveChecked`, `liveClass`, `liveStyle`, `liveMaybeStyle`, `setValueOn`, `focusOn`, `attach`, `events`, `findByAttr`, `collectClasses`, `render`, `hydrate`
+- [Core/Element](#plylangdomcoreelement): `Namespace`, `HtmlNs`, `SvgNs`, `CustomNs`, `Html`, `BehaviorAttr`, `AttrValue`, `FlagValue`, `BehaviorValue`, `ValueProp`, `BehaviorText`, `TextValue`, `BehaviorCssProp`, `StylePropValue`, `frag`, `fragment`, `blank`, `out`, `withOut`, `mapOut`, `stream`, `quiet`, `text`, `attr`, `flagAttr`, `boolTextAttr`, `checkedProp`, `toggleClass`, `valueProp`, `cssProp`, `setValueOn`, `focusOn`, `attach`, `events`, `findByAttr`, `collectClasses`, `render`, `hydrate`
 - [Core/Combine](#plylangdomcorecombine): `child`, `maybeChild`, `children`, `childMap`, `when`, `withMaybe`, `EmitOut`, `emit`, `collect`, `maybeCollect`, `collectAll`, `feedback`, `onEvent`, `onEventMaybe`, `onSample`, `onSampleMaybe`, `onClick`, `onInput`, `onInputValue`, `onChange`, `onChangeValue`, `onChecked`, `onSubmit`, `onSubmitPrevent`, `onFocus`, `onBlur`, `onMouseDown`, `onKeyDown`, `onKeyDownMaybe`, `onKey`, `onEnter`, `onEscape`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`, `act`, `performOn`, `performEffects`, `share`, `scrollWhen`, `captureNode`
 - [Core/Dynamic](#plylangdomcoredynamic): `OutputMux`, `MergeOutputs`, `mergeOutputs`, `mergeStream`, `showWhen`, `keyedList`, `each`, `switchHtml`, `matchHtml`, `liveMaybe`
 - [Html](#plylangdomhtml): `div`, `span`, `ul`, `li`, `ol`, `dl`, `dt`, `dd`, `main_`, `header`, `footer`, `section`, `article`, `aside`, `nav`, `details`, `summary`, `a`, `button`, `input`, `output_`, `textarea`, `select`, `option`, `optgroup`, `label`, `form`, `progress`, `meter`, `fieldset`, `legend`, `datalist`, `figure`, `figcaption`, `img`, `picture`, `source`, `video`, `audio`, `iframe`, `embed`, `time`, `mark`, `p`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `code`, `pre`, `blockquote`, `var_`, `kbd`, `samp`, `cite`, `dfn`, `abbr`, `small`, `strong`, `em`, `br`, `hr`, `table`, `caption`, `colgroup`, `col`, `tbody`, `thead`, `tfoot`, `tr`, `td`, `th`, `style`, `script`, `noscript`, `template`, `slot`, `svg`, `g`, `path`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `defs`, `clipPath`, `mask`, `pattern`, `linearGradient`, `radialGradient`, `stop`, `use_`
@@ -61,42 +61,43 @@ Global Stream of window mousemove DOM events.
 ## @plylang/dom/Attr
 
 Typed HTML, ARIA, and data attribute combinators on Html o.
+Every attribute combinator accepts both static values and reactive Behaviors via AttrValue / FlagValue / ValueProp.
 
 ### Words
 
-#### `.def idAttr ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def idAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML id attribute.
 
-#### `.def classAttr ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def classAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML class attribute.
 
-#### `.def name ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def name ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML name attribute.
 
-#### `.def valueAttr ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def valueAttr ( ValueProp v => ( Html o ) v -- ( Html o ) ) ;`
 
-Sets the HTML value attribute.
+Sets the HTML value attribute / DOM value property (Str, Maybe Str, Behavior Str, or Behavior (Maybe Str)).
 
-#### `.def placeholder ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def placeholder ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML placeholder attribute.
 
-#### `.def forAttr ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def forAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML for attribute.
 
-#### `.def titleAttr ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def titleAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML title attribute.
 
-#### `.def langAttr ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def langAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML lang attribute.
 
-#### `.def dirAttr ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def dirAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML dir attribute.
 
@@ -116,27 +117,27 @@ Sets dir="auto".
 
 Sets the HTML tabindex attribute.
 
-#### `.def href ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def href ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML href attribute.
 
-#### `.def src ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def src ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML src attribute.
 
-#### `.def alt ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def alt ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML alt attribute.
 
-#### `.def preload ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def preload ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML preload attribute.
 
-#### `.def rel ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def rel ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML rel attribute.
 
-#### `.def target ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def target ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML target attribute.
 
@@ -144,11 +145,11 @@ Sets the HTML target attribute.
 
 Sets target="_blank" and rel="noopener noreferrer".
 
-#### `.def action ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def action ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML action attribute.
 
-#### `.def method ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def method ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML method attribute.
 
@@ -160,7 +161,7 @@ Sets method="post".
 
 Sets method="get".
 
-#### `.def typeAttr ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def typeAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML type attribute.
 
@@ -232,11 +233,11 @@ Sets the HTML min attribute.
 
 Sets the HTML max attribute.
 
-#### `.def stepAttr ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def stepAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML step attribute.
 
-#### `.def inputMode ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def inputMode ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML inputmode attribute.
 
@@ -260,11 +261,11 @@ Sets inputmode="search".
 
 Sets inputmode="email".
 
-#### `.def patternAttr ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def patternAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML pattern attribute.
 
-#### `.def autocomplete ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def autocomplete ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML autocomplete attribute.
 
@@ -284,7 +285,7 @@ Sets autocomplete="current-password".
 
 Sets autocomplete="new-password".
 
-#### `.def autocapitalize ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def autocapitalize ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the HTML autocapitalize attribute.
 
@@ -292,9 +293,9 @@ Sets the HTML autocapitalize attribute.
 
 Sets autocapitalize="off".
 
-#### `.def spellcheck ( ( Html o ) Bool -- ( Html o ) ) ;`
+#### `.def spellcheck ( FlagValue v => ( Html o ) v -- ( Html o ) ) ;`
 
-Sets the HTML spellcheck attribute to "true" or "false".
+Sets the HTML spellcheck attribute to "true" or "false" (Bool or Behavior Bool).
 
 #### `.def spellcheckFalse ( ( Html o ) -- ( Html o ) ) ;`
 
@@ -304,55 +305,59 @@ Sets spellcheck="false".
 
 Sets the HTML autofocus boolean attribute.
 
-#### `.def disabled ( ( Html o ) Bool -- ( Html o ) ) ;`
+#### `.def disabled ( FlagValue v => ( Html o ) v -- ( Html o ) ) ;`
 
-Sets or omits the HTML disabled boolean attribute.
+Sets or omits the HTML disabled boolean attribute (Bool or Behavior Bool).
 
 #### `.def disabledAttr ( ( Html o ) -- ( Html o ) ) ;`
 
 Sets the HTML disabled boolean attribute.
 
-#### `.def hidden ( ( Html o ) Bool -- ( Html o ) ) ;`
+#### `.def hidden ( FlagValue v => ( Html o ) v -- ( Html o ) ) ;`
 
-Sets or omits the HTML hidden boolean attribute.
+Sets or omits the HTML hidden boolean attribute (Bool or Behavior Bool).
 
 #### `.def hiddenAttr ( ( Html o ) -- ( Html o ) ) ;`
 
 Sets the HTML hidden boolean attribute.
 
-#### `.def checked ( ( Html o ) Bool -- ( Html o ) ) ;`
+#### `.def openAttr ( FlagValue v => ( Html o ) v -- ( Html o ) ) ;`
 
-Sets or omits the HTML checked boolean attribute.
+Sets or omits the HTML open boolean attribute (Bool or Behavior Bool).
+
+#### `.def checked ( FlagValue v => ( Html o ) v -- ( Html o ) ) ;`
+
+Sets or binds the HTML checked property/attribute (Bool or Behavior Bool).
 
 #### `.def checkedAttr ( ( Html o ) -- ( Html o ) ) ;`
 
 Sets the HTML checked boolean attribute.
 
-#### `.def required ( ( Html o ) Bool -- ( Html o ) ) ;`
+#### `.def required ( FlagValue v => ( Html o ) v -- ( Html o ) ) ;`
 
-Sets or omits the HTML required boolean attribute.
+Sets or omits the HTML required boolean attribute (Bool or Behavior Bool).
 
 #### `.def requiredAttr ( ( Html o ) -- ( Html o ) ) ;`
 
 Sets the HTML required boolean attribute.
 
-#### `.def readonly ( ( Html o ) Bool -- ( Html o ) ) ;`
+#### `.def readonly ( FlagValue v => ( Html o ) v -- ( Html o ) ) ;`
 
-Sets or omits the HTML readonly boolean attribute.
+Sets or omits the HTML readonly boolean attribute (Bool or Behavior Bool).
 
 #### `.def readonlyAttr ( ( Html o ) -- ( Html o ) ) ;`
 
 Sets the HTML readonly boolean attribute.
 
-#### `.def selected ( ( Html o ) Bool -- ( Html o ) ) ;`
+#### `.def selected ( FlagValue v => ( Html o ) v -- ( Html o ) ) ;`
 
-Sets or omits the HTML selected boolean attribute.
+Sets or omits the HTML selected boolean attribute (Bool or Behavior Bool).
 
 #### `.def selectedAttr ( ( Html o ) -- ( Html o ) ) ;`
 
 Sets the HTML selected boolean attribute.
 
-#### `.def role ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def role ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the ARIA role attribute.
 
@@ -380,39 +385,39 @@ Sets role="alert".
 
 Sets role="status".
 
-#### `.def ariaLabel ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def ariaLabel ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the aria-label attribute.
 
-#### `.def ariaLabelledBy ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def ariaLabelledBy ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the aria-labelledby attribute.
 
-#### `.def ariaDescribedBy ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def ariaDescribedBy ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the aria-describedby attribute.
 
-#### `.def ariaControls ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def ariaControls ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the aria-controls attribute.
 
-#### `.def ariaExpanded ( ( Html o ) Bool -- ( Html o ) ) ;`
+#### `.def ariaExpanded ( FlagValue v => ( Html o ) v -- ( Html o ) ) ;`
 
-Sets the aria-expanded attribute to "true" or "false".
+Sets the aria-expanded attribute to "true" or "false" (Bool or Behavior Bool).
 
-#### `.def ariaSelected ( ( Html o ) Bool -- ( Html o ) ) ;`
+#### `.def ariaSelected ( FlagValue v => ( Html o ) v -- ( Html o ) ) ;`
 
-Sets the aria-selected attribute to "true" or "false".
+Sets the aria-selected attribute to "true" or "false" (Bool or Behavior Bool).
 
-#### `.def ariaActiveDescendant ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def ariaActiveDescendant ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the aria-activedescendant attribute.
 
-#### `.def ariaAutocomplete ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def ariaAutocomplete ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the aria-autocomplete attribute.
 
-#### `.def ariaCurrent ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def ariaCurrent ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the aria-current attribute.
 
@@ -428,15 +433,15 @@ Sets aria-current="true".
 a "/home" href ariaCurrentPage "Home" text render  ' => "<a href=\"/home\" aria-current=\"page\">Home</a>"
 ```
 
-#### `.def ariaHidden ( ( Html o ) Bool -- ( Html o ) ) ;`
+#### `.def ariaHidden ( FlagValue v => ( Html o ) v -- ( Html o ) ) ;`
 
-Sets the aria-hidden attribute to "true" or "false".
+Sets the aria-hidden attribute to "true" or "false" (Bool or Behavior Bool).
 
 #### `.def ariaHiddenTrue ( ( Html o ) -- ( Html o ) ) ;`
 
 Sets aria-hidden="true".
 
-#### `.def ariaLive ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def ariaLive ( AttrValue v => ( Html o ) v -- ( Html o ) ) ;`
 
 Sets the aria-live attribute.
 
@@ -452,9 +457,9 @@ Sets aria-live="polite".
 
 Sets aria-live="assertive".
 
-#### `.def dataAttr ( ( Html o ) Str Str -- ( Html o ) ) ;`
+#### `.def dataAttr ( AttrValue v => ( Html o ) Str v -- ( Html o ) ) ;`
 
-Sets a data-* attribute with the given suffix and value.
+Sets a data-* attribute with the given suffix and value (Str, Maybe Str, Bool, or Behavior of any of them).
 
 ```ply
 input typeText "title" name 80 maxLength autocompleteOff spellcheckFalse "field" "main" dataAttr render  ' => "<input type=\"text\" name=\"title\" maxlength=\"80\" autocomplete=\"off\" spellcheck=\"false\" data-field=\"main\">"
@@ -467,11 +472,8 @@ Sets a boolean data-* attribute with an empty string value.
 ```ply
 button typeSubmit "save" dataFlag render  ' => "<button type=\"submit\" data-save=\"\"></button>"
 button true disabled false hidden render  ' => "<button disabled=\"\"></button>"
+input "hi" constant valueAttr true constant hidden true constant ariaExpanded "tag" "a" Just constant dataAttr render  ' => "<input value=\"hi\" hidden=\"\" aria-expanded=\"true\" data-tag=\"a\">"
 ```
-
-### Re-exports
-
-- [Core/Element](#plylangdomcoreelement): `maybeAttr`, `boolAttr`
 
 ---
 
@@ -973,7 +975,7 @@ Creates an SVG `<use>` element.
 
 ### Re-exports
 
-- [Core/Element](#plylangdomcoreelement): `frag`, `fragment`, `blank`, `out`, `withOut`, `mapOut`, `stream`, `quiet`, `text`, `maybeText`, `liveText`, `attr`, `maybeAttr`, `boolAttr`, `liveAttr`, `liveMaybeAttr`, `liveBoolAttr`, `liveValue`, `liveChecked`, `liveClass`, `liveStyle`, `liveMaybeStyle`, `setValueOn`, `focusOn`, `attach`, `events`
+- [Core/Element](#plylangdomcoreelement): `frag`, `fragment`, `blank`, `out`, `withOut`, `mapOut`, `stream`, `quiet`, `text`, `attr`, `toggleClass`, `cssProp`, `setValueOn`, `focusOn`, `attach`, `events`
 - [Core/Combine](#plylangdomcorecombine): `child`, `maybeChild`, `children`, `childMap`, `when`, `withMaybe`, `emit`, `collect`, `maybeCollect`, `collectAll`, `feedback`, `onEvent`, `onEventMaybe`, `onSample`, `onSampleMaybe`, `onClick`, `onInput`, `onInputValue`, `onChange`, `onChangeValue`, `onChecked`, `onSubmit`, `onSubmitPrevent`, `onFocus`, `onBlur`, `onMouseDown`, `onKeyDown`, `onKeyDownMaybe`, `onKey`, `onEnter`, `onEscape`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`, `act`, `performOn`, `performEffects`, `share`, `scrollWhen`, `captureNode`
 - [Core/Dynamic](#plylangdomcoredynamic): `showWhen`, `keyedList`, `each`, `switchHtml`, `matchHtml`, `liveMaybe`
 
@@ -1246,9 +1248,92 @@ An HTML or SVG tree paired with its output value (Unit for static markup, Stream
 
 XML namespace of a DOM element.
 
+### Classes
+
+#### `.class BehaviorAttr a ;`
+
+Inner Behavior payload types accepted by `attr` (Str, Maybe Str, Bool).
+
+- `.behaviorAttrBinding ( BehaviorAttr a => Str ( Behavior a ) -- AttrBinding )`
+
+#### `.class AttrValue v ;`
+
+Values accepted by `attr` and typed HTML attributes: Str, Maybe Str, Bool, or a Behavior of any of them.
+
+- `.attrBinding ( AttrValue v => Str v -- ( Maybe AttrBinding ) )`
+
+#### `.class FlagValue v ;`
+
+Boolean values (Bool or Behavior Bool) accepted by flag, toggleClass, checked, and ARIA true/false attributes.
+
+- `.flagBinding ( FlagValue v => Str v -- ( Maybe AttrBinding ) )`
+- `.boolTextBinding ( FlagValue v => Str v -- AttrBinding )`
+- `.checkedBinding ( FlagValue v => v -- ( Maybe AttrBinding ) )`
+- `.classToggleBinding ( FlagValue v => Str v -- ( Maybe AttrBinding ) )`
+
+#### `.class BehaviorValue a ;`
+
+Inner Behavior payload types accepted by `valueProp` / `valueAttr` (Str, Maybe Str).
+
+- `.behaviorValueBinding ( BehaviorValue a => ( Behavior a ) -- AttrBinding )`
+
+#### `.class ValueProp v ;`
+
+Values accepted by `valueProp` / `valueAttr`: Str, Maybe Str, Behavior Str, or Behavior (Maybe Str).
+
+- `.valueBinding ( ValueProp v => v -- ( Maybe AttrBinding ) )`
+
+#### `.class BehaviorText a ;`
+
+Inner Behavior payload types accepted by `text` (Str, Maybe Str).
+
+- `.behaviorTextNode ( BehaviorText a => ( Behavior a ) -- VNode )`
+
+#### `.class TextValue v ;`
+
+Values accepted by `text`: Str, Maybe Str, Behavior Str, or Behavior (Maybe Str).
+
+- `.textNode ( TextValue v => v -- ( Maybe VNode ) )`
+
+#### `.class BehaviorCssProp a ;`
+
+Inner Behavior payload types accepted by `cssProp` (Str, Maybe Str).
+
+- `.behaviorCssPropBinding ( BehaviorCssProp a => Str ( Behavior a ) -- AttrBinding )`
+
+#### `.class StylePropValue v ;`
+
+Inline CSS property values accepted by `cssProp`: Str, Maybe Str, Behavior Str, or Behavior (Maybe Str).
+
+- `.cssPropBinding ( StylePropValue v => Str v -- ( Maybe AttrBinding ) )`
+
 ### Instances
 
 - `Functor Html`
+- `BehaviorAttr Str`
+- `BehaviorAttr ( Maybe Str )`
+- `BehaviorAttr Bool`
+- `AttrValue Str`
+- `AttrValue ( Maybe Str )`
+- `AttrValue Bool`
+- `BehaviorAttr a => AttrValue ( Behavior a )`
+- `FlagValue Bool`
+- `FlagValue ( Behavior Bool )`
+- `BehaviorValue Str`
+- `BehaviorValue ( Maybe Str )`
+- `ValueProp Str`
+- `ValueProp ( Maybe Str )`
+- `BehaviorValue a => ValueProp ( Behavior a )`
+- `BehaviorText Str`
+- `BehaviorText ( Maybe Str )`
+- `TextValue Str`
+- `TextValue ( Maybe Str )`
+- `BehaviorText a => TextValue ( Behavior a )`
+- `BehaviorCssProp Str`
+- `BehaviorCssProp ( Maybe Str )`
+- `StylePropValue Str`
+- `StylePropValue ( Maybe Str )`
+- `BehaviorCssProp a => StylePropValue ( Behavior a )`
 
 ### Words
 
@@ -1300,61 +1385,37 @@ Appends a child VNode to an Html element.
 
 Attaches an AttrBinding to an Html element.
 
-#### `.def attr ( ( Html o ) Str Str -- ( Html o ) ) ;`
+#### `.def attr ( AttrValue v => ( Html o ) Str v -- ( Html o ) ) ;`
 
-Adds a static HTML attribute to an Html element.
+Sets an HTML attribute on an Html element (Str, Maybe Str, Bool, or a Behavior of any of them).
 
-#### `.def maybeAttr ( ( Html o ) Str ( Maybe Str ) -- ( Html o ) ) ;`
+#### `.def flagAttr ( FlagValue v => ( Html o ) Str v -- ( Html o ) ) ;`
 
-Adds a static HTML attribute when Just, or leaves the element unchanged when Nothing.
+Sets or removes a boolean HTML attribute on an Html element (Bool or Behavior Bool).
 
-#### `.def boolAttr ( ( Html o ) Str Bool -- ( Html o ) ) ;`
+#### `.def boolTextAttr ( FlagValue v => ( Html o ) Str v -- ( Html o ) ) ;`
 
-Adds a boolean HTML attribute when true, or leaves the element unchanged when false.
+Sets a "true"/"false" HTML/ARIA attribute on an Html element (Bool or Behavior Bool).
 
-#### `.def text ( ( Html o ) Str -- ( Html o ) ) ;`
+#### `.def checkedProp ( FlagValue v => ( Html o ) v -- ( Html o ) ) ;`
 
-Appends a static text node child to an Html element.
+Binds an element's checked property and attribute (Bool or Behavior Bool).
 
-#### `.def maybeText ( ( Html o ) ( Maybe Str ) -- ( Html o ) ) ;`
+#### `.def toggleClass ( FlagValue v => ( Html o ) Str v -- ( Html o ) ) ;`
 
-Appends a static text node when Just, or leaves the Html element unchanged when Nothing.
+Toggles a named CSS class on an Html element (Bool or Behavior Bool).
 
-#### `.def liveText ( ( Html o ) ( Behavior Str ) -- ( Html o ) ) ;`
+#### `.def valueProp ( ValueProp v => ( Html o ) v -- ( Html o ) ) ;`
 
-Appends a reactive text node driven by a string Behavior to an Html element.
+Binds an element's value property and attribute (Str, Maybe Str, Behavior Str, or Behavior (Maybe Str)).
 
-#### `.def liveAttr ( ( Html o ) Str ( Behavior Str ) -- ( Html o ) ) ;`
+#### `.def text ( TextValue v => ( Html o ) v -- ( Html o ) ) ;`
 
-Binds a named HTML attribute on an Html element to a string Behavior.
+Appends a text node child to an Html element (Str, Maybe Str, Behavior Str, or Behavior (Maybe Str)).
 
-#### `.def liveMaybeAttr ( ( Html o ) Str ( Behavior ( Maybe Str ) ) -- ( Html o ) ) ;`
+#### `.def cssProp ( StylePropValue v => ( Html o ) Str v -- ( Html o ) ) ;`
 
-Binds a named HTML attribute to a Maybe Str Behavior (removes the attribute when Nothing).
-
-#### `.def liveBoolAttr ( ( Html o ) Str ( Behavior Bool ) -- ( Html o ) ) ;`
-
-Binds a named boolean HTML attribute on an Html element to a boolean Behavior.
-
-#### `.def liveValue ( ( Html o ) ( Behavior Str ) -- ( Html o ) ) ;`
-
-Binds an Html element's value property and attribute to a string Behavior.
-
-#### `.def liveChecked ( ( Html o ) ( Behavior Bool ) -- ( Html o ) ) ;`
-
-Binds an Html element's checked property and attribute to a boolean Behavior.
-
-#### `.def liveClass ( ( Html o ) Str ( Behavior Bool ) -- ( Html o ) ) ;`
-
-Toggles a named CSS class on an Html element according to a boolean Behavior.
-
-#### `.def liveStyle ( ( Html o ) Str ( Behavior Str ) -- ( Html o ) ) ;`
-
-Binds a named inline CSS style property on an Html element to a string Behavior.
-
-#### `.def liveMaybeStyle ( ( Html o ) Str ( Behavior ( Maybe Str ) ) -- ( Html o ) ) ;`
-
-Binds a named inline CSS style property to a Maybe Str Behavior (removes the property when Nothing).
+Sets an inline CSS style property on an Html element (Str, Maybe Str, Behavior Str, or Behavior (Maybe Str)).
 
 #### `.def setValueOn ( ( Html o ) ( Stream Str ) -- ( Html o ) ) ;`
 

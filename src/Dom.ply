@@ -2,9 +2,11 @@
 
 ..use "Host" Event ;
 ..use "Core/Element"
-  Namespace HtmlNs SvgNs CustomNs Html frag fragment blank out withOut mapOut stream quiet
-  text maybeText liveText attr maybeAttr boolAttr
-  liveAttr liveMaybeAttr liveBoolAttr liveValue liveChecked liveClass liveStyle liveMaybeStyle
+  Namespace HtmlNs SvgNs CustomNs Html
+  BehaviorAttr AttrValue FlagValue BehaviorValue ValueProp BehaviorText TextValue
+  BehaviorCssProp StylePropValue
+  frag fragment blank out withOut mapOut stream quiet
+  text attr flagAttr boolTextAttr checkedProp toggleClass valueProp cssProp
   setValueOn focusOn attach events findByAttr collectClasses render hydrate ;
 ..use "Core/Combine"
   child maybeChild children childMap when withMaybe

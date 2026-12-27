@@ -12,9 +12,8 @@
   clicked .clickOn inputValues .inputOn changed .changeOn submitted .submitOn
   keyDowns .keyDownOn valueBehavior .valueOn checkedBehavior .checkedOn event ;
 .use "Core/Element"
-  Html HtmlNs tag out withOut mapOut stream quiet addChild text maybeText attr maybeAttr boolAttr
-  liveValue liveBoolAttr liveClass liveStyle liveMaybeAttr liveMaybeStyle attach events
-  findByAttr collectClasses render ;
+  Html HtmlNs tag out withOut mapOut stream quiet addChild text attr toggleClass valueProp cssProp
+  attach events findByAttr collectClasses render ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Child nesting
@@ -270,29 +269,31 @@
 ' Checks
 .def unitTag ( Str -- ( Html Unit ) ) unit HtmlNs rot tag ;
 
+.def noStr ( -- ( Maybe Str ) ) Nothing ;
+
 .test "marked" < "<div class=\"on\" hidden=\"\"></div>" >
-  "div" unitTag "on" true constant liveClass "hidden" true constant liveBoolAttr render ;
+  "div" unitTag "on" true constant toggleClass "hidden" true constant attr render ;
 
 .test "plain" < "<div></div>" >
-  "div" unitTag "on" false constant liveClass "hidden" false constant liveBoolAttr render ;
+  "div" unitTag "on" false constant toggleClass "hidden" false constant attr render ;
 
 .test "declaration" < "<div style=\"left:10px\"></div>" >
-  "div" unitTag "left" "10px" constant liveStyle render ;
+  "div" unitTag "left" "10px" constant cssProp render ;
 
 .test "filled" < "<input value=\"hi\">" >
-  "input" unitTag "hi" constant liveValue render ;
+  "input" unitTag "hi" constant valueProp render ;
 
 .test "named" < < "on" > >
-  "div" unitTag "on" false constant liveClass collectClasses ;
+  "div" unitTag "on" false constant toggleClass collectClasses ;
 
 .test "mergedStaticClasses" < "<div class=\"a b\" id=\"x\"></div>" >
   "div" unitTag "class" "a" attr "id" "x" attr "class" "b" attr render ;
 
 .test "mergedStaticAndToggleClass" < "<div class=\"a on\"></div>" >
-  "div" unitTag "class" "a" attr "on" true constant liveClass render ;
+  "div" unitTag "class" "a" attr "on" true constant toggleClass render ;
 
 .test "mergedStyles" < "<div style=\"left:10px;top:20px\"></div>" >
-  "div" unitTag "left" "10px" constant liveStyle "top" "20px" constant liveStyle render ;
+  "div" unitTag "left" "10px" constant cssProp "top" "20px" constant cssProp render ;
 
 .test "collectSplitsMergedClasses" < < "a" "b" > >
   "div" unitTag "class" "a" attr "class" "b" attr collectClasses ;
@@ -311,7 +312,7 @@
 .test "maybeChildRendersJustAndSkipsNothing" < "<div><p>Hi</p></div>" >
   "div" unitTag
   "p" unitTag "Hi" text Just maybeChild
-  Nothing [ "span" unitTag swap text ] map maybeChild
+  noStr [ "span" unitTag swap text ] map maybeChild
   render ;
 
 .test "whenAndWithMaybe" < "<div id=\"a\" data-on=\"yes\">ok</div>" >
@@ -319,25 +320,25 @@
   true [ "id" "a" attr ] when
   false [ "id" "b" attr ] when
   "yes" Just [ "data-on" swap attr ] withMaybe
-  Nothing [ "data-off" swap attr ] withMaybe
-  "ok" Just maybeText
-  Nothing maybeText
+  noStr [ "data-off" swap attr ] withMaybe
+  "ok" Just text
+  noStr text
   render ;
 
 .test "maybeAttrAndBoolAttr" < "<button title=\"go\" disabled=\"\"></button>" >
   "button" unitTag
-  "title" "go" Just maybeAttr
-  "aria-label" Nothing maybeAttr
-  "disabled" true boolAttr
-  "hidden" false boolAttr
+  "title" "go" Just attr
+  "aria-label" noStr attr
+  "disabled" true attr
+  "hidden" false attr
   render ;
 
 .test "liveMaybeAttrAndLiveMaybeStyleSsr" < "<div data-a=\"1\" style=\"color:red\"></div>" >
   "div" unitTag
-  "data-a" "1" Just constant liveMaybeAttr
-  "data-b" Nothing constant liveMaybeAttr
-  "color" "red" Just constant liveMaybeStyle
-  "display" Nothing constant liveMaybeStyle
+  "data-a" "1" Just constant attr
+  "data-b" noStr constant attr
+  "color" "red" Just constant cssProp
+  "display" noStr constant cssProp
   render ;
 
 .test "childMapRendersChildren" < "<ul><li>a</li><li>b</li></ul>" >

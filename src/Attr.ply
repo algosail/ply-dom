@@ -1,38 +1,41 @@
 '' Typed HTML, ARIA, and data attribute combinators on Html o.
+'' Every attribute combinator accepts both static values and reactive Behaviors via AttrValue / FlagValue / ValueProp.
 
 .use "@plylang/prelude" show concat ;
-..use "Core/Element" maybeAttr boolAttr ;
-.use "Core/Element" Html attr render ;
+.use "@plylang/maybe" Just ;
+.use "@plylang/reactive" constant ;
+.use "Core/Element"
+  Html AttrValue FlagValue ValueProp attr flagAttr boolTextAttr checkedProp valueProp render ;
 .use "Html" input button a text ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Core & identity attributes
 '' Sets the HTML id attribute.
-..def idAttr ( ( Html o ) Str -- ( Html o ) ) "id" swap attr ;
+..def idAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) "id" swap attr ;
 
 '' Sets the HTML class attribute.
-..def classAttr ( ( Html o ) Str -- ( Html o ) ) "class" swap attr ;
+..def classAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) "class" swap attr ;
 
 '' Sets the HTML name attribute.
-..def name ( ( Html o ) Str -- ( Html o ) ) "name" swap attr ;
+..def name ( AttrValue v => ( Html o ) v -- ( Html o ) ) "name" swap attr ;
 
-'' Sets the HTML value attribute.
-..def valueAttr ( ( Html o ) Str -- ( Html o ) ) "value" swap attr ;
+'' Sets the HTML value attribute / DOM value property (Str, Maybe Str, Behavior Str, or Behavior (Maybe Str)).
+..def valueAttr ( ValueProp v => ( Html o ) v -- ( Html o ) ) valueProp ;
 
 '' Sets the HTML placeholder attribute.
-..def placeholder ( ( Html o ) Str -- ( Html o ) ) "placeholder" swap attr ;
+..def placeholder ( AttrValue v => ( Html o ) v -- ( Html o ) ) "placeholder" swap attr ;
 
 '' Sets the HTML for attribute.
-..def forAttr ( ( Html o ) Str -- ( Html o ) ) "for" swap attr ;
+..def forAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) "for" swap attr ;
 
 '' Sets the HTML title attribute.
-..def titleAttr ( ( Html o ) Str -- ( Html o ) ) "title" swap attr ;
+..def titleAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) "title" swap attr ;
 
 '' Sets the HTML lang attribute.
-..def langAttr ( ( Html o ) Str -- ( Html o ) ) "lang" swap attr ;
+..def langAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) "lang" swap attr ;
 
 '' Sets the HTML dir attribute.
-..def dirAttr ( ( Html o ) Str -- ( Html o ) ) "dir" swap attr ;
+..def dirAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) "dir" swap attr ;
 
 '' Sets dir="ltr".
 ..def dirLtr ( ( Html o ) -- ( Html o ) ) "ltr" dirAttr ;
@@ -49,22 +52,22 @@
 ' --------------------------------------------------------------------------------------------------
 ' Links & media
 '' Sets the HTML href attribute.
-..def href ( ( Html o ) Str -- ( Html o ) ) "href" swap attr ;
+..def href ( AttrValue v => ( Html o ) v -- ( Html o ) ) "href" swap attr ;
 
 '' Sets the HTML src attribute.
-..def src ( ( Html o ) Str -- ( Html o ) ) "src" swap attr ;
+..def src ( AttrValue v => ( Html o ) v -- ( Html o ) ) "src" swap attr ;
 
 '' Sets the HTML alt attribute.
-..def alt ( ( Html o ) Str -- ( Html o ) ) "alt" swap attr ;
+..def alt ( AttrValue v => ( Html o ) v -- ( Html o ) ) "alt" swap attr ;
 
 '' Sets the HTML preload attribute.
-..def preload ( ( Html o ) Str -- ( Html o ) ) "preload" swap attr ;
+..def preload ( AttrValue v => ( Html o ) v -- ( Html o ) ) "preload" swap attr ;
 
 '' Sets the HTML rel attribute.
-..def rel ( ( Html o ) Str -- ( Html o ) ) "rel" swap attr ;
+..def rel ( AttrValue v => ( Html o ) v -- ( Html o ) ) "rel" swap attr ;
 
 '' Sets the HTML target attribute.
-..def target ( ( Html o ) Str -- ( Html o ) ) "target" swap attr ;
+..def target ( AttrValue v => ( Html o ) v -- ( Html o ) ) "target" swap attr ;
 
 '' Sets target="_blank" and rel="noopener noreferrer".
 ..def targetBlank ( ( Html o ) -- ( Html o ) ) "_blank" target "noopener noreferrer" rel ;
@@ -72,10 +75,10 @@
 ' --------------------------------------------------------------------------------------------------
 ' Forms & inputs
 '' Sets the HTML action attribute.
-..def action ( ( Html o ) Str -- ( Html o ) ) "action" swap attr ;
+..def action ( AttrValue v => ( Html o ) v -- ( Html o ) ) "action" swap attr ;
 
 '' Sets the HTML method attribute.
-..def method ( ( Html o ) Str -- ( Html o ) ) "method" swap attr ;
+..def method ( AttrValue v => ( Html o ) v -- ( Html o ) ) "method" swap attr ;
 
 '' Sets method="post".
 ..def methodPost ( ( Html o ) -- ( Html o ) ) "post" method ;
@@ -84,7 +87,7 @@
 ..def methodGet ( ( Html o ) -- ( Html o ) ) "get" method ;
 
 '' Sets the HTML type attribute.
-..def typeAttr ( ( Html o ) Str -- ( Html o ) ) "type" swap attr ;
+..def typeAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) "type" swap attr ;
 
 '' Sets type="text".
 ..def typeText ( ( Html o ) -- ( Html o ) ) "text" typeAttr ;
@@ -138,10 +141,10 @@
 ..def maxAttr ( ( Html o ) Num -- ( Html o ) ) show "max" swap attr ;
 
 '' Sets the HTML step attribute.
-..def stepAttr ( ( Html o ) Str -- ( Html o ) ) "step" swap attr ;
+..def stepAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) "step" swap attr ;
 
 '' Sets the HTML inputmode attribute.
-..def inputMode ( ( Html o ) Str -- ( Html o ) ) "inputmode" swap attr ;
+..def inputMode ( AttrValue v => ( Html o ) v -- ( Html o ) ) "inputmode" swap attr ;
 
 '' Sets inputmode="text".
 ..def inputModeText ( ( Html o ) -- ( Html o ) ) "text" inputMode ;
@@ -159,10 +162,10 @@
 ..def inputModeEmail ( ( Html o ) -- ( Html o ) ) "email" inputMode ;
 
 '' Sets the HTML pattern attribute.
-..def patternAttr ( ( Html o ) Str -- ( Html o ) ) "pattern" swap attr ;
+..def patternAttr ( AttrValue v => ( Html o ) v -- ( Html o ) ) "pattern" swap attr ;
 
 '' Sets the HTML autocomplete attribute.
-..def autocomplete ( ( Html o ) Str -- ( Html o ) ) "autocomplete" swap attr ;
+..def autocomplete ( AttrValue v => ( Html o ) v -- ( Html o ) ) "autocomplete" swap attr ;
 
 '' Sets autocomplete="off".
 ..def autocompleteOff ( ( Html o ) -- ( Html o ) ) "off" autocomplete ;
@@ -177,53 +180,55 @@
 ..def autocompleteNewPassword ( ( Html o ) -- ( Html o ) ) "new-password" autocomplete ;
 
 '' Sets the HTML autocapitalize attribute.
-..def autocapitalize ( ( Html o ) Str -- ( Html o ) ) "autocapitalize" swap attr ;
+..def autocapitalize ( AttrValue v => ( Html o ) v -- ( Html o ) ) "autocapitalize" swap attr ;
 
 '' Sets autocapitalize="off".
 ..def autocapitalizeOff ( ( Html o ) -- ( Html o ) ) "off" autocapitalize ;
 
-'' Sets the HTML spellcheck attribute to "true" or "false".
-..def spellcheck ( ( Html o ) Bool -- ( Html o ) )
-  [ "true" ] [ "false" ] if "spellcheck" swap attr ;
+'' Sets the HTML spellcheck attribute to "true" or "false" (Bool or Behavior Bool).
+..def spellcheck ( FlagValue v => ( Html o ) v -- ( Html o ) ) "spellcheck" swap boolTextAttr ;
 
 '' Sets spellcheck="false".
 ..def spellcheckFalse ( ( Html o ) -- ( Html o ) ) false spellcheck ;
 
 '' Sets the HTML autofocus boolean attribute.
-..def autofocus ( ( Html o ) -- ( Html o ) ) "autofocus" true boolAttr ;
+..def autofocus ( ( Html o ) -- ( Html o ) ) "autofocus" true flagAttr ;
 
-'' Sets or omits the HTML disabled boolean attribute.
-..def disabled ( ( Html o ) Bool -- ( Html o ) ) "disabled" swap boolAttr ;
+'' Sets or omits the HTML disabled boolean attribute (Bool or Behavior Bool).
+..def disabled ( FlagValue v => ( Html o ) v -- ( Html o ) ) "disabled" swap flagAttr ;
 
 '' Sets the HTML disabled boolean attribute.
 ..def disabledAttr ( ( Html o ) -- ( Html o ) ) true disabled ;
 
-'' Sets or omits the HTML hidden boolean attribute.
-..def hidden ( ( Html o ) Bool -- ( Html o ) ) "hidden" swap boolAttr ;
+'' Sets or omits the HTML hidden boolean attribute (Bool or Behavior Bool).
+..def hidden ( FlagValue v => ( Html o ) v -- ( Html o ) ) "hidden" swap flagAttr ;
 
 '' Sets the HTML hidden boolean attribute.
 ..def hiddenAttr ( ( Html o ) -- ( Html o ) ) true hidden ;
 
-'' Sets or omits the HTML checked boolean attribute.
-..def checked ( ( Html o ) Bool -- ( Html o ) ) "checked" swap boolAttr ;
+'' Sets or omits the HTML open boolean attribute (Bool or Behavior Bool).
+..def openAttr ( FlagValue v => ( Html o ) v -- ( Html o ) ) "open" swap flagAttr ;
+
+'' Sets or binds the HTML checked property/attribute (Bool or Behavior Bool).
+..def checked ( FlagValue v => ( Html o ) v -- ( Html o ) ) checkedProp ;
 
 '' Sets the HTML checked boolean attribute.
 ..def checkedAttr ( ( Html o ) -- ( Html o ) ) true checked ;
 
-'' Sets or omits the HTML required boolean attribute.
-..def required ( ( Html o ) Bool -- ( Html o ) ) "required" swap boolAttr ;
+'' Sets or omits the HTML required boolean attribute (Bool or Behavior Bool).
+..def required ( FlagValue v => ( Html o ) v -- ( Html o ) ) "required" swap flagAttr ;
 
 '' Sets the HTML required boolean attribute.
 ..def requiredAttr ( ( Html o ) -- ( Html o ) ) true required ;
 
-'' Sets or omits the HTML readonly boolean attribute.
-..def readonly ( ( Html o ) Bool -- ( Html o ) ) "readonly" swap boolAttr ;
+'' Sets or omits the HTML readonly boolean attribute (Bool or Behavior Bool).
+..def readonly ( FlagValue v => ( Html o ) v -- ( Html o ) ) "readonly" swap flagAttr ;
 
 '' Sets the HTML readonly boolean attribute.
 ..def readonlyAttr ( ( Html o ) -- ( Html o ) ) true readonly ;
 
-'' Sets or omits the HTML selected boolean attribute.
-..def selected ( ( Html o ) Bool -- ( Html o ) ) "selected" swap boolAttr ;
+'' Sets or omits the HTML selected boolean attribute (Bool or Behavior Bool).
+..def selected ( FlagValue v => ( Html o ) v -- ( Html o ) ) "selected" swap flagAttr ;
 
 '' Sets the HTML selected boolean attribute.
 ..def selectedAttr ( ( Html o ) -- ( Html o ) ) true selected ;
@@ -231,7 +236,7 @@
 ' --------------------------------------------------------------------------------------------------
 ' Roles, ARIA & data attributes
 '' Sets the ARIA role attribute.
-..def role ( ( Html o ) Str -- ( Html o ) ) "role" swap attr ;
+..def role ( AttrValue v => ( Html o ) v -- ( Html o ) ) "role" swap attr ;
 
 '' Sets role="combobox".
 ..def roleCombobox ( ( Html o ) -- ( Html o ) ) "combobox" role ;
@@ -252,34 +257,33 @@
 ..def roleStatus ( ( Html o ) -- ( Html o ) ) "status" role ;
 
 '' Sets the aria-label attribute.
-..def ariaLabel ( ( Html o ) Str -- ( Html o ) ) "aria-label" swap attr ;
+..def ariaLabel ( AttrValue v => ( Html o ) v -- ( Html o ) ) "aria-label" swap attr ;
 
 '' Sets the aria-labelledby attribute.
-..def ariaLabelledBy ( ( Html o ) Str -- ( Html o ) ) "aria-labelledby" swap attr ;
+..def ariaLabelledBy ( AttrValue v => ( Html o ) v -- ( Html o ) ) "aria-labelledby" swap attr ;
 
 '' Sets the aria-describedby attribute.
-..def ariaDescribedBy ( ( Html o ) Str -- ( Html o ) ) "aria-describedby" swap attr ;
+..def ariaDescribedBy ( AttrValue v => ( Html o ) v -- ( Html o ) ) "aria-describedby" swap attr ;
 
 '' Sets the aria-controls attribute.
-..def ariaControls ( ( Html o ) Str -- ( Html o ) ) "aria-controls" swap attr ;
+..def ariaControls ( AttrValue v => ( Html o ) v -- ( Html o ) ) "aria-controls" swap attr ;
 
-'' Sets the aria-expanded attribute to "true" or "false".
-..def ariaExpanded ( ( Html o ) Bool -- ( Html o ) )
-  [ "true" ] [ "false" ] if "aria-expanded" swap attr ;
+'' Sets the aria-expanded attribute to "true" or "false" (Bool or Behavior Bool).
+..def ariaExpanded ( FlagValue v => ( Html o ) v -- ( Html o ) ) "aria-expanded" swap boolTextAttr ;
 
-'' Sets the aria-selected attribute to "true" or "false".
-..def ariaSelected ( ( Html o ) Bool -- ( Html o ) )
-  [ "true" ] [ "false" ] if "aria-selected" swap attr ;
+'' Sets the aria-selected attribute to "true" or "false" (Bool or Behavior Bool).
+..def ariaSelected ( FlagValue v => ( Html o ) v -- ( Html o ) ) "aria-selected" swap boolTextAttr ;
 
 '' Sets the aria-activedescendant attribute.
-..def ariaActiveDescendant ( ( Html o ) Str -- ( Html o ) )
+..def ariaActiveDescendant ( AttrValue v => ( Html o ) v -- ( Html o ) )
   "aria-activedescendant" swap attr ;
 
 '' Sets the aria-autocomplete attribute.
-..def ariaAutocomplete ( ( Html o ) Str -- ( Html o ) ) "aria-autocomplete" swap attr ;
+..def ariaAutocomplete ( AttrValue v => ( Html o ) v -- ( Html o ) )
+  "aria-autocomplete" swap attr ;
 
 '' Sets the aria-current attribute.
-..def ariaCurrent ( ( Html o ) Str -- ( Html o ) ) "aria-current" swap attr ;
+..def ariaCurrent ( AttrValue v => ( Html o ) v -- ( Html o ) ) "aria-current" swap attr ;
 
 '' Sets aria-current="page".
 ..def ariaCurrentPage ( ( Html o ) -- ( Html o ) ) "page" ariaCurrent ;
@@ -290,15 +294,14 @@
 .example "typedLinkAndButton" < "<a href=\"/home\" aria-current=\"page\">Home</a>" >
   a "/home" href ariaCurrentPage "Home" text render ;
 
-'' Sets the aria-hidden attribute to "true" or "false".
-..def ariaHidden ( ( Html o ) Bool -- ( Html o ) )
-  [ "true" ] [ "false" ] if "aria-hidden" swap attr ;
+'' Sets the aria-hidden attribute to "true" or "false" (Bool or Behavior Bool).
+..def ariaHidden ( FlagValue v => ( Html o ) v -- ( Html o ) ) "aria-hidden" swap boolTextAttr ;
 
 '' Sets aria-hidden="true".
 ..def ariaHiddenTrue ( ( Html o ) -- ( Html o ) ) true ariaHidden ;
 
 '' Sets the aria-live attribute.
-..def ariaLive ( ( Html o ) Str -- ( Html o ) ) "aria-live" swap attr ;
+..def ariaLive ( AttrValue v => ( Html o ) v -- ( Html o ) ) "aria-live" swap attr ;
 
 '' Sets aria-live="off".
 ..def ariaLiveOff ( ( Html o ) -- ( Html o ) ) "off" ariaLive ;
@@ -309,8 +312,9 @@
 '' Sets aria-live="assertive".
 ..def ariaLiveAssertive ( ( Html o ) -- ( Html o ) ) "assertive" ariaLive ;
 
-'' Sets a data-* attribute with the given suffix and value.
-..def dataAttr ( ( Html o ) Str Str -- ( Html o ) ) [ "data-" swap concat ] dip attr ;
+'' Sets a data-* attribute with the given suffix and value (Str, Maybe Str, Bool, or Behavior of any of them).
+..def dataAttr ( AttrValue v => ( Html o ) Str v -- ( Html o ) )
+  [ "data-" swap concat ] dip attr ;
 
 .example "typedInputAttrs" < "<input type=\"text\" name=\"title\" maxlength=\"80\" autocomplete=\"off\" spellcheck=\"false\" data-field=\"main\">" >
   input typeText "title" name 80 maxLength autocompleteOff spellcheckFalse "field" "main" dataAttr
@@ -324,3 +328,7 @@
 
 .example "boolDrivenAttrs" < "<button disabled=\"\"></button>" >
   button true disabled false hidden render ;
+
+.example "reactiveTypedAttrs" < "<input value=\"hi\" hidden=\"\" aria-expanded=\"true\" data-tag=\"a\">" >
+  input "hi" constant valueAttr true constant hidden true constant ariaExpanded "tag" "a" Just constant dataAttr
+  render ;
