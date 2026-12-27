@@ -51,8 +51,8 @@ Global Stream of window mousemove DOM events.
 
 ### Re-exports
 
-- [Core/Element](#plylangdomcoreelement): `Namespace`, `HtmlNs`, `SvgNs`, `CustomNs`, `Html`, `frag`, `fragment`, `blank`, `out`, `withOut`, `mapOut`, `stream`, `quiet`, `text`, `maybeText`, `liveText`, `attr`, `maybeAttr`, `boolAttr`, `liveAttr`, `liveMaybeAttr`, `liveBoolAttr`, `liveValue`, `liveChecked`, `liveClass`, `liveStyle`, `liveMaybeStyle`, `setValueOn`, `focusOn`, `onMount`, `onUnmount`, `events`, `findByAttr`, `collectClasses`, `render`, `hydrate`
-- [Core/Combine](#plylangdomcorecombine): `child`, `maybeChild`, `children`, `childMap`, `when`, `withMaybe`, `EmitOut`, `emit`, `collect`, `maybeCollect`, `collectAll`, `feedback`, `onEvent`, `onEventMaybe`, `onSample`, `onSampleMaybe`, `onClick`, `onInput`, `onInputValue`, `onChange`, `onChangeValue`, `onChecked`, `onSubmit`, `onSubmitPrevent`, `onFocus`, `onBlur`, `onMouseDown`, `onKeyDown`, `onKeyDownMaybe`, `onKey`, `onEnter`, `onEscape`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`, `performOn`, `performEffects`, `share`, `scrollWhen`, `captureNode`
+- [Core/Element](#plylangdomcoreelement): `Namespace`, `HtmlNs`, `SvgNs`, `CustomNs`, `Html`, `frag`, `fragment`, `blank`, `out`, `withOut`, `mapOut`, `stream`, `quiet`, `text`, `maybeText`, `liveText`, `attr`, `maybeAttr`, `boolAttr`, `liveAttr`, `liveMaybeAttr`, `liveBoolAttr`, `liveValue`, `liveChecked`, `liveClass`, `liveStyle`, `liveMaybeStyle`, `setValueOn`, `focusOn`, `attach`, `events`, `findByAttr`, `collectClasses`, `render`, `hydrate`
+- [Core/Combine](#plylangdomcorecombine): `child`, `maybeChild`, `children`, `childMap`, `when`, `withMaybe`, `EmitOut`, `emit`, `collect`, `maybeCollect`, `collectAll`, `feedback`, `onEvent`, `onEventMaybe`, `onSample`, `onSampleMaybe`, `onClick`, `onInput`, `onInputValue`, `onChange`, `onChangeValue`, `onChecked`, `onSubmit`, `onSubmitPrevent`, `onFocus`, `onBlur`, `onMouseDown`, `onKeyDown`, `onKeyDownMaybe`, `onKey`, `onEnter`, `onEscape`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`, `act`, `performOn`, `performEffects`, `share`, `scrollWhen`, `captureNode`
 - [Core/Dynamic](#plylangdomcoredynamic): `OutputMux`, `MergeOutputs`, `mergeOutputs`, `mergeStream`, `showWhen`, `keyedList`, `each`, `switchHtml`, `matchHtml`, `liveMaybe`
 - [Html](#plylangdomhtml): `div`, `span`, `ul`, `li`, `ol`, `dl`, `dt`, `dd`, `main_`, `header`, `footer`, `section`, `article`, `aside`, `nav`, `details`, `summary`, `a`, `button`, `input`, `output_`, `textarea`, `select`, `option`, `optgroup`, `label`, `form`, `progress`, `meter`, `fieldset`, `legend`, `datalist`, `figure`, `figcaption`, `img`, `picture`, `source`, `video`, `audio`, `iframe`, `embed`, `time`, `mark`, `p`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `code`, `pre`, `blockquote`, `var_`, `kbd`, `samp`, `cite`, `dfn`, `abbr`, `small`, `strong`, `em`, `br`, `hr`, `table`, `caption`, `colgroup`, `col`, `tbody`, `thead`, `tfoot`, `tr`, `td`, `th`, `style`, `script`, `noscript`, `template`, `slot`, `svg`, `g`, `path`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `defs`, `clipPath`, `mask`, `pattern`, `linearGradient`, `radialGradient`, `stop`, `use_`
 
@@ -973,8 +973,8 @@ Creates an SVG `<use>` element.
 
 ### Re-exports
 
-- [Core/Element](#plylangdomcoreelement): `frag`, `fragment`, `blank`, `out`, `withOut`, `mapOut`, `stream`, `quiet`, `text`, `maybeText`, `liveText`, `attr`, `maybeAttr`, `boolAttr`, `liveAttr`, `liveMaybeAttr`, `liveBoolAttr`, `liveValue`, `liveChecked`, `liveClass`, `liveStyle`, `liveMaybeStyle`, `setValueOn`, `focusOn`, `onMount`, `onUnmount`, `events`
-- [Core/Combine](#plylangdomcorecombine): `child`, `maybeChild`, `children`, `childMap`, `when`, `withMaybe`, `emit`, `collect`, `maybeCollect`, `collectAll`, `feedback`, `onEvent`, `onEventMaybe`, `onSample`, `onSampleMaybe`, `onClick`, `onInput`, `onInputValue`, `onChange`, `onChangeValue`, `onChecked`, `onSubmit`, `onSubmitPrevent`, `onFocus`, `onBlur`, `onMouseDown`, `onKeyDown`, `onKeyDownMaybe`, `onKey`, `onEnter`, `onEscape`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`, `performOn`, `performEffects`, `share`, `scrollWhen`, `captureNode`
+- [Core/Element](#plylangdomcoreelement): `frag`, `fragment`, `blank`, `out`, `withOut`, `mapOut`, `stream`, `quiet`, `text`, `maybeText`, `liveText`, `attr`, `maybeAttr`, `boolAttr`, `liveAttr`, `liveMaybeAttr`, `liveBoolAttr`, `liveValue`, `liveChecked`, `liveClass`, `liveStyle`, `liveMaybeStyle`, `setValueOn`, `focusOn`, `attach`, `events`
+- [Core/Combine](#plylangdomcorecombine): `child`, `maybeChild`, `children`, `childMap`, `when`, `withMaybe`, `emit`, `collect`, `maybeCollect`, `collectAll`, `feedback`, `onEvent`, `onEventMaybe`, `onSample`, `onSampleMaybe`, `onClick`, `onInput`, `onInputValue`, `onChange`, `onChangeValue`, `onChecked`, `onSubmit`, `onSubmitPrevent`, `onFocus`, `onBlur`, `onMouseDown`, `onKeyDown`, `onKeyDownMaybe`, `onKey`, `onEnter`, `onEscape`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`, `act`, `performOn`, `performEffects`, `share`, `scrollWhen`, `captureNode`
 - [Core/Dynamic](#plylangdomcoredynamic): `showWhen`, `keyedList`, `each`, `switchHtml`, `matchHtml`, `liveMaybe`
 
 ---
@@ -1146,14 +1146,19 @@ Returns a Behavior tracking the input value of an Html element.
 
 Returns a Behavior tracking the checked state of an Html element.
 
+#### `.def act ( ( Html o ) ( Stream b ) ( Node b -- ( Effect Unit ) ) -- ( Html o ) ) ;`
+
+Runs an Effect against this element's DOM Node on every Stream occurrence, unsubscribing automatically when removed.
+Never runs during SSR.
+
 #### `.def performOn ( ( Html o ) ( Stream b ) ( b -- ( Effect Unit ) ) -- ( Html o ) ) ;`
 
-Subscribes to a Stream on browser mount, running the Effect for each occurrence, and unsubscribes on unmount.
+Subscribes to a Stream while mounted, running the Effect for each occurrence, and unsubscribes when removed.
 Never runs during SSR.
 
 #### `.def performEffects ( ( Html o ) ( Stream ( Effect Unit ) ) -- ( Html o ) ) ;`
 
-Subscribes to a Stream of Effects on browser mount, executing each Effect, and unsubscribes on unmount.
+Subscribes to a Stream of Effects while mounted, executing each Effect, and unsubscribes when removed.
 Never runs during SSR.
 
 #### `.def share ( ( Html o ) ( Stream a ) -- ( Html o ) ( Stream a ) ) ;`
@@ -1359,13 +1364,10 @@ Imperatively writes an Html element's value whenever the string Stream fires.
 
 Focuses an Html element whenever the Event Stream fires.
 
-#### `.def onUnmount ( ( Html o ) ( Effect Unit ) -- ( Html o ) ) ;`
+#### `.def attach ( ( Html o ) ( Node -- ( Effect Unit ) ) -- ( Html o ) ) ;`
 
-Runs the cleanup effect before unmounting the element. A second unmount is a no-op.
-
-#### `.def onMount ( ( Html o ) ( Node -- ( Effect Unit ) ) -- ( Html o ) ) ;`
-
-Runs the quotation when this element is mounted; its returned effect runs on unmount.
+Attaches a DOM resource or third-party integration to this element's live Node.
+Runs once when the element is mounted; the returned Effect runs when the element is removed. Never runs during SSR.
 
 #### `.def events ( ( Html o ) -- EventSource ) ;`
 

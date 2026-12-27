@@ -12,7 +12,7 @@
 .use "Internal/EventRegistry" EventSource newEventSource ;
 ..use "Internal/VNode" Namespace HtmlNs SvgNs CustomNs ;
 .use "Internal/VNode"
-  VNode ElBox MountHookBox El Fragment Blank Cleanup MountHook pushChild pushBinding StaticText
+  VNode ElBox MountHookBox El Fragment Blank MountHook pushChild pushBinding StaticText
   DynamicText renderToString collectClasses .vnodeCollectClasses findByAttr .vnodeFindByAttr ;
 .use "Runtime/Hydrate" startFrame unmount bothStop rooted hydrateNode ;
 
@@ -119,20 +119,14 @@
 '' Focuses an Html element whenever the Event Stream fires.
 ..def focusOn ( ( Html o ) ( Stream Event ) -- ( Html o ) ) FocusStream addBinding ;
 
-'' Runs the cleanup effect before unmounting the element. A second unmount is a no-op.
-..def onUnmount ( ( Html o ) ( Effect Unit ) -- ( Html o ) )
-  Just new
-  over tree>> Cleanup
-  >>tree ;
-
-'' Runs the quotation when this element is mounted; its returned effect runs on unmount.
-..def onMount ( ( Html o ) ( Node -- ( Effect Unit ) ) -- ( Html o ) )
+'' Attaches a DOM resource or third-party integration to this element's live Node.
+'' Runs once when the element is mounted; the returned Effect runs when the element is removed. Never runs during SSR.
+..def attach ( ( Html o ) ( Node -- ( Effect Unit ) ) -- ( Html o ) )
   Nothing new pick tree>> MountHookBox MountHook >>tree ;
 
 '' Returns the root element's EventSource.
 .def eventsOf ( VNode -- EventSource )
   El -> El>> events>>,
-  Cleanup -> Cleanup>> nip eventsOf,
   MountHook -> MountHook>> child>> eventsOf,
   _ -> drop "element" throw ;
 

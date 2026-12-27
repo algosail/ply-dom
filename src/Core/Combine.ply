@@ -13,7 +13,7 @@
   keyDowns .keyDownOn valueBehavior .valueOn checkedBehavior .checkedOn event ;
 .use "Core/Element"
   Html HtmlNs tag out withOut mapOut stream quiet addChild text maybeText attr maybeAttr boolAttr
-  liveValue liveBoolAttr liveClass liveStyle liveMaybeAttr liveMaybeStyle onMount events
+  liveValue liveBoolAttr liveClass liveStyle liveMaybeAttr liveMaybeStyle attach events
   findByAttr collectClasses render ;
 
 ' --------------------------------------------------------------------------------------------------
@@ -203,20 +203,29 @@
 ..def checkedBehavior ( ( Html o ) -- ( Behavior Bool ) ) events checkedOn ;
 
 ' --------------------------------------------------------------------------------------------------
-' Mount-scoped reactive effects & DOM node helpers
-.def runOnOccurrence ( b Num ( b -- ( Effect Unit ) ) -- ( Effect Unit ) )
-  [ drop ] dip call ;
+' DOM actions & reactive side effects
+.def runNodeOccurrence ( b Num Node ( Node b -- ( Effect Unit ) ) -- ( Effect Unit ) )
+  [ [ drop ] dip swap ] dip call ;
 
-.def listenEffect ( Node ( Stream b ) ( b -- ( Effect Unit ) ) -- ( Effect Unit ) )
-  [ drop ] dip2
-  [ runOnOccurrence ] cons swap listenAt ;
+.def attachAct ( Node ( Stream b ) ( Node b -- ( Effect Unit ) ) -- ( Effect Unit ) )
+  [ swap ] dip
+  [ runNodeOccurrence ] cons cons
+  swap listenAt ;
 
-'' Subscribes to a Stream on browser mount, running the Effect for each occurrence, and unsubscribes on unmount.
+'' Runs an Effect against this element's DOM Node on every Stream occurrence, unsubscribing automatically when removed.
+'' Never runs during SSR.
+..def act ( ( Html o ) ( Stream b ) ( Node b -- ( Effect Unit ) ) -- ( Html o ) )
+  [ attachAct ] cons cons attach ;
+
+.def dropNodeCall ( Node b ( b -- ( Effect Unit ) ) -- ( Effect Unit ) )
+  [ nip ] dip call ;
+
+'' Subscribes to a Stream while mounted, running the Effect for each occurrence, and unsubscribes when removed.
 '' Never runs during SSR.
 ..def performOn ( ( Html o ) ( Stream b ) ( b -- ( Effect Unit ) ) -- ( Html o ) )
-  [ listenEffect ] cons cons onMount ;
+  [ dropNodeCall ] cons act ;
 
-'' Subscribes to a Stream of Effects on browser mount, executing each Effect, and unsubscribes on unmount.
+'' Subscribes to a Stream of Effects while mounted, executing each Effect, and unsubscribes when removed.
 '' Never runs during SSR.
 ..def performEffects ( ( Html o ) ( Stream ( Effect Unit ) ) -- ( Html o ) )
   [ ] performOn ;
@@ -232,7 +241,7 @@
 '' Never subscribes during SSR, and unsubscribes automatically on unmount.
 ..def share ( ( Html o ) ( Stream a ) -- ( Html o ) ( Stream a ) )
   streamSink dup stream>>
-  [ [ mountShare ] cons cons onMount ] dip ;
+  [ [ mountShare ] cons cons attach ] dip ;
 
 .def scrollIfTrue ( Bool Node -- ( Effect Unit ) )
   swap
@@ -245,7 +254,7 @@
 
 '' Scrolls this element into view whenever the Behavior becomes true.
 ..def scrollWhen ( ( Html o ) ( Behavior Bool ) -- ( Html o ) )
-  [ scrollAct ] cons onMount ;
+  [ scrollAct ] cons attach ;
 
 .def clearNodeRef ( ( Ref ( Maybe Node ) ) -- Unit ) Nothing write unit ;
 
@@ -255,7 +264,7 @@
 
 '' Stores this element's mounted DOM Node in the Ref and clears it on unmount.
 ..def captureNode ( ( Html o ) ( Ref ( Maybe Node ) ) -- ( Html o ) )
-  [ captureAct ] cons onMount ;
+  [ captureAct ] cons attach ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Checks

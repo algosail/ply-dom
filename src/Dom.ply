@@ -5,14 +5,14 @@
   Namespace HtmlNs SvgNs CustomNs Html frag fragment blank out withOut mapOut stream quiet
   text maybeText liveText attr maybeAttr boolAttr
   liveAttr liveMaybeAttr liveBoolAttr liveValue liveChecked liveClass liveStyle liveMaybeStyle
-  setValueOn focusOn onMount onUnmount events findByAttr collectClasses render hydrate ;
+  setValueOn focusOn attach events findByAttr collectClasses render hydrate ;
 ..use "Core/Combine"
   child maybeChild children childMap when withMaybe
   EmitOut emit collect maybeCollect collectAll feedback onEvent onEventMaybe onSample onSampleMaybe
   onClick onInput onInputValue onChange onChangeValue onChecked onSubmit onSubmitPrevent
   onFocus onBlur onMouseDown onKeyDown onKeyDownMaybe onKey onEnter onEscape
   clicked inputValues changed submitted keyDowns valueBehavior checkedBehavior
-  performOn performEffects share scrollWhen captureNode ;
+  act performOn performEffects share scrollWhen captureNode ;
 ..use "Core/Dynamic"
   OutputMux MergeOutputs mergeOutputs mergeStream showWhen keyedList each switchHtml matchHtml
   liveMaybe ;

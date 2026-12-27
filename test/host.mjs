@@ -10,7 +10,7 @@ import { lookupAttr, lookupFormField, putBackend } from "../foreign/Host.js";
 import { events, hydrate, render } from "../dist/Core/Element.js";
 import { event, keyOf, pageCoords } from "../dist/Internal/EventRegistry.js";
 import { windowMouseMoves } from "../dist/Runtime/Events.js";
-import { acted, audioEffectFixture, box as eventBox, branched, changeFirst, checkFirst, clockFace, demoLoop, enterField, gate, keyedField, logged, other, posted, searchReactFixture, shelf, stateFirst, streamFirst, swapped } from "../dist/Test/Probe.js";
+import { acted, audioEffectFixture, box as eventBox, branched, changeFirst, checkFirst, clockFace, demoLoop, enterField, gate, keyedField, logged, nodeActFixture, other, posted, searchReactFixture, shelf, stateFirst, streamFirst, swapped } from "../dist/Test/Probe.js";
 import { feedbackCounter, field, heardRows, shown } from "../dist/Test/Sample.js";
 
 const win = new Window();
@@ -305,6 +305,21 @@ assert.equal(read(actedView.node).value, actNode);
 assert.equal(occurrences(actedView.seen)[0].value, "mount");
 perform(actStop);
 assert.equal(occurrences(actedView.seen)[1].value, "gone");
+
+const nodeAct = nodeActFixture();
+assert.equal(render(nodeAct.view), "<button>go</button>");
+nodeAct.push("before-mount");
+const nodeActHost = document.createElement("div");
+document.body.appendChild(nodeActHost);
+nodeActHost.innerHTML = render(nodeAct.view);
+const nodeActEl = nodeActHost.firstChild;
+assert.equal(nodeActEl.getAttribute("data-act"), null);
+const nodeActStop = perform(hydrate(nodeActEl, nodeAct.view));
+nodeAct.push("play");
+assert.equal(nodeActEl.getAttribute("data-act"), "play");
+perform(nodeActStop);
+nodeAct.push("after-unmount");
+assert.equal(nodeActEl.getAttribute("data-act"), "play");
 
 // Live DOM test for Fragment in matchHtml, liveMaybe, liveMaybeAttr, liveMaybeStyle, and typed events
 const demo = demoLoop();
