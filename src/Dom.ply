@@ -9,8 +9,8 @@
   text attr flagAttr boolTextAttr checkedProp toggleClass valueProp cssProp
   setValueOn focusOn attach events findByAttr collectClasses render hydrate ;
 ..use "Core/Combine"
-  child maybeChild children childMap when withMaybe
-  EmitOut emit collect maybeCollect collectAll feedback onEvent onEventMaybe onSample onSampleMaybe
+  ChildNode child childOut childMap when withMaybe
+  EmitOut emit childEmit maybeChildEmit childEmitAll modelView onEvent onEventMaybe onSample onSampleMaybe
   onClick onInput onInputValue onChange onChangeValue onChecked onSubmit onSubmitPrevent
   onFocus onBlur onMouseDown onKeyDown onKeyDownMaybe onKey onEnter onEscape
   clicked inputValues changed submitted keyDowns valueBehavior checkedBehavior

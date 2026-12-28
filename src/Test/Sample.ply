@@ -1,14 +1,14 @@
 '' Counter, text field, and two-row list fixtures hydrated by the host test suite.
 
-.use "@plylang/prelude" add concat map show id ;
+.use "@plylang/prelude" add concat map filter show id equal mod ;
 .use "@plylang/reactive"
-  Behavior Stream BehaviorSink constant openStream sealStream emptyStream accum runNow
+  Behavior Stream BehaviorSink constant openStream sealStream emptyStream accum changes runNow
   behaviorSink clock sampleAt ;
 .use "Host" refEqual ;
 .use "Core/Element" Html out withOut render ;
-.use "Core/Combine" child collect onClick valueBehavior clicked feedback ;
+.use "Core/Combine" child childOut childEmit onClick valueBehavior clicked modelView ;
 .use "Core/Dynamic" OutputMux MergeOutputs mergeOutputs mergeStream each ;
-.use "Html" li button input text ;
+.use "Html" div span li button input text ;
 
 '' Output record of a counter fixture exposing its live count Behavior and delete Stream.
 ..data Counted .count (Behavior Num) .gone (Stream Num) ;
@@ -19,8 +19,8 @@
 .def counterStep ( ( Stream Num ) -- ( Behavior Num ) ( Html ( Stream Num ) ) )
   0 [ add ] accum runNow
   dup li "Counter " text swap [ show ] map text
-  button [ drop 1 ] onClick collect
-  button [ drop -1 ] onClick collect ;
+  button [ drop 1 ] onClick childEmit
+  button [ drop -1 ] onClick childEmit ;
 
 .def deleteButton ( Num -- ( Html ( Stream Num ) ) )
   button swap [ nip ] cons onClick ;
@@ -34,12 +34,25 @@
   swap [ Counted ] dip
   swap withOut ;
 
-'' Minimal counter built directly with `feedback` to verify pure-FRP knot tying.
+'' Minimal counter built directly with `modelView` to verify pure-FRP knot tying.
 ..def feedbackCounter ( -- ( Html ( Stream Num ) ) )
+  [ dup 0 [ add ] accum runNow swap ]
+  [ li "Count " text swap [ show ] map text
+    button "+" text [ drop 1 ] onClick childEmit
+  ] modelView ;
+
+'' Model+View fixture with private Behavior state and public filtered Stream output, wired via childOut.
+.def evenCounter ( -- ( Html ( Stream Num ) ) )
   [ 0 [ add ] accum runNow
-    li "Count " text swap [ show ] map text
-    button "+" text [ drop 1 ] onClick collect
-  ] feedback ;
+    dup changes [ 2 mod 0 equal ] filter ]
+  [ button swap [ show ] map text [ drop 1 ] onClick ]
+  modelView ;
+
+..def modelViewComposed ( -- ( Html ( Stream Num ) ) )
+  div
+  evenCounter childOut
+  [ 0 [ drop ] accum runNow span swap [ show ] map text child ] keep
+  withOut ;
 
 '' Counter fixture seeded at 0 with increment, decrement, and delete buttons.
 ..def shown ( -- ( Html Counted ) ) 0 counter ;

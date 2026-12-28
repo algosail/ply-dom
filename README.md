@@ -52,7 +52,7 @@ Global Stream of window mousemove DOM events.
 ### Re-exports
 
 - [Core/Element](#plylangdomcoreelement): `Namespace`, `HtmlNs`, `SvgNs`, `CustomNs`, `Html`, `BehaviorAttr`, `AttrValue`, `FlagValue`, `BehaviorValue`, `ValueProp`, `BehaviorText`, `TextValue`, `BehaviorCssProp`, `StylePropValue`, `frag`, `fragment`, `blank`, `out`, `withOut`, `mapOut`, `stream`, `quiet`, `text`, `attr`, `flagAttr`, `boolTextAttr`, `checkedProp`, `toggleClass`, `valueProp`, `cssProp`, `setValueOn`, `focusOn`, `attach`, `events`, `findByAttr`, `collectClasses`, `render`, `hydrate`
-- [Core/Combine](#plylangdomcorecombine): `child`, `maybeChild`, `children`, `childMap`, `when`, `withMaybe`, `EmitOut`, `emit`, `collect`, `maybeCollect`, `collectAll`, `feedback`, `onEvent`, `onEventMaybe`, `onSample`, `onSampleMaybe`, `onClick`, `onInput`, `onInputValue`, `onChange`, `onChangeValue`, `onChecked`, `onSubmit`, `onSubmitPrevent`, `onFocus`, `onBlur`, `onMouseDown`, `onKeyDown`, `onKeyDownMaybe`, `onKey`, `onEnter`, `onEscape`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`, `act`, `performOn`, `performEffects`, `share`, `scrollWhen`, `captureNode`
+- [Core/Combine](#plylangdomcorecombine): `ChildNode`, `child`, `childOut`, `childMap`, `when`, `withMaybe`, `EmitOut`, `emit`, `childEmit`, `maybeChildEmit`, `childEmitAll`, `modelView`, `onEvent`, `onEventMaybe`, `onSample`, `onSampleMaybe`, `onClick`, `onInput`, `onInputValue`, `onChange`, `onChangeValue`, `onChecked`, `onSubmit`, `onSubmitPrevent`, `onFocus`, `onBlur`, `onMouseDown`, `onKeyDown`, `onKeyDownMaybe`, `onKey`, `onEnter`, `onEscape`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`, `act`, `performOn`, `performEffects`, `share`, `scrollWhen`, `captureNode`
 - [Core/Dynamic](#plylangdomcoredynamic): `OutputMux`, `MergeOutputs`, `mergeOutputs`, `mergeStream`, `showWhen`, `keyedList`, `each`, `switchHtml`, `matchHtml`, `liveMaybe`
 - [Html](#plylangdomhtml): `div`, `span`, `ul`, `li`, `ol`, `dl`, `dt`, `dd`, `main_`, `header`, `footer`, `section`, `article`, `aside`, `nav`, `details`, `summary`, `a`, `button`, `input`, `output_`, `textarea`, `select`, `option`, `optgroup`, `label`, `form`, `progress`, `meter`, `fieldset`, `legend`, `datalist`, `figure`, `figcaption`, `img`, `picture`, `source`, `video`, `audio`, `iframe`, `embed`, `time`, `mark`, `p`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `code`, `pre`, `blockquote`, `var_`, `kbd`, `samp`, `cite`, `dfn`, `abbr`, `small`, `strong`, `em`, `br`, `hr`, `table`, `caption`, `colgroup`, `col`, `tbody`, `thead`, `tfoot`, `tr`, `td`, `th`, `style`, `script`, `noscript`, `template`, `slot`, `svg`, `g`, `path`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `defs`, `clipPath`, `mask`, `pattern`, `linearGradient`, `radialGradient`, `stop`, `use_`
 
@@ -976,7 +976,7 @@ Creates an SVG `<use>` element.
 ### Re-exports
 
 - [Core/Element](#plylangdomcoreelement): `frag`, `fragment`, `blank`, `out`, `withOut`, `mapOut`, `stream`, `quiet`, `text`, `attr`, `toggleClass`, `cssProp`, `setValueOn`, `focusOn`, `attach`, `events`
-- [Core/Combine](#plylangdomcorecombine): `child`, `maybeChild`, `children`, `childMap`, `when`, `withMaybe`, `emit`, `collect`, `maybeCollect`, `collectAll`, `feedback`, `onEvent`, `onEventMaybe`, `onSample`, `onSampleMaybe`, `onClick`, `onInput`, `onInputValue`, `onChange`, `onChangeValue`, `onChecked`, `onSubmit`, `onSubmitPrevent`, `onFocus`, `onBlur`, `onMouseDown`, `onKeyDown`, `onKeyDownMaybe`, `onKey`, `onEnter`, `onEscape`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`, `act`, `performOn`, `performEffects`, `share`, `scrollWhen`, `captureNode`
+- [Core/Combine](#plylangdomcorecombine): `ChildNode`, `child`, `childOut`, `childMap`, `when`, `withMaybe`, `emit`, `childEmit`, `maybeChildEmit`, `childEmitAll`, `modelView`, `onEvent`, `onEventMaybe`, `onSample`, `onSampleMaybe`, `onClick`, `onInput`, `onInputValue`, `onChange`, `onChangeValue`, `onChecked`, `onSubmit`, `onSubmitPrevent`, `onFocus`, `onBlur`, `onMouseDown`, `onKeyDown`, `onKeyDownMaybe`, `onKey`, `onEnter`, `onEscape`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`, `act`, `performOn`, `performEffects`, `share`, `scrollWhen`, `captureNode`
 - [Core/Dynamic](#plylangdomcoredynamic): `showWhen`, `keyedList`, `each`, `switchHtml`, `matchHtml`, `liveMaybe`
 
 ---
@@ -987,6 +987,12 @@ Composition, event streams, and lifecycle effects on Html o.
 
 ### Classes
 
+#### `.class ChildNode n ;`
+
+Values accepted by `child`: Html w, Maybe (Html w), or Array (Html w).
+
+- `.appendChild ( ChildNode n => ( Html o ) n -- ( Html o ) )`
+
 #### `.class EmitOut o a ;`
 
 Upgrades Html Unit to Html (Stream a), or merges a new Stream a into an existing Html (Stream a).
@@ -995,22 +1001,23 @@ Upgrades Html Unit to Html (Stream a), or merges a new Stream a into an existing
 
 ### Instances
 
+- `ChildNode ( Html w )`
+- `ChildNode ( Maybe ( Html w ) )`
+- `ChildNode ( Array ( Html w ) )`
 - `EmitOut Unit a`
 - `EmitOut ( Stream a ) a`
 
 ### Words
 
-#### `.def child ( ( Html o ) ( Html w ) -- ( Html o ) ) ;`
+#### `.def addSingleChild ( ( Html o ) ( Html w ) -- ( Html o ) ) ;`
 
-Appends a child Html node inside a parent Html node, keeping the parent's output.
+#### `.def child ( ChildNode n => ( Html o ) n -- ( Html o ) ) ;`
 
-#### `.def maybeChild ( ( Html o ) ( Maybe ( Html w ) ) -- ( Html o ) ) ;`
+Appends one, optional, or many child Html nodes inside a parent Html node, keeping the parent's output.
 
-Appends an optional child Html node when Just, leaving the parent unchanged when Nothing.
+#### `.def childOut ( ( Html o ) ( Html b ) -- ( Html o ) b ) ;`
 
-#### `.def children ( ( Html o ) ( Array ( Html w ) ) -- ( Html o ) ) ;`
-
-Appends an array of child Html nodes in order.
+Appends a child Html node inside a parent Html node and leaves its output value on top of the stack.
 
 #### `.def childMap ( ( Html o ) ( Array a ) ( a -- ( Html w ) ) -- ( Html o ) ) ;`
 
@@ -1024,21 +1031,21 @@ Applies a builder quotation to a value when the condition is true; otherwise lea
 
 Applies a builder quotation with the unwrapped value when Just; otherwise leaves the target unchanged.
 
-#### `.def collect ( EmitOut o a => ( Html o ) ( Html ( Stream a ) ) -- ( Html ( Stream a ) ) ) ;`
+#### `.def childEmit ( EmitOut o a => ( Html o ) ( Html ( Stream a ) ) -- ( Html ( Stream a ) ) ) ;`
 
 Appends a stream-emitting child Html node and merges its Stream into the parent's output Stream.
 
-#### `.def maybeCollect ( EmitOut o a => ( Html o ) ( Maybe ( Html ( Stream a ) ) ) -- ( Html ( Stream a ) ) ) ;`
+#### `.def maybeChildEmit ( EmitOut o a => ( Html o ) ( Maybe ( Html ( Stream a ) ) ) -- ( Html ( Stream a ) ) ) ;`
 
 Appends an optional stream-emitting child when Just, merging its Stream (or emptyStream when Nothing).
 
-#### `.def collectAll ( EmitOut o a => ( Html o ) ( Array ( Html ( Stream a ) ) ) -- ( Html ( Stream a ) ) ) ;`
+#### `.def childEmitAll ( EmitOut o a => ( Html o ) ( Array ( Html ( Stream a ) ) ) -- ( Html ( Stream a ) ) ) ;`
 
 Appends an array of stream-emitting child nodes, merging all their Streams into the parent.
 
-#### `.def feedback ( ( ( Stream a ) -- ( Html ( Stream a ) ) ) -- ( Html ( Stream a ) ) ) ;`
+#### `.def modelView ( ( ( Stream a ) -- s o ) ( s -- ( Html ( Stream a ) ) ) -- ( Html o ) ) ;`
 
-Ties a reactive feedback loop: passes an open Stream a into the builder and seals it with the returned Html's output Stream.
+Ties a reactive Model + View loop: passes an open Stream a into the model (returning view state s and public output o), renders the view from s, seals the stream with the view's output, and returns Html o.
 
 #### `.def onEvent ( EmitOut o a => ( Html o ) Str ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
 

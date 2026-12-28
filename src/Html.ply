@@ -4,8 +4,8 @@
   frag fragment blank out withOut mapOut stream quiet
   text attr toggleClass cssProp setValueOn focusOn attach events ;
 ..use "Core/Combine"
-  child maybeChild children childMap when withMaybe
-  emit collect maybeCollect collectAll feedback onEvent onEventMaybe onSample onSampleMaybe
+  ChildNode child childOut childMap when withMaybe
+  emit childEmit maybeChildEmit childEmitAll modelView onEvent onEventMaybe onSample onSampleMaybe
   onClick onInput onInputValue onChange onChangeValue onChecked onSubmit onSubmitPrevent
   onFocus onBlur onMouseDown onKeyDown onKeyDownMaybe onKey onEnter onEscape
   clicked inputValues changed submitted keyDowns valueBehavior checkedBehavior

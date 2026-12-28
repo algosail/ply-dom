@@ -11,7 +11,7 @@ import { events, hydrate, render } from "../dist/Core/Element.js";
 import { event, keyOf, pageCoords } from "../dist/Internal/EventRegistry.js";
 import { windowMouseMoves } from "../dist/Runtime/Events.js";
 import { acted, audioEffectFixture, box as eventBox, branched, changeFirst, checkFirst, clockFace, demoLoop, enterField, gate, keyedField, logged, nodeActFixture, other, posted, searchReactFixture, shelf, stateFirst, streamFirst, swapped } from "../dist/Test/Probe.js";
-import { feedbackCounter, field, heardRows, shown } from "../dist/Test/Sample.js";
+import { feedbackCounter, field, heardRows, modelViewComposed, shown } from "../dist/Test/Sample.js";
 
 const win = new Window();
 const document = win.document;
@@ -439,3 +439,19 @@ perform(searchStop);
 assert.equal(read(searchFix.cancels), 2);
 searchFix.pushB("after-unmount");
 assert.deepEqual(read(searchFix.log), ["got:res-a", "got:res-b"]);
+
+// Live DOM test for modelView (separate private Behavior + public Stream) composed via childOut
+const mv = modelViewComposed();
+assert.equal(render(mv), "<div><button>0</button><span>0</span></div>");
+const mvNode = mount(mv);
+const mvBtn = mvNode.querySelector("button");
+const mvSpan = mvNode.querySelector("span");
+mvBtn.click();
+assert.equal(mvBtn.textContent, "1");
+assert.equal(mvSpan.textContent, "0");
+assert.equal(occurrences(mv.out).length, 0);
+mvBtn.click();
+assert.equal(mvBtn.textContent, "2");
+assert.equal(mvSpan.textContent, "2");
+assert.equal(occurrences(mv.out).length, 1);
+assert.equal(occurrences(mv.out)[0].value, 2);

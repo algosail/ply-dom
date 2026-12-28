@@ -17,19 +17,37 @@
 
 ' --------------------------------------------------------------------------------------------------
 ' Child nesting
-'' Appends a child Html node inside a parent Html node, keeping the parent's output.
-..def child ( ( Html o ) ( Html w ) -- ( Html o ) ) tree>> addChild ;
+'' Values accepted by `child`: Html w, Maybe (Html w), or Array (Html w).
+..class ChildNode n
+  .appendChild ( ( Html o ) n -- ( Html o ) ) ;
 
-'' Appends an optional child Html node when Just, leaving the parent unchanged when Nothing.
-..def maybeChild ( ( Html o ) ( Maybe ( Html w ) ) -- ( Html o ) )
-  Just -> Just>> child,
+..def addSingleChild ( ( Html o ) ( Html w ) -- ( Html o ) ) tree>> addChild ;
+
+.def addMaybeChild ( ( Html o ) ( Maybe ( Html w ) ) -- ( Html o ) )
+  Just -> Just>> addSingleChild,
   Nothing -> drop ;
 
-'' Appends an array of child Html nodes in order.
-..def children ( ( Html o ) ( Array ( Html w ) ) -- ( Html o ) ) swap [ child ] fold ;
+.def addManyChildren ( ( Html o ) ( Array ( Html w ) ) -- ( Html o ) )
+  swap [ addSingleChild ] fold ;
+
+.impl ChildNode (Html w)
+  .appendChild addSingleChild ;
+
+.impl ChildNode (Maybe (Html w))
+  .appendChild addMaybeChild ;
+
+.impl ChildNode (Array (Html w))
+  .appendChild addManyChildren ;
+
+'' Appends one, optional, or many child Html nodes inside a parent Html node, keeping the parent's output.
+..def child ( ChildNode n => ( Html o ) n -- ( Html o ) ) appendChild ;
+
+'' Appends a child Html node inside a parent Html node and leaves its output value on top of the stack.
+..def childOut ( ( Html o ) ( Html b ) -- ( Html o ) b )
+  dup out [ addSingleChild ] dip ;
 
 '' Maps each item in an array to a child Html node and appends them all in order.
-..def childMap ( ( Html o ) ( Array a ) ( a -- ( Html w ) ) -- ( Html o ) ) map children ;
+..def childMap ( ( Html o ) ( Array a ) ( a -- ( Html w ) ) -- ( Html o ) ) map child ;
 
 '' Applies a builder quotation to a value when the condition is true; otherwise leaves it unchanged.
 ..def when ( a Bool ( a -- a ) -- a ) swap [ call ] [ drop ] if ;
@@ -59,22 +77,28 @@
   .emit emitFromStream ;
 
 '' Appends a stream-emitting child Html node and merges its Stream into the parent's output Stream.
-..def collect ( EmitOut o a => ( Html o ) ( Html ( Stream a ) ) -- ( Html ( Stream a ) ) )
-  dup out [ child ] dip emit ;
+..def childEmit ( EmitOut o a => ( Html o ) ( Html ( Stream a ) ) -- ( Html ( Stream a ) ) )
+  childOut emit ;
 
 '' Appends an optional stream-emitting child when Just, merging its Stream (or emptyStream when Nothing).
-..def maybeCollect ( EmitOut o a => ( Html o ) ( Maybe ( Html ( Stream a ) ) ) -- ( Html ( Stream a ) ) )
-  Just -> Just>> collect,
+..def maybeChildEmit ( EmitOut o a => ( Html o ) ( Maybe ( Html ( Stream a ) ) ) -- ( Html ( Stream a ) ) )
+  Just -> Just>> childEmit,
   Nothing -> drop emptyStream emit ;
 
 '' Appends an array of stream-emitting child nodes, merging all their Streams into the parent.
-..def collectAll ( EmitOut o a => ( Html o ) ( Array ( Html ( Stream a ) ) ) -- ( Html ( Stream a ) ) )
-  [ emptyStream emit ] dip swap [ collect ] fold ;
+..def childEmitAll ( EmitOut o a => ( Html o ) ( Array ( Html ( Stream a ) ) ) -- ( Html ( Stream a ) ) )
+  [ emptyStream emit ] dip swap [ childEmit ] fold ;
 
-'' Ties a reactive feedback loop: passes an open Stream a into the builder and seals it with the returned Html's output Stream.
-..def feedback ( ( ( Stream a ) -- ( Html ( Stream a ) ) ) -- ( Html ( Stream a ) ) )
-  openStream swap over swap call
-  [ out sealStream ] keep ;
+'' Ties a reactive Model + View loop: passes an open Stream a into the model (returning view state s and public output o), renders the view from s, seals the stream with the view's output, and returns Html o.
+..def modelView
+  ( ( ( Stream a ) -- s o )
+    ( s -- ( Html ( Stream a ) ) )
+    -- ( Html o ) )
+  [ openStream tuck swap call ] dip
+  [ swap ] dip call
+  [ swap ] dip
+  [ out sealStream ] keep
+  swap withOut ;
 
 '' Listens for a DOM event on this element and merges mapped values into its output Stream.
 ..def onEvent ( EmitOut o a => ( Html o ) Str ( Event -- a ) -- ( Html ( Stream a ) ) )
@@ -309,10 +333,11 @@
   "p" unitTag "one" text "data-kit-part" "note" attr
   "data-kit-part" "other" findByAttr isJust ;
 
-.test "maybeChildRendersJustAndSkipsNothing" < "<div><p>Hi</p></div>" >
+.test "childAcceptsMaybeAndArray" < "<div><p>Hi</p><span>a</span><span>b</span></div>" >
   "div" unitTag
-  "p" unitTag "Hi" text Just maybeChild
-  noStr [ "span" unitTag swap text ] map maybeChild
+  "p" unitTag "Hi" text Just child
+  noStr [ "span" unitTag swap text ] map child
+  < "a" "b" > [ "span" unitTag swap text ] map child
   render ;
 
 .test "whenAndWithMaybe" < "<div id=\"a\" data-on=\"yes\">ok</div>" >
@@ -346,9 +371,16 @@
   < "a" "b" > [ "li" unitTag swap text ] childMap
   render ;
 
-.test "collectMergesChildStreamsAndKeepsStaticChildren" < "<div><span>x</span><button>a</button><button>b</button></div>" >
+.test "childEmitMergesSingleMaybeAndArray" < "<div><span>x</span><button>a</button><button>b</button><button>c</button><button>d</button></div>" >
   "div" unitTag
   "span" unitTag "x" text child
-  "button" unitTag "a" text [ drop 1 ] onClick collect
-  "button" unitTag "b" text [ drop 2 ] onClick collect
+  "button" unitTag "a" text [ drop 1 ] onClick childEmit
+  "button" unitTag "b" text [ drop 2 ] onClick Just maybeChildEmit
+  noStr [ "button" unitTag swap text [ drop 0 ] onClick ] map maybeChildEmit
+  < "c" "d" > [ "button" unitTag swap text [ drop 3 ] onClick ] map childEmitAll
   render ;
+
+.test "childOutYieldsChildOutput" < "<div><em>ok</em></div>" "tag" >
+  "div" unitTag
+  "em" unitTag "ok" text "tag" withOut childOut
+  [ render ] dip ;
