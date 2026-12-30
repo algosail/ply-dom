@@ -1,6 +1,6 @@
 {
   "name": "@plylang/dom",
-  "version": "6.0.0",
+  "version": "7.0.0",
   "description": "Reactive FRP DOM: one Html o type for SSR rendering, hydration, and event streams.",
   "license": "MIT",
   "repository": {
@@ -56,6 +56,10 @@
     "./Attr": {
       "ply": "./dist/Attr.d.ply",
       "import": "./dist/Attr.js"
+    },
+    "./Event": {
+      "ply": "./dist/Event.d.ply",
+      "import": "./dist/Event.js"
     },
     "./Browser": {
       "ply": "./dist/Browser.d.ply",

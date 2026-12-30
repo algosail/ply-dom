@@ -5,10 +5,10 @@
 .use "@plylang/refs" new ;
 .use "@plylang/effect" Effect ;
 .use "@plylang/reactive" Behavior Stream constant emptyStream clock ;
-.use "Host" Event Node ;
+.use "Host" Node ;
 .use "Internal/Binding"
-  AttrBinding StaticAttr DynamicAttr OptionalAttr ValueBinding CheckedBinding SetValueStream
-  FocusStream BoolAttrBinding ClassToggle StyleBinding OptionalStyle ;
+  AttrBinding StaticAttr DynamicAttr OptionalAttr ValueBinding CheckedBinding
+  BoolAttrBinding ClassToggle StyleBinding OptionalStyle ;
 .use "Internal/EventRegistry" EventSource newEventSource ;
 ..use "Internal/VNode" Namespace HtmlNs SvgNs CustomNs ;
 .use "Internal/VNode"
@@ -24,10 +24,6 @@
 
 '' Creates an empty Html Fragment that accepts children without rendering a wrapper DOM element.
 ..def frag ( -- ( Html Unit ) ) unit <> Fragment Html ;
-
-'' Groups multiple Html nodes into a single Fragment without adding a wrapper DOM element.
-..def fragment ( ( Array ( Html Unit ) ) -- ( Html Unit ) )
-  [ tree>> ] map Fragment unit swap Html ;
 
 '' Creates an empty invisible placeholder node (renders nothing).
 ..def blank ( -- ( Html Unit ) ) unit Blank Html ;
@@ -292,12 +288,6 @@
 
 '' Sets an inline CSS style property on an Html element (Str, Maybe Str, Behavior Str, or Behavior (Maybe Str)).
 ..def cssProp ( StylePropValue v => ( Html o ) Str v -- ( Html o ) ) cssPropBinding addMaybeBinding ;
-
-'' Imperatively writes an Html element's value whenever the string Stream fires.
-..def setValueOn ( ( Html o ) ( Stream Str ) -- ( Html o ) ) SetValueStream addBinding ;
-
-'' Focuses an Html element whenever the Event Stream fires.
-..def focusOn ( ( Html o ) ( Stream Event ) -- ( Html o ) ) FocusStream addBinding ;
 
 '' Attaches a DOM resource or third-party integration to this element's live Node.
 '' Runs once when the element is mounted; the returned Effect runs when the element is removed. Never runs during SSR.

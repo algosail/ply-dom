@@ -1,60 +1,22 @@
 # @plylang/dom
 
-Reactive FRP DOM library: one Html o type for SSR rendering, hydration, and event streams.
+Reactive FRP DOM core: Html o, tree composition, dynamic regions, components, and SSR/hydration.
+Use @plylang/dom/Html for HTML/SVG elements, @plylang/dom/Attr for attributes,
+@plylang/dom/Event for DOM event combinators, and @plylang/dom/Browser for low-level DOM FFI.
 
 - [Attr](#plylangdomattr)
 - [Browser](#plylangdombrowser)
+- [Event](#plylangdomevent)
 - [Html](#plylangdomhtml)
 - [Core/Combine](#plylangdomcorecombine)
 - [Core/Dynamic](#plylangdomcoredynamic)
 - [Core/Element](#plylangdomcoreelement)
 
-### Types
-
-#### `.foreign Event ;`
-
-A DOM event.
-
-#### `.data EventSource | EventSource ( Ref ElementEvents ) ;`
-
-Wrapper around an element's mutable ElementEvents reference.
-
-#### `.data Point .x Num .y Num ;`
-
-2D coordinate pair (x, y) in document pixels.
-
-### Words
-
-#### `.def event ( EventSource Str -- ( Stream Event ) ) ;`
-
-Returns the memoized raw DOM Event Stream for the given event name.
-
-#### `.def pageCoords ( Event -- Point ) ;`
-
-Reads the document-relative (pageX, pageY) coordinates of a DOM Event as a Point.
-
-#### `.foreign eventKey ( Event -- Str ) ;`
-
-The key of a keyboard event.
-
-#### `.foreign targetValue ( Event -- Str ) ;`
-
-The value string of the event target, or empty string if absent.
-
-#### `.foreign targetChecked ( Event -- Bool ) ;`
-
-True when the event target is checked.
-
-#### `.def windowMouseMoves ( -- ( Stream Event ) ) ;`
-
-Global Stream of window mousemove DOM events.
-
 ### Re-exports
 
-- [Core/Element](#plylangdomcoreelement): `Namespace`, `HtmlNs`, `SvgNs`, `CustomNs`, `Html`, `BehaviorAttr`, `AttrValue`, `FlagValue`, `BehaviorValue`, `ValueProp`, `BehaviorText`, `TextValue`, `BehaviorCssProp`, `StylePropValue`, `frag`, `fragment`, `blank`, `out`, `withOut`, `mapOut`, `stream`, `quiet`, `text`, `attr`, `flagAttr`, `boolTextAttr`, `checkedProp`, `toggleClass`, `valueProp`, `cssProp`, `setValueOn`, `focusOn`, `attach`, `events`, `findByAttr`, `collectClasses`, `render`, `hydrate`
-- [Core/Combine](#plylangdomcorecombine): `ChildNode`, `child`, `childOut`, `childMap`, `when`, `withMaybe`, `EmitOut`, `emit`, `childEmit`, `maybeChildEmit`, `childEmitAll`, `modelView`, `onEvent`, `onEventMaybe`, `onSample`, `onSampleMaybe`, `onClick`, `onInput`, `onInputValue`, `onChange`, `onChangeValue`, `onChecked`, `onSubmit`, `onSubmitPrevent`, `onFocus`, `onBlur`, `onMouseDown`, `onKeyDown`, `onKeyDownMaybe`, `onKey`, `onEnter`, `onEscape`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`, `act`, `performOn`, `performEffects`, `share`, `scrollWhen`, `captureNode`
+- [Core/Element](#plylangdomcoreelement): `Namespace`, `HtmlNs`, `SvgNs`, `CustomNs`, `Html`, `BehaviorText`, `TextValue`, `frag`, `blank`, `out`, `withOut`, `mapOut`, `stream`, `quiet`, `text`, `attach`, `findByAttr`, `collectClasses`, `render`, `hydrate`
+- [Core/Combine](#plylangdomcorecombine): `ChildNode`, `child`, `childOut`, `childMap`, `when`, `withMaybe`, `EmitOut`, `emit`, `childEmit`, `maybeChildEmit`, `childEmitAll`, `modelView`, `act`, `performOn`, `performEffects`, `share`, `scrollWhen`, `captureNode`
 - [Core/Dynamic](#plylangdomcoredynamic): `OutputMux`, `MergeOutputs`, `mergeOutputs`, `mergeStream`, `showWhen`, `keyedList`, `each`, `switchHtml`, `matchHtml`, `liveMaybe`
-- [Html](#plylangdomhtml): `div`, `span`, `ul`, `li`, `ol`, `dl`, `dt`, `dd`, `main_`, `header`, `footer`, `section`, `article`, `aside`, `nav`, `details`, `summary`, `a`, `button`, `input`, `output_`, `textarea`, `select`, `option`, `optgroup`, `label`, `form`, `progress`, `meter`, `fieldset`, `legend`, `datalist`, `figure`, `figcaption`, `img`, `picture`, `source`, `video`, `audio`, `iframe`, `embed`, `time`, `mark`, `p`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `code`, `pre`, `blockquote`, `var_`, `kbd`, `samp`, `cite`, `dfn`, `abbr`, `small`, `strong`, `em`, `br`, `hr`, `table`, `caption`, `colgroup`, `col`, `tbody`, `thead`, `tfoot`, `tr`, `td`, `th`, `style`, `script`, `noscript`, `template`, `slot`, `svg`, `g`, `path`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `defs`, `clipPath`, `mask`, `pattern`, `linearGradient`, `radialGradient`, `stop`, `use_`
 
 ---
 
@@ -475,6 +437,10 @@ button true disabled false hidden render  ' => "<button disabled=\"\"></button>"
 input "hi" constant valueAttr true constant hidden true constant ariaExpanded "tag" "a" Just constant dataAttr render  ' => "<input value=\"hi\" hidden=\"\" aria-expanded=\"true\" data-tag=\"a\">"
 ```
 
+### Re-exports
+
+- [Core/Element](#plylangdomcoreelement): `BehaviorAttr`, `AttrValue`, `FlagValue`, `BehaviorValue`, `ValueProp`, `BehaviorCssProp`, `StylePropValue`, `attr`, `flagAttr`, `boolTextAttr`, `checkedProp`, `toggleClass`, `valueProp`, `cssProp`
+
 ---
 
 ## @plylang/dom/Browser
@@ -551,9 +517,104 @@ True when running in a browser document environment (false during SSR).
 
 ---
 
+## @plylang/dom/Event
+
+Typed DOM event combinators on Html o.
+Each combinator attaches a lazy listener and emits mapped values into the element's Stream.
+
+### Types
+
+#### `.foreign Event ;`
+
+A DOM event.
+
+### Words
+
+#### `.def onEvent ( EmitOut o a => ( Html o ) Str ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for a DOM event on this element and merges mapped values into its output Stream.
+
+#### `.def onEventMaybe ( EmitOut o a => ( Html o ) Str ( Event -- ( Maybe a ) ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for a DOM event and merges only Just values into this element's output Stream.
+
+#### `.def onSample ( EmitOut o a => ( Html o ) ( Behavior b ) Str ( Event b -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Samples a Behavior when a DOM event fires, merging the combined value into this element's Stream.
+
+#### `.def onSampleMaybe ( EmitOut o a => ( Html o ) ( Behavior b ) Str ( Event b -- ( Maybe a ) ) -- ( Html ( Stream a ) ) ) ;`
+
+Samples a Behavior when a DOM event fires, merging only Just values into this element's Stream.
+
+#### `.def onClick ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for click events and emits mapped values.
+
+#### `.def onInput ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for input events and emits mapped values.
+
+#### `.def onInputValue ( EmitOut o a => ( Html o ) ( Str -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for input events and emits values mapped from targetValue.
+
+#### `.def onChange ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for change events and emits mapped values.
+
+#### `.def onChangeValue ( EmitOut o a => ( Html o ) ( Str -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for change events and emits values mapped from targetValue.
+
+#### `.def onChecked ( EmitOut o a => ( Html o ) ( Bool -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for change events and emits values mapped from targetChecked.
+
+#### `.def onSubmit ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for submit events and emits mapped values.
+
+#### `.def onSubmitPrevent ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for submit events, prevents default browser navigation, and emits mapped values.
+
+#### `.def onFocus ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for focus events and emits mapped values.
+
+#### `.def onBlur ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for blur events and emits mapped values.
+
+#### `.def onMouseDown ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for mousedown events and emits mapped values.
+
+#### `.def onKeyDown ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for keydown events and emits mapped values.
+
+#### `.def onKeyDownMaybe ( EmitOut o a => ( Html o ) ( Event -- ( Maybe a ) ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for keydown events and emits only Just values.
+
+#### `.def onKey ( EmitOut o a => ( Html o ) ( Str -- ( Maybe a ) ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for keydown events outside IME composition and emits Just values from eventKey.
+
+#### `.def onEnter ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for Enter keydown outside IME composition, prevents default, and emits mapped values.
+
+#### `.def onEscape ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
+
+Listens for Escape keydown outside IME composition, prevents default, and emits mapped values.
+
+---
+
 ## @plylang/dom/Html
 
-HTML and SVG element constructors plus reactive Html combinators.
+HTML and SVG element constructors.
 
 ### Words
 
@@ -973,17 +1034,11 @@ Creates an SVG `<stop>` element.
 
 Creates an SVG `<use>` element.
 
-### Re-exports
-
-- [Core/Element](#plylangdomcoreelement): `frag`, `fragment`, `blank`, `out`, `withOut`, `mapOut`, `stream`, `quiet`, `text`, `attr`, `toggleClass`, `cssProp`, `setValueOn`, `focusOn`, `attach`, `events`
-- [Core/Combine](#plylangdomcorecombine): `ChildNode`, `child`, `childOut`, `childMap`, `when`, `withMaybe`, `emit`, `childEmit`, `maybeChildEmit`, `childEmitAll`, `modelView`, `onEvent`, `onEventMaybe`, `onSample`, `onSampleMaybe`, `onClick`, `onInput`, `onInputValue`, `onChange`, `onChangeValue`, `onChecked`, `onSubmit`, `onSubmitPrevent`, `onFocus`, `onBlur`, `onMouseDown`, `onKeyDown`, `onKeyDownMaybe`, `onKey`, `onEnter`, `onEscape`, `clicked`, `inputValues`, `changed`, `submitted`, `keyDowns`, `valueBehavior`, `checkedBehavior`, `act`, `performOn`, `performEffects`, `share`, `scrollWhen`, `captureNode`
-- [Core/Dynamic](#plylangdomcoredynamic): `showWhen`, `keyedList`, `each`, `switchHtml`, `matchHtml`, `liveMaybe`
-
 ---
 
 ## @plylang/dom/Core/Combine
 
-Composition, event streams, and lifecycle effects on Html o.
+Composition, reactive streams, and lifecycle actions on Html o.
 
 ### Classes
 
@@ -1047,114 +1102,6 @@ Appends an array of stream-emitting child nodes, merging all their Streams into 
 
 Ties a reactive Model + View loop: passes an open Stream a into the model (returning view state s and public output o), renders the view from s, seals the stream with the view's output, and returns Html o.
 
-#### `.def onEvent ( EmitOut o a => ( Html o ) Str ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for a DOM event on this element and merges mapped values into its output Stream.
-
-#### `.def onEventMaybe ( EmitOut o a => ( Html o ) Str ( Event -- ( Maybe a ) ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for a DOM event and merges only Just values into this element's output Stream.
-
-#### `.def onSample ( EmitOut o a => ( Html o ) ( Behavior b ) Str ( Event b -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Samples a Behavior when a DOM event fires, merging the combined value into this element's Stream.
-
-#### `.def onSampleMaybe ( EmitOut o a => ( Html o ) ( Behavior b ) Str ( Event b -- ( Maybe a ) ) -- ( Html ( Stream a ) ) ) ;`
-
-Samples a Behavior when a DOM event fires, merging only Just values into this element's Stream.
-
-#### `.def onClick ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for click events and emits mapped values.
-
-#### `.def onInput ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for input events and emits mapped values.
-
-#### `.def onInputValue ( EmitOut o a => ( Html o ) ( Str -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for input events and emits values mapped from targetValue.
-
-#### `.def onChange ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for change events and emits mapped values.
-
-#### `.def onChangeValue ( EmitOut o a => ( Html o ) ( Str -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for change events and emits values mapped from targetValue.
-
-#### `.def onChecked ( EmitOut o a => ( Html o ) ( Bool -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for change events and emits values mapped from targetChecked.
-
-#### `.def onSubmit ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for submit events and emits mapped values.
-
-#### `.def onSubmitPrevent ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for submit events, prevents default browser navigation, and emits mapped values.
-
-#### `.def onFocus ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for focus events and emits mapped values.
-
-#### `.def onBlur ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for blur events and emits mapped values.
-
-#### `.def onMouseDown ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for mousedown events and emits mapped values.
-
-#### `.def onKeyDown ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for keydown events and emits mapped values.
-
-#### `.def onKeyDownMaybe ( EmitOut o a => ( Html o ) ( Event -- ( Maybe a ) ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for keydown events and emits only Just values.
-
-#### `.def onKey ( EmitOut o a => ( Html o ) ( Str -- ( Maybe a ) ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for keydown events outside IME composition and emits Just values from eventKey.
-
-#### `.def onEnter ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for Enter keydown outside IME composition, prevents default, and emits mapped values.
-
-#### `.def onEscape ( EmitOut o a => ( Html o ) ( Event -- a ) -- ( Html ( Stream a ) ) ) ;`
-
-Listens for Escape keydown outside IME composition, prevents default, and emits mapped values.
-
-#### `.def clicked ( ( Html o ) -- ( Stream Unit ) ) ;`
-
-Returns the click event Stream for an Html element.
-
-#### `.def inputValues ( ( Html o ) -- ( Stream Str ) ) ;`
-
-Returns the input event value Stream for an Html element.
-
-#### `.def changed ( ( Html o ) -- ( Stream Str ) ) ;`
-
-Returns the change event value Stream for an Html element.
-
-#### `.def submitted ( ( Html o ) -- ( Stream Unit ) ) ;`
-
-Returns the form submit event Stream for an Html element.
-
-#### `.def keyDowns ( ( Html o ) -- ( Stream Str ) ) ;`
-
-Returns the keydown key-name Stream for an Html element.
-
-#### `.def valueBehavior ( ( Html o ) -- ( Behavior Str ) ) ;`
-
-Returns a Behavior tracking the input value of an Html element.
-
-#### `.def checkedBehavior ( ( Html o ) -- ( Behavior Bool ) ) ;`
-
-Returns a Behavior tracking the checked state of an Html element.
-
 #### `.def act ( ( Html o ) ( Stream b ) ( Node b -- ( Effect Unit ) ) -- ( Html o ) ) ;`
 
 Runs an Effect against this element's DOM Node on every Stream occurrence, unsubscribing automatically when removed.
@@ -1162,12 +1109,12 @@ Never runs during SSR.
 
 #### `.def performOn ( ( Html o ) ( Stream b ) ( b -- ( Effect Unit ) ) -- ( Html o ) ) ;`
 
-Subscribes to a Stream while mounted, running the Effect for each occurrence, and unsubscribes when removed.
+Subscribes to a Stream while mounted, running the Effect for each occurrence, and unsubscribing when removed.
 Never runs during SSR.
 
 #### `.def performEffects ( ( Html o ) ( Stream ( Effect Unit ) ) -- ( Html o ) ) ;`
 
-Subscribes to a Stream of Effects while mounted, executing each Effect, and unsubscribes when removed.
+Subscribes to a Stream of Effects while mounted, executing each Effect, and unsubscribing when removed.
 Never runs during SSR.
 
 #### `.def share ( ( Html o ) ( Stream a ) -- ( Html o ) ( Stream a ) ) ;`
@@ -1352,10 +1299,6 @@ Creates an element in the given Namespace (HtmlNs, SvgNs, or CustomNs).
 
 Creates an empty Html Fragment that accepts children without rendering a wrapper DOM element.
 
-#### `.def fragment ( ( Array ( Html Unit ) ) -- ( Html Unit ) ) ;`
-
-Groups multiple Html nodes into a single Fragment without adding a wrapper DOM element.
-
 #### `.def blank ( -- ( Html Unit ) ) ;`
 
 Creates an empty invisible placeholder node (renders nothing).
@@ -1423,14 +1366,6 @@ Appends a text node child to an Html element (Str, Maybe Str, Behavior Str, or B
 #### `.def cssProp ( StylePropValue v => ( Html o ) Str v -- ( Html o ) ) ;`
 
 Sets an inline CSS style property on an Html element (Str, Maybe Str, Behavior Str, or Behavior (Maybe Str)).
-
-#### `.def setValueOn ( ( Html o ) ( Stream Str ) -- ( Html o ) ) ;`
-
-Imperatively writes an Html element's value whenever the string Stream fires.
-
-#### `.def focusOn ( ( Html o ) ( Stream Event ) -- ( Html o ) ) ;`
-
-Focuses an Html element whenever the Event Stream fires.
 
 #### `.def attach ( ( Html o ) ( Node -- ( Effect Unit ) ) -- ( Html o ) ) ;`
 

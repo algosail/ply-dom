@@ -4,9 +4,11 @@
 .use "@plylang/prelude" show concat ;
 .use "@plylang/maybe" Just ;
 .use "@plylang/reactive" constant ;
-.use "Core/Element"
-  Html AttrValue FlagValue ValueProp attr flagAttr boolTextAttr checkedProp valueProp render ;
-.use "Html" input button a text ;
+..use "Core/Element"
+  BehaviorAttr AttrValue FlagValue BehaviorValue ValueProp BehaviorCssProp StylePropValue
+  attr flagAttr boolTextAttr checkedProp toggleClass valueProp cssProp ;
+.use "Core/Element" Html text render ;
+.use "Html" input button a ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Core & identity attributes

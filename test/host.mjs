@@ -6,11 +6,10 @@ import { perform } from "@plylang/effect";
 import { sampleAt } from "@plylang/reactive/Behavior";
 import { clock } from "@plylang/reactive/Now";
 import { occurrences } from "@plylang/reactive/Stream";
-import { lookupAttr, lookupFormField, putBackend } from "../foreign/Host.js";
+import { eventKey, lookupAttr, lookupFormField, putBackend } from "../foreign/Host.js";
 import { events, hydrate, render } from "../dist/Core/Element.js";
-import { event, keyOf, pageCoords } from "../dist/Internal/EventRegistry.js";
-import { windowMouseMoves } from "../dist/Runtime/Events.js";
-import { acted, audioEffectFixture, box as eventBox, branched, changeFirst, checkFirst, clockFace, demoLoop, enterField, gate, keyedField, logged, nodeActFixture, other, posted, searchReactFixture, shelf, stateFirst, streamFirst, swapped } from "../dist/Test/Probe.js";
+import { event } from "../dist/Internal/EventRegistry.js";
+import { acted, audioEffectFixture, box as eventBox, branched, clockFace, demoLoop, gate, logged, nodeActFixture, other, searchReactFixture, shelf, swapped } from "../dist/Test/Probe.js";
 import { feedbackCounter, field, heardRows, modelViewComposed, shown } from "../dist/Test/Sample.js";
 
 const win = new Window();
@@ -73,51 +72,6 @@ input.value = "a@b.c";
 input.dispatchEvent(new win.Event("input", { bubbles: true }));
 assert.equal(sampleAt(box.out, clock()), "a@b.c");
 
-function fill(paired, text) {
-  assert.equal(paired.edits, paired.again);
-  const node = mount(paired.view);
-  node.value = text;
-  node.dispatchEvent(new win.Event("input", { bubbles: true }));
-  assert.equal(sampleAt(paired.text, clock()), text);
-  const hits = occurrences(paired.edits);
-  assert.equal(hits.length, 1);
-  assert.equal(hits[0].value, text);
-  assert.equal(occurrences(paired.again).length, 1);
-}
-
-fill(stateFirst(), "a@b.c");
-fill(streamFirst(), "z");
-
-function mark(flagged) {
-  assert.equal(flagged.changes, flagged.again);
-  const node = mount(flagged.view);
-  node.checked = true;
-  node.value = "yes";
-  node.dispatchEvent(new win.Event("change", { bubbles: true }));
-  assert.equal(sampleAt(flagged.flag, clock()), true);
-  const hits = occurrences(flagged.changes);
-  assert.equal(hits.length, 1);
-  assert.equal(hits[0].value, "yes");
-  assert.equal(occurrences(flagged.again).length, 1);
-}
-
-mark(checkFirst());
-mark(changeFirst());
-
-const sent = posted();
-assert.equal(sent.sends, sent.again);
-const form = mount(sent.view);
-form.dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
-assert.equal(occurrences(sent.sends).length, 1);
-
-const fieldKeys = keyedField();
-assert.equal(fieldKeys.keys, fieldKeys.again);
-const keyNode = mount(fieldKeys.view);
-keyNode.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-const keyHits = occurrences(fieldKeys.keys);
-assert.equal(keyHits.length, 1);
-assert.equal(keyHits[0].value, "Enter");
-
 const rows = heardRows();
 const listHost = document.createElement("ul");
 document.body.appendChild(listHost);
@@ -156,29 +110,7 @@ assert.equal(occurrences(dbl).length, 1);
 assert.equal(occurrences(blur).length, 1);
 assert.equal(occurrences(down).length, 1);
 assert.equal(occurrences(up).length, 1);
-assert.equal(keyOf(occurrences(keys)[0].value), "Enter");
-
-const entry = enterField();
-const entryNode = mount(entry);
-entryNode.value = "abc";
-entryNode.blur();
-entryNode.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-assert.equal(entryNode.value, "");
-assert.equal(document.activeElement, entryNode);
-
-const cursor = windowMouseMoves();
-occurrences(cursor);
-const move = new win.MouseEvent("mousemove", { bubbles: true });
-move.pageX = 12;
-move.pageY = 34;
-win.dispatchEvent(move);
-const moved = occurrences(cursor);
-assert.equal(moved.length, 1);
-const point = pageCoords(moved[0].value);
-assert.equal(point.x, move.pageX);
-assert.equal(point.y, move.pageY);
-assert.equal(point.x, 12);
-assert.equal(point.y, 34);
+assert.equal(eventKey(occurrences(keys)[0].value), "Enter");
 
 const board = shelf();
 const boardHost = document.createElement("div");

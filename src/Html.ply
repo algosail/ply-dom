@@ -1,16 +1,5 @@
-'' HTML and SVG element constructors plus reactive Html combinators.
+'' HTML and SVG element constructors.
 
-..use "Core/Element"
-  frag fragment blank out withOut mapOut stream quiet
-  text attr toggleClass cssProp setValueOn focusOn attach events ;
-..use "Core/Combine"
-  ChildNode child childOut childMap when withMaybe
-  emit childEmit maybeChildEmit childEmitAll modelView onEvent onEventMaybe onSample onSampleMaybe
-  onClick onInput onInputValue onChange onChangeValue onChecked onSubmit onSubmitPrevent
-  onFocus onBlur onMouseDown onKeyDown onKeyDownMaybe onKey onEnter onEscape
-  clicked inputValues changed submitted keyDowns valueBehavior checkedBehavior
-  act performOn performEffects share scrollWhen captureNode ;
-..use "Core/Dynamic" showWhen keyedList each switchHtml matchHtml liveMaybe ;
 .use "Core/Element" Html Namespace HtmlNs SvgNs tag ;
 
 .def html ( v Str -- ( Html v ) ) HtmlNs swap tag ;

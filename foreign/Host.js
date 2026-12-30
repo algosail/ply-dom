@@ -236,14 +236,28 @@ export function refEqual(left, right) {
   return Object.is(left, right);
 }
 
+const eventSnapshots = new WeakMap();
+
+function captureEventSnapshot(event) {
+  if (event == null || typeof event !== "object" || eventSnapshots.has(event)) return;
+  const target = event.target;
+  if (target == null) return;
+  eventSnapshots.set(event, {
+    value: target.value == null ? "" : String(target.value),
+    checked: target.checked === true,
+  });
+}
+
 export function listen(node, name, act) {
   node.addEventListener(name, (event) => {
+    captureEventSnapshot(event);
     act(event);
   });
 }
 
 export function addEventListener(node, name, act) {
   const fn = (event) => {
+    captureEventSnapshot(event);
     act(event);
   };
   node.addEventListener(name, fn);
@@ -253,6 +267,8 @@ export function addEventListener(node, name, act) {
 }
 
 export function targetValue(event) {
+  const snap = event != null && typeof event === "object" ? eventSnapshots.get(event) : undefined;
+  if (snap !== undefined) return snap.value;
   const target = event.target;
   if (target == null || target.value == null) return "";
   return String(target.value);
@@ -317,6 +333,8 @@ export function isBrowser() {
 }
 
 export function targetChecked(event) {
+  const snap = event != null && typeof event === "object" ? eventSnapshots.get(event) : undefined;
+  if (snap !== undefined) return snap.checked;
   const target = event.target;
   return target != null && target.checked === true;
 }

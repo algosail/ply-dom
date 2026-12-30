@@ -10,7 +10,7 @@
 .use "Host" Node ;
 .use "Internal/Binding"
   AttrBinding StaticAttr DynamicAttr OptionalAttr ValueBinding CheckedBinding BoolAttrBinding
-  ClassToggle StyleBinding OptionalStyle SetValueStream FocusStream
+  ClassToggle StyleBinding OptionalStyle
 ;
 .use "Internal/EventRegistry" EventSource ;
 
@@ -193,9 +193,7 @@
   BoolAttrBinding _ -> [ BoolAttrBinding>> ] dip sampleAt boolAttrText,
   ClassToggle _ -> [ ClassToggle>> ] dip sampleAt classText,
   StyleBinding _ -> [ StyleBinding>> ] dip sampleAt styleText,
-  OptionalStyle _ -> [ OptionalStyle>> ] dip sampleAt maybeStyleText,
-  SetValueStream _ -> drop2 "",
-  FocusStream _ -> drop2 ""
+  OptionalStyle _ -> [ OptionalStyle>> ] dip sampleAt maybeStyleText
 ;
 
 .def trimNonEmpty ( Str -- ( Array Str ) )

@@ -1,6 +1,5 @@
-'' Fixtures hydrated by the host test suite: raw events, cleared fields,
-'' keyed lists beside static siblings, switches, animation frames, gates, branches, lifecycle hooks,
-'' pure stream effects, and switchMap async cancellation.
+'' Fixtures hydrated by the host test suite: raw events, keyed lists beside static siblings,
+'' switches, animation frames, gates, branches, lifecycle hooks, pure stream effects, and switchMap async cancellation.
 
 .use "@plylang/prelude" filter falsity map show id equal inc concat append ;
 .use "@plylang/maybe" Maybe Just Nothing ;
@@ -9,17 +8,15 @@
 .use "@plylang/reactive/Stream" LiveStream occurrences listenAt ;
 .use "@plylang/reactive"
   Behavior BehaviorSink behaviorSink time Stream clock sampleAt StreamSink streamSink
-  openStream sealStream emptyStream stepper accum filterMap snapshot switchMap runNow ;
+  openStream sealStream emptyStream stepper accum snapshot switchMap runNow ;
 .use "Host" Node writeAttr ;
-.use "Internal/EventRegistry" event keyOf ;
-.use "Core/Element"
-  Html out withOut mapOut stream cssProp focusOn setValueOn events attach render ;
-.use "Core/Combine"
-  child childEmit clicked valueBehavior inputValues checkedBehavior changed submitted keyDowns
-  onClick onInputValue onChecked onEnter onSubmitPrevent act performOn performEffects share ;
+.use "Core/Element" Html frag text out withOut quiet attach render ;
+.use "Core/Combine" child childEmit act performOn performEffects share ;
 .use "Core/Dynamic"
   OutputMux MergeOutputs mergeOutputs mergeStream showWhen keyedList switchHtml matchHtml liveMaybe ;
-.use "Html" div button input form span p dt dd frag text attr ;
+.use "Html" div button input form span p dt dd ;
+.use "Attr" attr cssProp ;
+.use "Event" onClick onInputValue onChecked onEnter onSubmitPrevent ;
 
 '' Test fixture pairing a keyed-list view with a push callback for updating items.
 ..data Shelf .view (Html Unit) .push ((Array Str) --) ;
@@ -35,69 +32,6 @@
 '' Empty `<div>` test fixture.
 ..def box ( -- ( Html Unit ) ) div ;
 
-'' Test fixture pairing an input element with its valueBehavior and two reads of inputValues.
-..data Paired
-  .view (Html Unit)
-  .text (Behavior Str)
-  .edits (Stream Str)
-  .again (Stream Str) ;
-
-..def stateFirst ( -- Paired )
-  input
-  dup valueBehavior
-  swap dup inputValues
-  over inputValues
-  [ swap ] dip2
-  Paired ;
-
-..def streamFirst ( -- Paired )
-  input
-  dup inputValues
-  [ dup valueBehavior ] dip
-  pick inputValues
-  Paired ;
-
-'' Test fixture pairing a checkbox input with its checkedBehavior and two reads of changed.
-..data Flagged
-  .view (Html Unit)
-  .flag (Behavior Bool)
-  .changes (Stream Str)
-  .again (Stream Str) ;
-
-..def checkFirst ( -- Flagged )
-  input "type" "checkbox" attr
-  dup checkedBehavior
-  swap dup changed
-  over changed
-  [ swap ] dip2
-  Flagged ;
-
-..def changeFirst ( -- Flagged )
-  input "type" "checkbox" attr
-  dup changed
-  [ dup checkedBehavior ] dip
-  pick changed
-  Flagged ;
-
-'' Test fixture pairing a form element with two reads of its submitted stream.
-..data Posted .view (Html Unit) .sends (Stream Unit) .again (Stream Unit) ;
-
-..def posted ( -- Posted ) form dup submitted over submitted Posted ;
-
-'' Test fixture pairing an input element with two reads of its keyDowns stream.
-..data Keyed .view (Html Unit) .keys (Stream Str) .again (Stream Str) ;
-
-..def keyedField ( -- Keyed ) input dup keyDowns over keyDowns Keyed ;
-
-'' Input fixture that focuses on any keydown and clears its value on Enter.
-..def enterField ( -- ( Html Unit ) )
-  input
-  dup events "keydown" event
-  dup [ keyOf "Enter" equal ] filter
-  [ drop "" ] map
-  [ focusOn ] dip
-  setValueOn ;
-
 .def line ( ( Behavior Str ) -- ( Html Unit ) ) clock sampleAt span swap text ;
 
 '' Builds a Shelf fixture containing a static button beside a keyed list of span rows.
@@ -111,8 +45,9 @@
   Shelf ;
 
 .def clicker ( Str -- Clicker )
-  button swap text
-  dup clicked
+  button swap text [ drop unit ] onClick
+  dup out
+  [ quiet ] dip
   Clicker ;
 
 '' Secondary button used when testing switchHtml replacement.
@@ -134,8 +69,8 @@
 ..data Gate .clicks (Stream Unit) .view (Html Unit) .push (Bool --) ;
 
 ..def gate ( -- Gate )
-  button "Save" text
-  dup clicked swap
+  button "Save" text [ drop unit ] onClick
+  dup out swap quiet
   falsity behaviorSink
   dup behavior>> swapd showWhen
   div swap child
@@ -165,12 +100,12 @@
 .def saidClick ( Str ( Stream Unit ) -- ( Stream Str ) ) swap [ nip ] cons map ;
 
 .def idleFace ( -- ( Html Note ) )
-  button "idle" text
-  dup clicked "idle" over saidClick swap Note withOut ;
+  button "idle" text [ drop unit ] onClick
+  dup out "idle" over saidClick swap Note withOut ;
 
 .def busyFace ( Num -- ( Html Note ) )
-  show dup button swap text
-  dup clicked rot over saidClick swap Note withOut ;
+  show dup button swap text [ drop unit ] onClick
+  dup out rot over saidClick swap Note withOut ;
 
 .def modeFace ( Mode -- ( Html Note ) )
   Idle -> drop idleFace,
@@ -234,7 +169,7 @@
   NodeActed ;
 
 ' --------------------------------------------------------------------------------------------------
-' Pure stream demo fixture (Fragment in matchHtml, liveMaybe, liveMaybeAttr, liveMaybeStyle, typed events)
+' Pure stream demo fixture (Fragment in matchHtml, liveMaybe, attr, cssProp, typed events)
 ..data DemoMode | DemoIdle | DemoActive Str ;
 
 ..data DemoOut
@@ -286,13 +221,18 @@
 
 .def demoTextInput ( -- ( Behavior Str ) ( Stream Unit ) ( Html Unit ) )
   input
-  dup inputValues "" stepper runNow
-  over [ drop unit ] onEnter out
-  rot ;
+  [ ] onInputValue
+  dup out "" stepper runNow
+  swap quiet
+  [ drop unit ] onEnter
+  dup out
+  swap quiet ;
 
 .def demoCheckInput ( -- ( Behavior Bool ) ( Html Unit ) )
   input "type" "checkbox" attr
-  dup checkedBehavior swap ;
+  [ ] onChecked
+  dup out false stepper runNow
+  swap quiet ;
 
 .def buildDemoForm ( -- ( Html DemoForm ) )
   demoTextInput
@@ -334,7 +274,7 @@
   swap [ demoOutFrom ] dip
   swap withOut ;
 
-'' Pure-stream fixture exercising Fragment in matchHtml, liveMaybe, liveMaybeAttr, liveMaybeStyle, and typed events.
+'' Pure-stream fixture exercising Fragment in matchHtml, liveMaybe, attr, cssProp, and typed events.
 ..def demoLoop ( -- ( Html DemoOut ) )
   openStream
   [ demoState dup2 demoBody ] keep
@@ -441,5 +381,3 @@
     dup sinkB>> [ pushSearchNow ] cons .pushB
     searchBox .view
   } SearchFixture ;
-
-.test "field" < "<input>" > enterField render ;

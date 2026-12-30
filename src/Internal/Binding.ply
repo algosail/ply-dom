@@ -2,18 +2,15 @@
 '' StaticAttr is rendered to HTML; dynamic bindings update when hydrated.
 
 .use "@plylang/maybe" Maybe ;
-.use "@plylang/reactive" Behavior Stream ;
-.use "Host" Event ;
+.use "@plylang/reactive" Behavior ;
 
-'' Static or reactive attribute, property, class, style, or imperative binding attached to an element.
+'' Static or reactive attribute, property, class, or style binding attached to an element.
 ..data AttrBinding
   | StaticAttr .name Str .value Str
   | DynamicAttr .name Str .value (Behavior Str)
   | OptionalAttr .name Str .value (Behavior (Maybe Str))
   | ValueBinding (Behavior Str)
   | CheckedBinding (Behavior Bool)
-  | SetValueStream (Stream Str)
-  | FocusStream (Stream Event)
   | BoolAttrBinding .name Str .value (Behavior Bool)
   | ClassToggle .name Str .value (Behavior Bool)
   | StyleBinding .name Str .value (Behavior Str)

@@ -1,30 +1,16 @@
-'' Reactive FRP DOM library: one Html o type for SSR rendering, hydration, and event streams.
+'' Reactive FRP DOM core: Html o, tree composition, dynamic regions, components, and SSR/hydration.
+'' Use @plylang/dom/Html for HTML/SVG elements, @plylang/dom/Attr for attributes,
+'' @plylang/dom/Event for DOM event combinators, and @plylang/dom/Browser for low-level DOM FFI.
 
-..use "Host" Event ;
 ..use "Core/Element"
   Namespace HtmlNs SvgNs CustomNs Html
-  BehaviorAttr AttrValue FlagValue BehaviorValue ValueProp BehaviorText TextValue
-  BehaviorCssProp StylePropValue
-  frag fragment blank out withOut mapOut stream quiet
-  text attr flagAttr boolTextAttr checkedProp toggleClass valueProp cssProp
-  setValueOn focusOn attach events findByAttr collectClasses render hydrate ;
+  BehaviorText TextValue
+  frag blank out withOut mapOut stream quiet
+  text attach findByAttr collectClasses render hydrate ;
 ..use "Core/Combine"
   ChildNode child childOut childMap when withMaybe
-  EmitOut emit childEmit maybeChildEmit childEmitAll modelView onEvent onEventMaybe onSample onSampleMaybe
-  onClick onInput onInputValue onChange onChangeValue onChecked onSubmit onSubmitPrevent
-  onFocus onBlur onMouseDown onKeyDown onKeyDownMaybe onKey onEnter onEscape
-  clicked inputValues changed submitted keyDowns valueBehavior checkedBehavior
+  EmitOut emit childEmit maybeChildEmit childEmitAll modelView
   act performOn performEffects share scrollWhen captureNode ;
 ..use "Core/Dynamic"
   OutputMux MergeOutputs mergeOutputs mergeStream showWhen keyedList each switchHtml matchHtml
   liveMaybe ;
-..use "Internal/EventRegistry" EventSource Point event pageCoords keyOf valueOf checkedOf ;
-..use "Runtime/Events" windowMouseMoves ;
-..use "Html"
-  div span ul li ol dl dt dd main_ header footer section article aside nav details summary a
-  button input output_ textarea select option optgroup label form progress meter fieldset legend
-  datalist figure figcaption img picture source video audio iframe embed time mark p h1 h2 h3 h4
-  h5 h6 code pre blockquote var_ kbd samp cite dfn abbr small strong em br hr table caption
-  colgroup col tbody thead tfoot tr td th style script noscript template slot svg g path circle
-  rect line polyline polygon ellipse defs clipPath mask pattern linearGradient radialGradient
-  stop use_ ;

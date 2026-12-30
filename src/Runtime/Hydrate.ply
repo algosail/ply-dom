@@ -14,7 +14,7 @@
 ;
 .use "Internal/Binding"
   AttrBinding StaticAttr DynamicAttr OptionalAttr ValueBinding CheckedBinding BoolAttrBinding
-  ClassToggle StyleBinding OptionalStyle SetValueStream FocusStream
+  ClassToggle StyleBinding OptionalStyle
 ;
 .use "Internal/EventRegistry" EventSource eventsRef ElementEvents blankStops ;
 .use "Runtime/Events" writeText writeBindings bindEvents bindDiscreteAttrs discreteStream writeBinding ;
